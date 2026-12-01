@@ -9,3 +9,4 @@ coverage
 uploads
 .DS_Store
 .neon
+.vercel
