@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth/context";
 import { ocrConfig } from "@/lib/resume/ocr";
+import { aiReaderName } from "@/lib/resume/ai-read";
 import { Badge, Card, ErrorLine, Field, Notice, PageHeader, fmtDate } from "@/components/ui";
 import { addConnection, clearCorrections, removeConnection, setKeepCorrections } from "./actions";
 
@@ -32,7 +33,7 @@ export default async function ResumeSettings({ searchParams }: { searchParams: P
           <h2 className="h-section mb-3">How resumes are read</h2>
           <dl className="grid gap-2 text-sm">
             <div className="flex justify-between gap-4"><dt className="faint">Reading text (PDF and Word)</dt><dd><Badge tone="green">On, on our own server</Badge></dd></div>
-            <div className="flex justify-between gap-4"><dt className="faint">Full read of every page (AI)</dt><dd>{ocrOn ? <Badge tone="blue">On: uploaded resumes are read by an outside reader</Badge> : <Badge tone="dim">Off: simple rules only. Set OCR_PROVIDER and ANTHROPIC_API_KEY to switch on</Badge>}</dd></div>
+            <div className="flex justify-between gap-4"><dt className="faint">Full read of every page (AI)</dt><dd>{aiReaderName() ? <Badge tone="blue">On ({aiReaderName() === "gemini" ? "Gemini" : "Claude"}): uploaded resumes are read by an outside reader</Badge> : <Badge tone="dim">Off: the built-in reader is used (it reads every page by rules)</Badge>}</dd></div>
             <div className="flex justify-between gap-4"><dt className="faint">Scanned resumes (OCR)</dt><dd>{ocrOn ? <Badge tone="blue">On: scans are sent to an outside reader</Badge> : <Badge tone="dim">Off: scans are filled in by hand</Badge>}</dd></div>
             <div className="flex justify-between gap-4"><dt className="faint">Key for client storage passwords</dt><dd>{keyOk ? <Badge tone="green">Set</Badge> : <Badge tone="red">Not set (ENCRYPTION_KEY)</Badge>}</dd></div>
           </dl>

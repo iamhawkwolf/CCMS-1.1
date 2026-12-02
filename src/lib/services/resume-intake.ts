@@ -11,7 +11,7 @@ import { checkEndpoint, getResume, listResumes, type S3Config, type S3Object } f
 import { MAX_RESUME_BYTES, MIME, detectKind, extractText, type ResumeKind } from "@/lib/resume/file";
 import { OCR_MAX_BYTES, looksScanned, ocrConfig, ocrPdf } from "@/lib/resume/ocr";
 import { readResume } from "@/lib/resume/parse";
-import { aiReadResume, type AiResume } from "@/lib/resume/ai-read";
+import { aiReaderName, readWithAi, type AiResume } from "@/lib/resume/ai-read";
 import type { Ctx } from "@/lib/auth/context";
 
 export const sha256 = (buf: Buffer): string => createHash("sha256").update(buf).digest("hex");
@@ -75,19 +75,14 @@ export async function readFile(buf: Buffer, kind: ResumeKind, allowOcr: boolean,
   }
   const r = readResume(text);
   // The whole-resume reader (Claude) goes first when it is switched on: it sees every page and fills what the rules cannot (location, title, history).
-  if (allowOcr) {
-    const cfg = ocrConfig();
-    if (cfg) {
-      const input = kind === "pdf" && buf.length <= OCR_MAX_BYTES ? { pdf: buf } : text.trim() ? { text } : null;
-      if (input) {
-        const ai = await aiReadResume(input, cfg, ocrFetch);
-        if (ai.ok) return fromAi(ai.resume, r, scanned);
-        ocrNote = ocrNote ?? ai.error;
-      }
-    }
+  if (allowOcr && aiReaderName()) {
+    const input = kind === "pdf" && buf.length <= OCR_MAX_BYTES ? { pdf: buf } : text.trim() ? { text } : null;
+    const ai = input ? await readWithAi(input, process.env, ocrFetch) : null;
+    if (ai?.ok) return fromAi(ai.resume, r, scanned);
+    if (ai) ocrNote = ocrNote ?? ai.error;
   }
   return {
-    extracted: { ...r.fields, location: r.location, skills: r.skills, education: r.education, employers: r.employers },
+    extracted: { ...r.fields, location: r.location, currentTitle: r.currentTitle, summary: r.summary, experience: r.experience, certifications: r.certifications, skills: r.skills, education: r.education, employers: r.employers },
     confidence: { unsure: r.unsure, scanned: scanned && !ocr, ocrNote, readerVersion: r.readerVersion, hadText: !looksScanned(text) },
     ocr,
     scanned: scanned && !ocr,

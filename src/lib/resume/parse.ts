@@ -2,9 +2,10 @@
 // Every value is a suggestion: the consultant reviews and corrects it before submitting.
 import { maskContactDetails } from "@/lib/jd/mask";
 import { extractEducation, extractEmployers, extractSkills } from "./sections";
+import { extractCertifications, extractJobs, extractSummary, guessCity, yearsFromJobs } from "./history";
 
 /** Bump when the rules change, so a stored reading can be told from a newer one (and corrections say which reader made them). */
-export const READER_VERSION = 3;
+export const READER_VERSION = 4;
 
 export interface ParsedResume {
   name: string | null;
@@ -76,6 +77,11 @@ export interface ReadResume {
   unsure: ParsedField[];
   /** From a "Location:" or "Current location:" line, when there is one. */
   location: string | null;
+  /** Current or most recent job title, a short summary, one line per job and certifications, for the consultant to read. */
+  currentTitle: string | null;
+  summary: string | null;
+  experience: string[];
+  certifications: string[];
   skills: string[];
   education: string[];
   employers: string[];
@@ -105,15 +111,21 @@ export function readResume(text: string): ReadResume {
 
   const cur = labelled(clean, /current ctc|current salary|present ctc|ctc/);
   const exp = labelled(clean, /expected ctc|expected salary|expectation/);
-  const company = guessCompany(clean);
+  const guessed = guessCompany(clean);
+  const jobs = extractJobs(lines);
+  // The employer: a labelled one, else the job marked "present", else the newest job listed (marked "check this").
+  const nowJob = jobs.find((j) => j.current);
+  const company = guessed.value ? guessed : nowJob ? { value: nowJob.company, sure: true } : jobs[0] ? { value: jobs[0].company, sure: false } : guessed;
   const name = guessName(lines);
+  const statedYears = guessExperience(clean);
+  const workedYears = statedYears === null ? yearsFromJobs(jobs) : null;
 
   const fields: ParsedResume = {
     name,
     email: emails[0] ? emails[0].toLowerCase() : null,
     phone: phones[0] ? phones[0].replace(/[^\d+]/g, "") : null,
     currentCompany: company.value,
-    experienceYears: guessExperience(clean),
+    experienceYears: statedYears ?? workedYears,
     currentCtc: cur ? parseCtc(cur) : null,
     expectedCtc: exp ? parseCtc(exp) : null,
     noticeDays: guessNotice(clean),
@@ -127,8 +139,10 @@ export function readResume(text: string): ReadResume {
   if (fields.experienceYears !== null && fields.experienceYears > 40) unsure.push("experienceYears");
 
   const loc = labelled(clean, /(?:current |present |preferred )?location|current city|city/);
-  const location = loc ? loc.replace(/s*[|;].*$/, "").replace(/[.,]+$/, "").slice(0, 60) || null : null;
-  return { fields, unsure, location, skills: extractSkills(lines), education: extractEducation(lines), employers: extractEmployers(lines, fields.currentCompany), readerVersion: READER_VERSION };
+  if (workedYears !== null) unsure.push("experienceYears"); // worked out from the job dates, not stated
+  const labelledLoc = loc ? loc.replace(/\s*[|;].*$/, "").replace(/[.,]+$/, "").slice(0, 60) || null : null;
+  const location = labelledLoc ?? guessCity(lines);
+  return { fields, unsure, location, currentTitle: (nowJob ?? jobs[0])?.title ?? null, summary: extractSummary(lines), experience: jobs.map((j) => `${j.company}: ${j.title ?? "role"} (${j.period})`), certifications: extractCertifications(lines), skills: extractSkills(lines), education: extractEducation(lines), employers: extractEmployers(lines, fields.currentCompany), readerVersion: READER_VERSION };
 }
 
 export function parseResume(text: string): ParsedResume {

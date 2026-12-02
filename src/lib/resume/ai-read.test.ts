@@ -49,11 +49,42 @@ describe("AI resume reader", () => {
       let called = false;
       const off = await readFile(buf, "pdf", false, (async () => { called = true; return answer(full)(""); }) as unknown as typeof fetch);
       expect(called).toBe(false);
-      expect(off.extracted).not.toHaveProperty("currentTitle");
+      expect(off.confidence).not.toMatchObject({ reader: "ai" });
     } finally {
       process.env.OCR_PROVIDER = old.OCR_PROVIDER; process.env.ANTHROPIC_API_KEY = old.ANTHROPIC_API_KEY;
       if (old.OCR_PROVIDER === undefined) delete process.env.OCR_PROVIDER;
       if (old.ANTHROPIC_API_KEY === undefined) delete process.env.ANTHROPIC_API_KEY;
     }
+  });
+});
+
+import { aiReaderName, geminiReadResume, geminiConfig } from "./ai-read";
+
+describe("Gemini reader (free key)", () => {
+  const gem = { apiKey: "g", model: "gemini-test", base: "https://gem.test" };
+  const reply = (obj: unknown): typeof fetch => (async () => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(obj) }] } }] }), { status: 200 })) as unknown as typeof fetch;
+
+  it("is chosen only when a key is set, and Claude wins when both are", () => {
+    expect(aiReaderName({})).toBeNull();
+    expect(aiReaderName({ GEMINI_API_KEY: "g" })).toBe("gemini");
+    expect(aiReaderName({ GEMINI_API_KEY: "g", OCR_PROVIDER: "claude", ANTHROPIC_API_KEY: "k" })).toBe("claude");
+    expect(geminiConfig({})).toBeNull();
+  });
+
+  it("sends the PDF with the key in a header (not the address) and cleans the JSON answer", async () => {
+    let url = "", headers: Record<string, string> = {}, body: { contents?: Array<{ parts: Array<Record<string, unknown>> }>; generationConfig?: { responseMimeType?: string } } = {};
+    const f = (async (u: string, init: RequestInit) => { url = u; headers = init.headers as Record<string, string>; body = JSON.parse(String(init.body)); return reply(full)(u); }) as unknown as typeof fetch;
+    const r = await geminiReadResume({ pdf: Buffer.from("%PDF-1.7 x") }, gem, f);
+    expect(r.ok && r.resume.currentTitle).toBe("Senior Payroll Executive");
+    expect(url).toBe("https://gem.test/v1beta/models/gemini-test:generateContent");
+    expect(url).not.toContain("key=");
+    expect(headers["x-goog-api-key"]).toBe("g");
+    expect(body.generationConfig?.responseMimeType).toBe("application/json");
+    expect(body.contents![0]!.parts[0]).toHaveProperty("inline_data");
+  });
+
+  it("fails softly on bad JSON or an error status", async () => {
+    expect((await geminiReadResume({ text: "x" }, gem, (async () => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: "not json" }] } }] }))) as unknown as typeof fetch)).ok).toBe(false);
+    expect((await geminiReadResume({ text: "x" }, gem, (async () => new Response("", { status: 429 })) as unknown as typeof fetch)).ok).toBe(false);
   });
 });

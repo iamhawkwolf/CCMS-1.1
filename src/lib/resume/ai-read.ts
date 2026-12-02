@@ -125,3 +125,65 @@ export async function aiReadResume(input: { pdf: Buffer } | { text: string }, cf
     return { ok: false, error: e instanceof Error ? `The resume reader could not be reached (${e.name}).` : "The resume reader could not be reached." };
   }
 }
+
+// ---- Google Gemini (has a free tier: a key from aistudio.google.com, no card) ------------------------------------
+// Same job, same result shape. On the free tier Google may use what is sent to improve its products, so for real client
+// resumes prefer a paid key (Claude, or Gemini with billing on). Off unless GEMINI_API_KEY is set.
+
+export interface GeminiConfig { apiKey: string; model: string; base: string }
+
+export function geminiConfig(env: Record<string, string | undefined> = process.env): GeminiConfig | null {
+  const apiKey = env.GEMINI_API_KEY?.trim();
+  if (!apiKey) return null;
+  return { apiKey, model: env.GEMINI_MODEL || "gemini-2.5-flash", base: env.GEMINI_API_BASE || "https://generativelanguage.googleapis.com" };
+}
+
+/** The tool's JSON schema in Gemini's dialect (OpenAPI subset: upper-case types, nullable flags). */
+function geminiSchema(): unknown {
+  const props: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(RESUME_TOOL.input_schema.properties)) {
+    const t = (v as { type: unknown }).type;
+    const isArray = t === "array";
+    const base = isArray ? "ARRAY" : Array.isArray(t) && t.includes("number") ? "NUMBER" : "STRING";
+    props[k] = isArray ? { type: base, items: { type: "STRING" } } : { type: base, nullable: true };
+  }
+  return { type: "OBJECT", properties: props, required: RESUME_TOOL.input_schema.required };
+}
+
+export async function geminiReadResume(input: { pdf: Buffer } | { text: string }, cfg: GeminiConfig, fetchImpl: typeof fetch = fetch): Promise<AiReadResult> {
+  const parts = "pdf" in input
+    ? [{ inline_data: { mime_type: "application/pdf", data: input.pdf.toString("base64") } }, { text: PROMPT }]
+    : [{ text: `${PROMPT}\n\nRESUME TEXT:\n${input.text.slice(0, 60_000)}` }];
+  try {
+    const res = await fetchImpl(`${cfg.base}/v1beta/models/${encodeURIComponent(cfg.model)}:generateContent`, {
+      method: "POST",
+      headers: { "x-goog-api-key": cfg.apiKey, "content-type": "application/json" },
+      body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: { responseMimeType: "application/json", responseSchema: geminiSchema(), temperature: 0 } }),
+      signal: AbortSignal.timeout(50_000),
+    });
+    if (!res.ok) return { ok: false, error: `The resume reader answered ${res.status}.` };
+    const json = (await res.json()) as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> };
+    const raw = json.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
+    const resume = cleanAiResume(JSON.parse(raw));
+    return resume ? { ok: true, resume } : { ok: false, error: "The resume reader returned nothing usable." };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? `The resume reader could not be reached (${e.name}).` : "The resume reader could not be reached." };
+  }
+}
+
+/** Which outside reader is switched on, if any: Claude first, then Gemini. */
+export function aiReaderName(env: Record<string, string | undefined> = process.env): "claude" | "gemini" | null {
+  if ((env.OCR_PROVIDER ?? "none") === "claude" && env.ANTHROPIC_API_KEY) return "claude";
+  return geminiConfig(env) ? "gemini" : null;
+}
+
+/** Reads with whichever outside reader is on. Returns null when none is. */
+export async function readWithAi(input: { pdf: Buffer } | { text: string }, env: Record<string, string | undefined> = process.env, fetchImpl: typeof fetch = fetch): Promise<AiReadResult | null> {
+  const which = aiReaderName(env);
+  if (which === "claude") {
+    const cfg: OcrConfig = { apiKey: env.ANTHROPIC_API_KEY!, model: env.OCR_MODEL || "claude-haiku-5-5", base: env.ANTHROPIC_API_BASE || "https://api.anthropic.com" };
+    return aiReadResume(input, cfg, fetchImpl, readModel(env));
+  }
+  if (which === "gemini") return geminiReadResume(input, geminiConfig(env)!, fetchImpl);
+  return null;
+}
