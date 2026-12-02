@@ -272,3 +272,191 @@ Apply the new migration first (`npm run db:deploy`), then `npm run demo:reset` s
 
 **Done when:** an offer letter is generated as a branded PDF from a template and opened through an expiring link.
 
+## T5. Requisition depth
+Apply the new migration first (`npm run db:deploy`), then `npm run demo:reset` so the demo has requisitions with details, a recruiter on each, one on hold and one past its deadline. Sign in as admin unless a step says otherwise. Alerts appear only after the jobs have run: `npm run jobs:run -- --force`.
+
+**Logging a call (T5.1, T5.2, T5.3)**
+- [ ] Requisitions, "New requisition". The form asks for client, recruiter, role, openings, how it came in (phone call, WhatsApp, email, other), priority, location, deadline, experience from and to, budget from and to, longest notice period, key skills and notes.
+- [ ] Choose a client: the Recruiter list shows only people assigned to that client. Switch client and the list changes. "Not assigned yet" is allowed.
+- [ ] As the consultant (`consultant@demo.test`), you are pre-selected as recruiter for your own clients. The client list has only Acme Textiles and Greenfield Foods.
+- [ ] Log "Test Accountant" as a **Phone call** for Acme, 2 openings, High priority, Bengaluru, 3 to 6 years, budget 600000 to 900000, notice 30, skills `Tally, GST, tally`, a deadline 5 days away, a note. Save: you land on the requisition. The Requirement card shows every detail, the skills as chips (Tally appears once), "Came in by: Phone call", and the recruiter.
+- [ ] Try bad input, each refused with a message and nothing created: role left empty, experience 7 to 3, budget 900000 to 600000, openings 0, a notice period of `abc`.
+- [ ] As admin, open the requisition's Manage card. The Recruiter list has only people assigned to Acme (Santhosh and Meera); Karan, who has Zenith and Bluewave only, is not offered. Changing the form by hand cannot get round it: the save says they are not assigned to the client.
+- [ ] The recruiter you assigned (if not yourself) has "Assigned to you: Test Accountant" in their inbox.
+- [ ] A client user raising a requisition in the portal still works; it appears in the list with the source "Client portal", and its timeline starts with "Requisition logged (client portal)".
+
+**Editing and the timeline (T5.2, T5.5)**
+- [ ] On the requisition, "Edit details": change the deadline and priority and Save. A notice says "Saved: deadline, priority." Saving again without changes says "Nothing was changed."
+- [ ] The Activity card lists, newest first, with who and when (India time): "Changed deadline, priority", "Assigned to ...", "Requisition logged (phone call)".
+- [ ] Submit a profile, then move it Shortlisted, Interview scheduled with a date. Each step appears in Activity as "Name: Submitted to Shortlisted" with the comment you typed and who did it.
+- [ ] As the client (`client@demo.test`), shortlist a Submitted profile with a comment. Back as staff, Activity shows it with the client's name and "(client)".
+- [ ] A requisition for a client you are not assigned to cannot be opened (consultant pastes another client's requisition address): "not found".
+
+**Hold, cancel, reopen, duplicate (T5.4)**
+- [ ] The Manage card offers "Put on hold" and "Cancel requisition", each with a Reason box that must be filled in. An empty or two-letter reason is refused.
+- [ ] Put it on hold with a reason: the status badge says On hold, a note at the top shows the reason and date, Activity says "Put on hold" with the reason, and the Submit a profile card is switched off with a message. Trying to submit a profile by other means says the requisition is on hold.
+- [ ] "Reopen" (shown while on hold) with a reason: Open again; Activity says "Resumed". Cancel it with a reason: status Cancelled, the age badge changes to "Took N days"; the list's Age column stops counting.
+- [ ] Reopen a cancelled requisition: it is Open again and the cancelled date is gone.
+- [ ] Join enough candidates to fill every opening: it closes by itself, Activity says "Filled: every opening has a joined candidate". "Reopen" then brings it back to Open.
+- [ ] "Duplicate": a new Open requisition with the same details and recruiter, a note that it was copied, no candidates and no deadline. Its Activity starts "Created as a copy of ...", and the original's says "Copied to a new requisition".
+- [ ] The recruiter of a requisition gets "... was put on hold" (or cancelled or reopened) in their inbox when someone else makes that change.
+
+**The list: filters, sort, saved views (T5.6)**
+- [ ] Requisitions opens on "Open and on hold". The table shows role, client, status, recruiter, profiles, awaiting client, deadline and age in days.
+- [ ] Filter by client, then by status (Filled, Cancelled, Every status), then by recruiter (Me, Not assigned, a named person). Each shows the right rows, and the address bar holds the filter so a reload keeps it.
+- [ ] Age filter: "30 to 59 days" shows the 42-day-old Senior Accountant and not the younger ones. "Under 15 days" shows Production Chemist and Payroll Specialist. Closed and cancelled ones never appear under an age filter.
+- [ ] "Past deadline only" shows the overdue Payroll Executive (red "3d overdue") and nothing that is on hold, filled or cancelled.
+- [ ] Sort by "Oldest first", "Deadline, soonest first" (requisitions without a deadline last), "Priority, urgent first" (Fleet Operations Manager first) and "Role A to Z".
+- [ ] Set filters (for example Recruiter: Me, sort by deadline), give them a name under "Keep this filter as a view", Save view. A chip with that name appears; clicking it restores the filters. Saving the same name again replaces it; the × removes it.
+- [ ] Views are per person: the admin does not see the consultant's saved views, and the consultant does not see the admin's.
+- [ ] A consultant sees only requisitions of assigned clients, even with a client address typed in by hand. Switch "Requisition tracker" Off for one client: its requisitions disappear from the list and the dashboard.
+
+**Ageing and deadline alerts (T5.7)**
+- [ ] Run `npm run jobs:run -- --force`. The summary lists a "requisition-alerts" job.
+- [ ] The recruiter of Payroll Executive (consultant, Meera) has "Payroll Executive: deadline 3 days overdue" in the inbox. The admin has it too (overdue goes to the admins as well).
+- [ ] The recruiter of Senior Accountant (42 days old) has "Senior Accountant: open for 42 days"; the admin does not (the admin hears about ageing from 60 days).
+- [ ] Run the jobs again: no new alerts and no duplicates (the summary says "duplicate").
+- [ ] The On-hold Warehouse Supervisor, the filled QA Analyst and any cancelled requisition never alert.
+- [ ] Give a requisition a deadline 3 days away and run the jobs: its recruiter is told "deadline in 3 days".
+- [ ] A requisition with no recruiter alerts the admins instead.
+- [ ] Alerts from the demo account are never emailed or messaged for real; on a real account they also arrive by email.
+
+**Dashboard (T5.7)**
+- [ ] The dashboard has a "Requisitions past their deadline" card listing the overdue ones (role, client, recruiter, "Overdue Nd") with a link to the filtered list. When none are overdue it says "None overdue". Hold a requisition and it leaves the card.
+- [ ] A consultant's card counts only their own clients.
+
+**Permissions**
+- [ ] The Team page's permissions table has a row "Log, edit, assign, hold, cancel and copy requisitions": admin all clients, consultant assigned clients, client no.
+- [ ] A client user cannot open any `/app/requisitions` address (sent to the portal). In the portal, a requisition that is on hold or cancelled shows that status on the card; the reason is not shown to the client.
+
+**Done when:** a call from a client is logged as a requisition with all details, assigned to a recruiter, and shows its ageing and timeline.
+
+## T6. Candidate database
+Apply the new migration first (`npm run db:deploy`). It links every existing profile to a candidate record, so an account that already has profiles has a pool straight away. Then `npm run demo:reset` for the demo data. Sign in as admin unless a step says otherwise. The demo pool has 18 people: 14 who were submitted to requisitions, and 4 who are only in the pool (Kavitha Reddy, Manoj Gowda, Deepa Nambiar and a second "Arjun K Rao").
+
+**One record per person (T6.1, T6.4)**
+- [ ] A **Candidates** tab sits between Tasks and Requisitions for admin and consultant. A client login cannot open `/app/candidates` (it goes to the portal).
+- [ ] The list shows name, contact, company and location, experience, expected CTC, skills and how many requisitions they were submitted to.
+- [ ] Open **Rohit Verma**. History lists two submissions: Payroll Executive at Acme Textiles and Payroll Specialist at Greenfield Foods, each with stage, who submitted it and when. Admin and `consultant@demo.test` (assigned to both clients) see both.
+- [ ] Sign in as `karan@demo.test` (password `demo12345`; assigned to Zenith and Bluewave only) and open Rohit Verma: History is empty and says "2 more submissions are at clients you are not assigned to". You can still see his details in the pool.
+- [ ] Submit a profile on a requisition for a person who is already in the pool, typing the phone differently (for example `+91 98450-12345` for Priya Nair) and a new company: no second Priya appears in the pool; her record shows the new company and a second line under History.
+- [ ] Submit a profile for someone brand new: they appear in the pool with "No consent record". The submit form now also asks for location and skills.
+- [ ] The original resume link on a history row works only for clients you may see.
+
+**Search (T6.2)**
+- [ ] Type `priya` in the first box: Priya Nair. Type `98450` (a phone fragment) and `+91 98450 12345`: both find people by phone. Type an email fragment and a company name.
+- [ ] Skills `tally` finds people whether it was typed `Tally` or `TALLY`. `tally, gst filing` finds only those with both (Kavitha Reddy and Deepa Nambiar).
+- [ ] Location, experience from and to, expected CTC from and to each narrow the list. Combine three of them.
+- [ ] The Consent filter (Recorded, Not recorded), the Do not submit filter (Leave them out, Only them) and each Sort option work. Sorting by expected CTC puts people with no figure last.
+- [ ] "No candidate matches" appears with a Reset button when nothing fits, and says how many are in the pool.
+
+**Tags, notes and saved searches (T6.3)**
+- [ ] On a candidate, Tags: type `Payroll, Bengaluru Only`, Save: they show as `payroll` and `bengaluru-only`. Clicking a tag opens the list filtered by it.
+- [ ] Add a note: it appears at the top of Notes with your name and the time (India time). Notes are shown newest first.
+- [ ] Search for something (for example skills `tally`, location `Bengaluru`), give it a name under "Keep this search", Save. A chip appears; clicking it restores the search. The same name saved again replaces it; the × removes it.
+- [ ] Saved searches are per person: another login does not see yours.
+
+**Possible duplicates and merging (T6.5)**
+- [ ] "Possible duplicates" lists **Arjun Rao** and **Arjun K Rao** together (same email address).
+- [ ] "Keep this, merge the other in" on Arjun Rao: you land on his record, which now shows the other record's phone if his was empty, his skills combined, and a note saying a duplicate record was merged in. The duplicates page no longer lists them, and Arjun K Rao is gone from the pool.
+- [ ] Add by hand a second record for someone already in the pool with a different phone but the same company and exact name: it appears on the duplicates page as "same name and company".
+- [ ] Adding a candidate by hand whose phone or email is already in the pool takes you to the existing record, with a note, instead of creating a second one.
+- [ ] Two records that already have a profile on the same requisition cannot be merged; the page says why and nothing changes.
+
+**Suggest from pool (T6.6)**
+- [ ] Open Senior Accountant (Acme). A "Suggest from pool" card lists Kavitha Reddy first with a high match and the reasons ("3 of 3 skills, same location ..."); Manoj Gowda appears lower with what is missing. Deepa Nambiar (do not submit) and people already on this requisition are not listed.
+- [ ] "Submit to client" on Kavitha: she appears under Profiles as Submitted, the client sees her in the portal, her History shows the requisition, and she no longer appears in the suggestions.
+- [ ] A requisition with no skills and no location says to add them. A requisition that is on hold or cancelled shows no Suggest card.
+
+**Import from a CSV or Excel file (T6.7)**
+Save this as `candidates.csv` (or paste it into Excel and save as `.xlsx`):
+```
+Name,Mobile,E-mail,Total Experience,Current CTC,Expected CTC,Notice Period,Location,Key Skills
+Asha Pillai,9811100001,asha@mail.example,4 yrs,6 LPA,7.5 LPA,30 days,Bengaluru,"Tally, GST filing"
+Binoy Thomas,9811100002,,6,"₹8,00,000",950000,2 months,Pune,Payroll
+,9811100003,,3,,,,,
+Chitra Rao,12345,,2,,,,,
+Priya Nair,9845012345,,7,,,,,
+Asha P,9811100001,,4,,,,,
+Dev Kapoor,9811100004,dev@mail.example,5,,,Immediate,Chennai,Tally
+```
+- [ ] Import from a file, choose the file: the next page guesses every column (Name, Mobile as phone, E-mail, Total Experience, and so on) and shows the first rows. The banner says 3 would be added, 2 skipped as already in the pool and 2 could not be read.
+- [ ] Change one column to "Do not import" and the choice is kept when you submit. Leave Name as "Do not import": the import is refused with "Choose which column holds the candidate's name."
+- [ ] Press Import without ticking the consent box: refused with a message. Pick a method and date, tick the box, Import: "Import finished" shows 3 added, 2 already in the pool, 2 could not be read.
+- [ ] The new people are in the pool, each with "Consent recorded" (the method and date you picked) and source "imported". Asha has skills Tally and GST filing, expects ₹7,50,000, and notice 30; Binoy's notice is 60 days (2 months); Dev's is 0 (immediate); their CTCs read correctly from "6 LPA" and "₹8,00,000".
+- [ ] "Download the report of skipped rows" opens a CSV with the row numbers (4, 5, 6, 7), the reason for each (no name, phone too short, already in the pool, repeated in the file) and the original values.
+- [ ] Priya Nair and the existing records were not changed by the import.
+- [ ] Upload the same file again: every row is now "already in the pool", nothing is added.
+- [ ] A `.xls` file, an empty file, a file with only a header row, or one over 2 MB is refused with a clear message.
+- [ ] The Excel version of the same sheet imports exactly like the CSV. A phone number that Excel stored as `9811100001.0` is cleaned to `9811100001`. One that Excel has turned into `9.8111E+09` is rejected (its digits are gone) and appears in the report.
+
+**Consent (T6.8)**
+- [ ] On a candidate with no record, "Record consent": choose WhatsApp, a date (today or earlier) and a note, Save. The badge changes to "Consent recorded" and the card says how, when and who recorded it.
+- [ ] A date in the future is refused. "Update the record" changes it.
+- [ ] The Candidates list's Consent filter finds the ones still missing.
+
+**Do not submit (T6.9)**
+- [ ] On Deepa Nambiar a red banner shows the reason, who set it and when. In the list she has a red "Do not submit" badge.
+- [ ] Submit a profile for Deepa from a requisition by typing her phone `98450 61003`: it is refused, naming the flag and reason. She is not offered under Suggest from pool.
+- [ ] Mark someone else do-not-submit without a reason: refused. With a reason: flagged, and they cannot be added.
+- [ ] "Allow submitting" removes the flag (a note records that, with your reason); they can be submitted again.
+- [ ] Merging a flagged record into another leaves the merged record flagged.
+
+**Permissions**
+- [ ] The Team page's permissions table has a row for the candidate pool.
+- [ ] A client user cannot reach `/api/candidates/import/<id>/report` (not found).
+
+**Done when:** a candidate submitted to two clients shows one record with both histories, and a search finds them by skill.
+
+## T7. Resume intake, finished
+Apply the new migration first (`npm run db:deploy`). There is no seeded resume data: use real PDF and Word resumes (about ten, including one scan, which is a PDF made by photographing or scanning a paper page). Sign in as admin or `consultant@demo.test` and use a requisition that is **Open**. Three optional server settings switch on extra parts, see the steps: `ENCRYPTION_KEY` (client storage), `OCR_PROVIDER=claude` with `ANTHROPIC_API_KEY` (scans). On a hosted copy the Vercel Blob store must exist (see `roadmap-and-decisions.md`).
+
+**Upload, one or many (T7.2, T7.3)**
+- [ ] On a requisition, the Submit a profile card now has one file box that accepts several files (PDF or Word, up to 10 MB each). Pick three files and press "Upload and read": each shows Uploading, Reading, then "Ready to review" with notes such as "2 fields to check".
+- [ ] A file over 4 MB, which was refused before, now works (up to 10 MB). One over 10 MB is listed as "Over 10 MB" and the others still go through.
+- [ ] A `.txt` file renamed to `.pdf`, and a picture renamed to `.docx`, are refused ("Only PDF and Word"), and nothing is left in the queue.
+- [ ] The new card "Resumes waiting for review" lists each file with the name the reader found, where it came from, and badges. Nothing in it is visible to the client.
+- [ ] Review opens the form pre-filled; submitting removes it from the queue, and the profile has a "Download original resume" link. The consultant can also add skills, location, education and previous employers.
+- [ ] Discard removes a file from the queue and deletes it.
+- [ ] On a requisition that is on hold or cancelled the uploader is not shown and an upload by other means is refused.
+- [ ] A candidate you submit shows their education (one per line) and previous employers on their candidate page. Submitting the same person again adds to those lists; it does not replace them.
+
+**What the reader found, and what it is unsure about (T7.5, T7.6)**
+- [ ] On a normal resume the form is pre-filled with name, phone, email, company, experience, CTCs and notice period, and now also skills, education and previous employers when the resume has headings such as "Skills", "Education", "Experience".
+- [ ] Where the reader only guessed (for example a name that is not on the first line, two different phone numbers or emails, or a company taken from a sentence), the field shows "Check this: the reader was unsure." and the queue row says how many fields to check.
+- [ ] "Read again" on a queue row reads the stored file once more and returns to the review form, saying so. (It matters after the reader is improved.)
+- [ ] A resume with no headings still works: skills, education and employers are simply empty.
+
+**Scanned resumes (T7.1)**
+- [ ] Without OCR set up: upload a scanned PDF. The queue row says "Scan: fill by hand", the review form says it looks like a scan, and the file is still attached.
+- [ ] Settings, "Resume reading and client storage": "Scanned resumes (OCR)" says Off.
+- [ ] With `OCR_PROVIDER=claude` and `ANTHROPIC_API_KEY` set (restart the server): the same scan is read, the row says "Read from a scan", and the form is pre-filled. Note the page images go to Anthropic, so only do this once your privacy policy says so.
+- [ ] If the key is wrong, the upload still succeeds and falls back to "fill by hand". It never fails the upload.
+
+**Client's own storage (T7.4)**
+You need a real S3-compatible bucket with a few PDF or Word files in a folder (for example a test bucket on AWS S3 or Cloudflare R2) and an access key with read-only access to it. A bucket on your own computer will not work: addresses inside a private network are refused on purpose.
+- [ ] Settings, "Resume reading and client storage", shows "Key for client storage passwords: Not set" until `ENCRYPTION_KEY` (16+ random characters) is in the server settings; the Connect button is disabled until then.
+- [ ] With the key set, add a connection: name, endpoint (https), region, bucket, folder, access key and secret key. A wrong secret says the keys were refused; a wrong bucket says it was not found; `http://...` or `https://localhost` or `https://10.0.0.5` are refused as private. Nothing is saved on failure.
+- [ ] A good connection is listed with its bucket, endpoint and client, and the keys are not shown anywhere (not even in the page source).
+- [ ] On a requisition (for that client), the review card shows "Import from the client's storage" with the connection. Click it: the new PDF and Word files in the folder are listed. Tick two and import: they appear in the queue marked "from client storage". Open the list again: those two are no longer offered.
+- [ ] A connection tied to one client does not appear on another client's requisitions.
+- [ ] Scanned files from client storage are never sent to the outside reader, even with OCR on (they say "fill by hand").
+- [ ] "Disconnect and delete keys" removes the connection.
+
+**Keep corrections as examples (T7.7)**
+- [ ] Settings shows "Keep corrections" off. Switch it on, review a resume, change the experience and add a skill, and submit. The "kept so far" count goes up. Names, phones and emails are never kept.
+- [ ] Switch it off, correct something, submit: the count does not change. "Delete the N kept" empties it.
+
+**Deleting a candidate's files (T7.8)**
+- [ ] As admin, a candidate page has a "Resume files" card. Tick the box and delete: the "Download original resume" links on that candidate's history are gone, the files are removed from storage, and the card says when. Their details and history remain.
+- [ ] A consultant does not see the card.
+
+**Security checks**
+- [ ] A client user cannot reach `/api/resume/upload` or any resume download (not found or refused).
+- [ ] A consultant cannot add resumes to a requisition of a client they are not assigned to (the page is "not found").
+- [ ] A resume link typed as `javascript:alert(1)` in "Resume link" is refused with a message; a normal `https://` link works and shows in the portal.
+- [ ] Replace a stored resume file on disk (the `uploads` folder) with a different file, then use "Download original resume": the download is refused with "failed its integrity check". Putting the right file back works again.
+- [ ] Settings page headers: in the browser's developer tools (Network, any page) the response has `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN` and `Referrer-Policy`.
+- [ ] Run `npm run jobs:run -- --force cleanup`: the summary has `imports` and `resumes` counts (old, unfinished uploads and import sheets are deleted).
+
+**Done when:** ten resumes, including a scan, are uploaded together and land in a review queue with fields pre-filled.

@@ -5,12 +5,17 @@ import { isFeatureOn } from "@/lib/features/server";
 import { maskContactDetails } from "@/lib/jd/mask";
 import { queueSafely } from "@/lib/notify";
 import { canMove, emailKey, phoneKey, type Stage, STAGE_LABEL } from "@/lib/requisition/stages";
+import { resolveCandidateForProfile } from "@/lib/services/candidate";
 
 export interface ProfileInput {
   name: string;
   phone?: string | null;
   email?: string | null;
   currentCompany?: string | null;
+  location?: string | null;
+  skills?: string[];
+  education?: string[];
+  employers?: string[];
   experienceYears?: number | null;
   currentCtc?: number | null;
   expectedCtc?: number | null;
@@ -18,6 +23,7 @@ export interface ProfileInput {
   resumeUrl?: string | null;
   resumeKey?: string | null;
   resumeName?: string | null;
+  resumeSha256?: string | null;
 }
 
 export type AddProfileResult =
@@ -30,7 +36,7 @@ export type AddProfileResult =
  *  - same phone or email on another requisition of the SAME client -> allowed, with a warning
  *  - same person at a different client is fine (a candidate can legitimately interview at several)
  */
-export async function addProfile(req: { id: string; clientId: string; consultancyId: string; title: string }, plan: Plan, input: ProfileInput, actorId: string): Promise<AddProfileResult> {
+export async function addProfile(req: { id: string; clientId: string; consultancyId: string; title: string }, plan: Plan, input: ProfileInput, actorId: string, opts: { candidateId?: string } = {}): Promise<AddProfileResult> {
   const pk = phoneKey(input.phone);
   const ek = emailKey(input.email);
   const keyFilter = [...(pk ? [{ phoneKey: pk }] : []), ...(ek ? [{ emailKey: ek }] : [])];
@@ -42,9 +48,14 @@ export async function addProfile(req: { id: string; clientId: string; consultanc
     if (dupes.length) warning = `Already submitted to this client for "${dupes[0]!.requisition.title}".`;
   }
 
-  const profile = await db.profile.create({
+  // The person goes into the candidate pool (or is matched to the record already there) in the same step as the profile.
+  const created = await db.$transaction(async (tx) => {
+    const cand = await resolveCandidateForProfile(tx, req.consultancyId, input, actorId, opts.candidateId);
+    if (!cand.ok) return cand;
+    const p = await tx.profile.create({
     data: {
       requisitionId: req.id,
+      candidateId: cand.candidateId,
       name: input.name,
       phone: input.phone,
       email: input.email,
@@ -58,9 +69,14 @@ export async function addProfile(req: { id: string; clientId: string; consultanc
       resumeUrl: input.resumeUrl,
       resumeKey: input.resumeKey,
       resumeName: input.resumeName,
+      resumeSha256: input.resumeSha256,
       events: { create: { toStage: "SUBMITTED", actorId, comment: "Profile submitted" } },
     },
+    });
+    return { ok: true as const, profile: p };
   });
+  if (!created.ok) return { ok: false, error: created.error };
+  const profile = created.profile;
 
   const contact = await db.clientContact.findFirst({ where: { clientId: req.clientId, phone: { not: null } }, orderBy: { isPrimary: "desc" } });
   if (contact?.phone) {
@@ -83,7 +99,11 @@ export async function moveProfile(profileId: string, to: Stage, opts: { comment?
     // Close the requisition automatically once every opening is filled.
     if (to === "JOINED") {
       const joined = (await tx.profile.count({ where: { requisitionId: profile.requisitionId, stage: "JOINED" } }));
-      if (joined >= profile.requisition.openings) await tx.requisition.update({ where: { id: profile.requisitionId }, data: { status: "CLOSED", closedAt: new Date() } });
+      if (joined >= profile.requisition.openings && (profile.requisition.status === "OPEN" || profile.requisition.status === "ON_HOLD")) {
+        const at = new Date();
+        await tx.requisition.update({ where: { id: profile.requisitionId }, data: { status: "CLOSED", closedAt: at, statusChangedAt: at } });
+        await tx.requisitionEvent.create({ data: { requisitionId: profile.requisitionId, kind: "CLOSED", actorId: null, data: { joined, openings: profile.requisition.openings } } });
+      }
     }
   });
 

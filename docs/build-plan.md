@@ -70,7 +70,7 @@ Everything that produces a letter or report reuses this (offers, relieving lette
 
 ## M2. Hiring: from requisition to joined candidate
 
-### T5. Requisition depth (Status: Exists, to extend)
+### T5. Requisition depth (Status: Built, not yet tested)
 Exists: create, openings, stages, auto-close when filled, client can raise one.
 - T5.1 Source field: portal, phone call, WhatsApp, email; consultant logs one on the client's behalf.
 - T5.2 Fields: location, experience range, skills, budget range, notice-period limit, deadline, priority.
@@ -78,11 +78,11 @@ Exists: create, openings, stages, auto-close when filled, client can raise one.
 - T5.4 Hold, cancel and reopen with a reason; duplicate a requisition.
 - T5.5 Activity timeline per requisition (who did what, when).
 - T5.6 Requisition list: filters (client, status, owner, ageing), sort, saved views.
-- T5.7 Ageing and deadline alerts to the owner; overdue requisitions on the dashboard.
+- T5.7 Ageing and deadline alerts to the owner; overdue requisitions on the dashboard. (Built: the recruiter hears first; overdue and 60+ day alerts also go to the admins; inbox and email, no WhatsApp until a template is approved.)
 
 **Done when:** a call from a client is logged as a requisition with all details, assigned, and shows its ageing and timeline.
 
-### T6. Candidate database (Status: Not started)
+### T6. Candidate database (Status: Built, not yet tested)
 Today a profile only lives inside one requisition.
 - T6.1 A candidate is one record across all requisitions; a profile links a candidate to a requisition.
 - T6.2 Search by name, phone, email, skill, company, location, experience, CTC.
@@ -94,9 +94,11 @@ Today a profile only lives inside one requisition.
 - T6.8 Consent record per candidate (when and how consent was given), used by T28.
 - T6.9 Do-not-submit flag (for example blacklisted or already placed).
 
+Built notes: the pool is shared by all staff of the consultancy; a candidate's history is limited to clients the viewer is assigned to. Excel import reads the first sheet of an `.xlsx` (not old `.xls`). Import never changes existing candidates: people already in the pool are skipped and listed in a report.
+
 **Done when:** a candidate submitted to two clients shows one record with both histories, and a search finds them by skill.
 
-### T7. Resume intake, finished (Status: Exists, to extend)
+### T7. Resume intake, finished (Status: Built, not yet tested)
 Exists: PDF and Word upload up to 4 MB, rule-based reading, pre-filled form, private storage.
 - T7.1 OCR for scanned resumes.
 - T7.2 Bulk upload: many resumes at once, each read and queued for review.
@@ -106,6 +108,8 @@ Exists: PDF and Word upload up to 4 MB, rule-based reading, pre-filled form, pri
 - T7.6 Skills, education and previous employers extracted and stored.
 - T7.7 Keep the consultant's corrections (with consent) as examples for a better reader later.
 - T7.8 Delete a candidate's files on request (also in T28).
+
+Built notes: OCR reads scans through an outside model (Anthropic) and is off until `OCR_PROVIDER` and `ANTHROPIC_API_KEY` are set; it never receives files from a client's own storage. Client storage is S3-compatible only (https, public addresses, read-only). Security controls and open items for T5 to T7 are in `security-notes.md`.
 
 **Done when:** ten resumes, including a scan, are uploaded together and land in a review queue with fields pre-filled.
 

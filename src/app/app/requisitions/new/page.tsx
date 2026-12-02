@@ -1,32 +1,42 @@
 import type { Metadata } from "next";
 import { db } from "@/lib/db";
-import { clientScope, requireStaff } from "@/lib/auth/context";
-import { Card, Field, PageHeader } from "@/components/ui";
+import { clientScope, requireCan } from "@/lib/auth/context";
+import { requisitionClientIds } from "@/lib/services/requisition-admin";
+import { ClientOwnerPicker, type PickerOwner } from "@/components/client-owner-picker";
+import { Card, Empty, ErrorLine, PageHeader } from "@/components/ui";
 import { createRequisition } from "../actions";
+import { RequisitionFields } from "../fields";
 
 export const metadata: Metadata = { title: "New requisition" };
 
 export default async function NewRequisition({ searchParams }: { searchParams: Promise<{ error?: string; client?: string }> }) {
-  const ctx = await requireStaff();
+  const ctx = await requireCan("requisitions.manage");
   const { error, client } = await searchParams;
-  const clients = await db.client.findMany({ where: { ...clientScope(ctx), active: true }, orderBy: { name: "asc" }, select: { id: true, name: true } });
+  const tracked = await requisitionClientIds(ctx);
+  const [clients, assignments] = await Promise.all([
+    db.client.findMany({ where: { ...clientScope(ctx), active: true, id: { in: tracked } }, orderBy: { name: "asc" }, select: { id: true, name: true } }),
+    db.clientAssignment.findMany({ where: { clientId: { in: tracked }, user: { active: true, role: { in: ["ADMIN", "CONSULTANT"] }, consultancyId: ctx.consultancyId } }, select: { clientId: true, user: { select: { id: true, name: true } } } }),
+  ]);
+  const ownersByClient: Record<string, PickerOwner[]> = {};
+  for (const a of assignments) (ownersByClient[a.clientId] ??= []).push(a.user);
+  for (const list of Object.values(ownersByClient)) list.sort((x, y) => x.name.localeCompare(y.name));
+
   return (
     <>
-      <PageHeader eyebrow="Requisitions" title="Log a requisition" />
-      {error && <p role="alert" className="badge b-red mb-4" style={{ textTransform: "none" }}>{error}</p>}
-      <form action={createRequisition} className="max-w-3xl">
-        <Card className="grid gap-4 sm:grid-cols-2">
-          <Field label="Client">
-            <select className="input" name="clientId" required defaultValue={client}>{clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
-          </Field>
-          <Field label="Role"><input className="input" name="title" required placeholder="Senior Accountant" /></Field>
-          <Field label="Openings"><input className="input" name="openings" type="number" min={1} defaultValue={1} required /></Field>
-          <Field label="Deadline"><input className="input" name="deadline" type="date" /></Field>
-          <Field label="Budget min (₹ per year)"><input className="input" name="budgetMin" type="number" min={0} /></Field>
-          <Field label="Budget max (₹ per year)"><input className="input" name="budgetMax" type="number" min={0} /></Field>
-          <div className="sm:col-span-2"><button className="btn btn-primary" type="submit">Create requisition</button></div>
-        </Card>
-      </form>
+      <PageHeader eyebrow="Requisitions" title="Log a requisition" back="/app/requisitions" />
+      {error && <ErrorLine>{error}</ErrorLine>}
+      {clients.length === 0 ? (
+        <Empty title="No client to log a requisition for" hint="Requisitions need a client you are assigned to, with the requisition tracker switched on." />
+      ) : (
+        <form action={createRequisition} className="max-w-3xl">
+          <Card className="grid gap-4 sm:grid-cols-2">
+            <p className="dim text-sm sm:col-span-2">Use this when a client asks over the phone, on WhatsApp or by email. Clients can also raise one themselves in the portal.</p>
+            <ClientOwnerPicker clients={clients} ownersByClient={ownersByClient} defaultClientId={client} defaultOwnerId={ctx.userId} />
+            <RequisitionFields />
+            <div className="sm:col-span-2"><button className="btn btn-primary" type="submit">Log requisition</button></div>
+          </Card>
+        </form>
+      )}
     </>
   );
 }

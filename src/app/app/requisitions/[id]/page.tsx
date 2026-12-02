@@ -1,23 +1,41 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { getClientFor, requireStaff } from "@/lib/auth/context";
 import { loadSettings } from "@/lib/features/server";
 import { resolveFeature } from "@/lib/features/resolve";
+import { can } from "@/lib/auth/permissions";
 import { allowedNextStages, STAGE_LABEL } from "@/lib/requisition/stages";
+import { PRIORITY_LABEL, SOURCE_LABEL, STATUS_LABEL, ageDays, availableActions, budgetLabel, deadlineDays, experienceLabel, isOverdue, type StatusAction } from "@/lib/requisition/rules";
+import { eligibleOwners, loadTimeline } from "@/lib/services/requisition-admin";
+import { suggestFromPool } from "@/lib/services/candidate";
+import { listNewFiles } from "@/lib/services/resume-intake";
+import { ResumeUploader } from "@/components/resume-uploader";
+
+// Reading a resume (and a scan) can take a while.
+export const maxDuration = 60;
 import { StageBadge } from "@/components/stage";
 import { Badge, Card, Empty, Field, Notice, PageHeader, fmtDate } from "@/components/ui";
-import { addJd, approveAndShare, changeStage, revokeLink, submitProfile, uploadResume } from "../actions";
+import { addJd, approveAndShare, assignRecruiter, changeRequisitionStatus, addFromPool, changeStage, duplicateRequisition, revokeLink, submitProfile, updateRequisition, rereadResume, discardResume, importFromClientStorage } from "../actions";
+import { RequisitionFields } from "../fields";
+
+const ACTION_BUTTON: Record<StatusAction, { label: string; danger?: boolean; hint: string }> = {
+  HOLD: { label: "Put on hold", hint: "Pauses chasing. Candidates cannot be added until it is reopened." },
+  CANCEL: { label: "Cancel requisition", danger: true, hint: "The client no longer needs it. You can reopen it later." },
+  REOPEN: { label: "Reopen", hint: "Brings it back to Open, for example after a hold, or if a joiner dropped out." },
+};
 
 export const metadata: Metadata = { title: "Requisition" };
 
-export default async function RequisitionPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string; notice?: string; upload?: string }> }) {
+export default async function RequisitionPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string; notice?: string; upload?: string; storage?: string }> }) {
   const ctx = await requireStaff();
-  const [{ id }, { error, notice, upload }] = await Promise.all([params, searchParams]);
+  const [{ id }, { error, notice, upload, storage }] = await Promise.all([params, searchParams]);
   const req = await db.requisition.findFirst({
     where: { id, consultancyId: ctx.consultancyId },
     include: {
       client: true,
+      owner: { select: { name: true } },
       profiles: { orderBy: { submittedAt: "desc" }, include: { events: { orderBy: { at: "desc" }, take: 3 }, interviews: { orderBy: { scheduledAt: "desc" }, take: 1 } } },
       jds: { orderBy: { createdAt: "desc" }, include: { shareLinks: { orderBy: { createdAt: "desc" }, include: { _count: { select: { views: true } }, views: { orderBy: { viewedAt: "desc" }, take: 1 } } } } },
     },
@@ -27,21 +45,55 @@ export default async function RequisitionPage({ params, searchParams }: { params
   if (!resolveFeature("requisition_tracker", ctx.plan, s.account, s.client).enabled) notFound();
   const draft = upload ? await db.resumeUpload.findFirst({ where: { id: upload, consultancyId: ctx.consultancyId, requisitionId: id } }) : null;
   const pre = (draft?.extracted ?? {}) as Record<string, string | number | null>;
-  const dv = (k: string) => (pre[k] ?? "") as string | number;
+  const dv = (k: string) => (typeof pre[k] === "string" || typeof pre[k] === "number" ? pre[k] : "") as string | number;
+  const list = (k: string): string[] => (Array.isArray((draft?.extracted as Record<string, unknown> | undefined)?.[k]) ? ((draft!.extracted as Record<string, unknown>)[k] as unknown[]).filter((x): x is string => typeof x === "string") : []);
+  const unsure = new Set<string>(((draft?.confidence ?? {}) as { unsure?: string[] }).unsure ?? []);
+  const chk = (field: string): string | undefined => (unsure.has(field) ? "Check this: the reader was unsure." : undefined);
+  const manageResumes = can(ctx.role, "requisitions.manage");
+  const [queue, connections] = manageResumes
+    ? await Promise.all([
+        db.resumeUpload.findMany({ where: { consultancyId: ctx.consultancyId, requisitionId: id }, orderBy: { createdAt: "asc" }, take: 100 }),
+        db.storageConnection.findMany({ where: { consultancyId: ctx.consultancyId, OR: [{ clientId: null }, { clientId: req.clientId }] }, orderBy: { name: "asc" }, select: { id: true, name: true, endpoint: true, region: true, bucket: true, prefix: true, accessKeyEnc: true, secretKeyEnc: true, consultancyId: true } }),
+      ])
+    : [[], []];
+  let storageFiles: Awaited<ReturnType<typeof listNewFiles>> | null = null;
+  let storageError: string | null = null;
+  const chosen = storage ? connections.find((c) => c.id === storage) : undefined;
+  if (chosen && req.status === "OPEN") {
+    try {
+      storageFiles = await listNewFiles(ctx.consultancyId, chosen);
+    } catch (e) {
+      storageError = e instanceof Error ? e.message : "Could not list that storage.";
+    }
+  }
   const mask = resolveFeature("number_masking", ctx.plan, s.account, s.client).enabled;
   const mark = resolveFeature("jd_watermark", ctx.plan, s.account, s.client).enabled;
   const base = process.env.APP_URL ?? "http://localhost:3000";
   const bound = (profileId: string) => changeStage.bind(null, id, profileId);
+  const now = new Date();
+  const manage = can(ctx.role, "requisitions.manage");
+  const [owners, timeline, suggestions] = await Promise.all([manage ? eligibleOwners(ctx, req.clientId) : Promise.resolve([]), loadTimeline(ctx, id), manage && req.status === "OPEN" ? suggestFromPool(ctx, req) : Promise.resolve([])]);
+  const ended = req.status === "CLOSED" || req.status === "CANCELLED";
+  const age = ageDays(req.createdAt, ended ? (req.closedAt ?? req.statusChangedAt) : null, now);
+  const overdue = isOverdue(req, now);
+  const left = deadlineDays(req, now);
+  const exp = experienceLabel(req.experienceMin, req.experienceMax);
+  const budget = budgetLabel(req.budgetMin, req.budgetMax);
 
   return (
     <>
-      <PageHeader eyebrow={req.client.name} title={req.title}>
-        <Badge tone={req.status === "OPEN" ? "green" : "dim"}>{req.status.toLowerCase()}</Badge>
+      <PageHeader eyebrow={req.client.name} title={req.title} back="/app/requisitions">
+        <Badge tone={req.status === "OPEN" ? "green" : req.status === "ON_HOLD" ? "blue" : "dim"}>{STATUS_LABEL[req.status]}</Badge>
+        {req.priority !== "NORMAL" && <Badge tone={req.priority === "LOW" ? "dim" : "blue"}>{PRIORITY_LABEL[req.priority]} priority</Badge>}
         <Badge tone="blue">{req.openings} opening{req.openings > 1 ? "s" : ""}</Badge>
-        {req.deadline && <Badge tone="blue">By {fmtDate(req.deadline)}</Badge>}
+        {req.deadline && (overdue ? <Badge tone="red">{-left!} day{left === -1 ? "" : "s"} past deadline</Badge> : <Badge tone="blue">By {fmtDate(req.deadline)}</Badge>)}
+        <Badge tone={!ended && age >= 60 ? "red" : "dim"}>{ended ? `Took ${age} day${age === 1 ? "" : "s"}` : `${age} day${age === 1 ? "" : "s"} old`}</Badge>
       </PageHeader>
       {error && <p role="alert" className="badge b-red mb-4" style={{ textTransform: "none" }}>{error}</p>}
       {notice && <div className="mb-4"><Notice tone="blue">{notice}</Notice></div>}
+      {(req.status === "ON_HOLD" || req.status === "CANCELLED") && (
+        <div className="mb-4"><Notice tone="blue">{STATUS_LABEL[req.status]}{req.statusChangedAt ? ` on ${fmtDate(req.statusChangedAt)}` : ""}{req.statusReason ? `: ${req.statusReason}` : "."}</Notice></div>
+      )}
 
       <div className="grid gap-5 xl:grid-cols-[2fr_1fr]">
         <div className="grid content-start gap-5">
@@ -79,31 +131,189 @@ export default async function RequisitionPage({ params, searchParams }: { params
             )}
           </Card>
 
+          {manage && req.status === "OPEN" && (
+            <Card>
+              <h2 className="h-section mb-1">Suggest from pool</h2>
+              <p className="dim mb-3 text-sm">People already in your candidate pool who fit this requisition&apos;s skills and location, best match first. Anyone marked do-not-submit or already on it is left out.</p>
+              {req.skills.length === 0 && !req.location ? <p className="faint text-sm">Add skills or a location under Edit details to get suggestions.</p> : suggestions.length === 0 ? <p className="faint text-sm">Nobody in the pool matches yet.</p> : (
+                <ul className="grid gap-3">
+                  {suggestions.map(({ candidate: c, match }) => (
+                    <li key={c.id} className="glass-flat flex flex-wrap items-center justify-between gap-3 p-3">
+                      <div className="min-w-0">
+                        <Link href={`/app/candidates/${c.id}`} className="font-semibold hover:underline">{c.name}</Link>
+                        <div className="faint text-xs">{[c.currentCompany, c.location, c.experienceYears !== null ? `${c.experienceYears} yrs` : null, c.expectedCtc ? `expects ₹${c.expectedCtc.toLocaleString("en-IN")}` : null].filter(Boolean).join(" · ")}</div>
+                        <div className="dim mt-1 text-xs">{match.reasons.join(", ")}{match.gaps.length ? ` · ${match.gaps.join(", ")}` : ""}</div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Badge tone={match.score >= 70 ? "green" : "blue"}>{match.score}% match</Badge>
+                        {!c.consented && <Badge tone="dim">No consent record</Badge>}
+                        <form action={addFromPool.bind(null, id, c.id)}><button className="btn btn-sm btn-primary" type="submit">Submit to client</button></form>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
+          )}
+
+          {manage && (queue.length > 0 || (req.status === "OPEN" && connections.length > 0)) && (
+            <Card>
+              <h2 className="h-section mb-1">Resumes waiting for review ({queue.length})</h2>
+              <p className="dim mb-3 text-sm">Each one has been read and is waiting for you to check it and submit the profile. Nothing reaches the client until you do.</p>
+              {queue.length > 0 && (
+                <ul className="mb-4 grid gap-3">
+                  {queue.map((q) => {
+                    const conf = (q.confidence ?? {}) as { unsure?: string[]; scanned?: boolean };
+                    const ex = (q.extracted ?? {}) as Record<string, unknown>;
+                    return (
+                      <li key={q.id} className="glass-flat flex flex-wrap items-center justify-between gap-3 p-3">
+                        <div className="min-w-0">
+                          <div className="truncate font-semibold">{typeof ex.name === "string" && ex.name ? ex.name : q.fileName}</div>
+                          <div className="faint text-xs">{q.fileName} · {q.source === "S3" ? "from client storage" : "uploaded"} · {fmtDate(q.createdAt)}{q.rereadAt ? " · read again" : ""}</div>
+                          <div className="mt-1 flex flex-wrap gap-1">
+                            {conf.scanned && <Badge tone="blue">Scan: fill by hand</Badge>}
+                            {q.ocr && <Badge tone="blue">Read from a scan</Badge>}
+                            {(conf.unsure?.length ?? 0) > 0 && <Badge tone="blue">{conf.unsure!.length} to check</Badge>}
+                          </div>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          <Link className="btn btn-sm btn-primary" href={`/app/requisitions/${id}?upload=${q.id}`}>Review</Link>
+                          <form action={rereadResume.bind(null, id, q.id)}><button className="btn btn-sm" type="submit">Read again</button></form>
+                          <form action={discardResume.bind(null, id, q.id)}><button className="btn btn-sm btn-danger" type="submit">Discard</button></form>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+              {req.status === "OPEN" && connections.length > 0 && (
+                <div className="border-t pt-3" style={{ borderColor: "var(--line)" }}>
+                  <h3 className="mb-2 text-sm font-medium">Import from the client&apos;s storage</h3>
+                  <div className="mb-2 flex flex-wrap gap-2">
+                    {connections.map((c) => <Link key={c.id} href={`/app/requisitions/${id}?storage=${c.id}`} className="chip" aria-current={storage === c.id ? "true" : undefined}>{c.name}</Link>)}
+                  </div>
+                  {storageError && <p role="alert" className="badge b-red mb-2" style={{ textTransform: "none" }}>{storageError}</p>}
+                  {storageFiles && (storageFiles.length === 0 ? <p className="faint text-sm">No new PDF or Word files in that folder.</p> : (
+                    <form action={importFromClientStorage.bind(null, id, storage!)} className="grid gap-2">
+                      <ul className="grid max-h-64 gap-1 overflow-auto text-sm">
+                        {storageFiles.slice(0, 100).map((o) => <li key={o.key}><label className="flex items-center gap-2"><input type="checkbox" name="key" value={o.key} /> <span className="min-w-0 truncate">{o.key}</span><span className="faint text-xs">{Math.max(1, Math.round(o.size / 1024))} KB</span></label></li>)}
+                      </ul>
+                      <div className="flex flex-wrap items-center gap-2"><button className="btn btn-sm btn-primary" type="submit">Import ticked files (up to 10 at a time)</button><span className="faint text-xs">These files are read here only; they are never sent to an outside reader.</span></div>
+                    </form>
+                  ))}
+                </div>
+              )}
+            </Card>
+          )}
+
           <Card>
             <h2 className="h-section mb-1">Submit a profile</h2>
+            {req.status !== "OPEN" && <div className="mb-4"><Notice tone="blue">This requisition is {STATUS_LABEL[req.status].toLowerCase()}, so candidates cannot be added. {manage ? "Reopen it from the Manage card to add more." : "Ask an admin or the recruiter to reopen it."}</Notice></div>}
             <p className="dim mb-4 text-sm">Duplicates are caught by phone number or email.</p>
-            <form action={uploadResume.bind(null, id)} encType="multipart/form-data" className="mb-5 flex flex-wrap items-end gap-2 rounded-lg border border-dashed p-3">
-              <Field label="Upload a resume (PDF or Word, up to 4 MB) to pre-fill the form"><input className="input" name="resume" type="file" accept=".pdf,.docx" required /></Field>
-              <button className="btn" type="submit">Read resume</button>
-            </form>
-            {draft && <Notice>Read from {draft.fileName}. Check every field below: these are guesses.</Notice>}
+            {manage && req.status === "OPEN" && (
+              <div className="mb-5 rounded-lg border border-dashed p-3">
+                <ResumeUploader requisitionId={id} mode={process.env.BLOB_READ_WRITE_TOKEN ? "blob" : "server"} prefix={`${ctx.consultancyId}/resumes`} />
+              </div>
+            )}
+            {draft && <Notice>Read from {draft.fileName}{(draft.confidence as { scanned?: boolean } | null)?.scanned ? ". It looks like a scan and no text could be read: fill the details in by hand, the file is still attached." : draft.ocr ? ". It was a scan, read by the scan reader." : "."} Check every field below: these are guesses.{unsure.size ? " Fields marked \"check this\" were the weakest." : ""}</Notice>}
             <form key={draft?.id ?? "blank"} action={submitProfile.bind(null, id)} className="grid gap-4 sm:grid-cols-2">
+              <fieldset disabled={req.status !== "OPEN"} className="contents">
               {draft && <input type="hidden" name="uploadId" value={draft.id} />}
-              <Field label="Name"><input className="input" name="name" required defaultValue={dv("name")} /></Field>
-              <Field label="Current company"><input className="input" name="currentCompany" defaultValue={dv("currentCompany")} /></Field>
-              <Field label="Phone"><input className="input" name="phone" inputMode="tel" defaultValue={dv("phone")} /></Field>
-              <Field label="Email"><input className="input" name="email" type="email" defaultValue={dv("email")} /></Field>
-              <Field label="Experience (years)"><input className="input" name="experienceYears" type="number" step="0.5" min={0} defaultValue={dv("experienceYears")} /></Field>
+              <Field label="Name" hint={chk("name")}><input className="input" name="name" required defaultValue={dv("name")} /></Field>
+              <Field label="Current company" hint={chk("currentCompany")}><input className="input" name="currentCompany" defaultValue={dv("currentCompany")} /></Field>
+              <Field label="Phone" hint={chk("phone")}><input className="input" name="phone" inputMode="tel" defaultValue={dv("phone")} /></Field>
+              <Field label="Email" hint={chk("email")}><input className="input" name="email" type="email" defaultValue={dv("email")} /></Field>
+              <Field label="Location"><input className="input" name="location" /></Field>
+              <Field label="Skills" hint="Separate with commas."><input className="input" name="skills" defaultValue={list("skills").join(", ")} /></Field>
+              <Field label="Experience (years)" hint={chk("experienceYears")}><input className="input" name="experienceYears" type="number" step="0.5" min={0} defaultValue={dv("experienceYears")} /></Field>
               <Field label="Notice period (days)"><input className="input" name="noticeDays" type="number" min={0} defaultValue={dv("noticeDays")} /></Field>
               <Field label="Current CTC (₹)"><input className="input" name="currentCtc" type="number" min={0} defaultValue={dv("currentCtc")} /></Field>
               <Field label="Expected CTC (₹)"><input className="input" name="expectedCtc" type="number" min={0} defaultValue={dv("expectedCtc")} /></Field>
-              <Field label="Resume link"><input className="input" name="resumeUrl" type="url" /></Field>
+              <Field label="Education" hint="One per line."><textarea className="input" name="education" rows={3} defaultValue={list("education").join("\n")} /></Field>
+              <Field label="Previous employers" hint="One per line."><textarea className="input" name="employers" rows={3} defaultValue={list("employers").join("\n")} /></Field>
+              <Field label="Resume link"><input className="input" name="resumeUrl" type="url" pattern="https?://.+" /></Field>
               <div className="flex items-end"><button className="btn btn-primary" type="submit">Submit to client</button></div>
+              </fieldset>
             </form>
+          </Card>
+
+          <Card>
+            <h2 className="h-section mb-1">Activity</h2>
+            <p className="dim mb-4 text-sm">Everything that happened on this requisition, newest first: changes to it and every candidate's stage.</p>
+            {timeline.length === 0 ? <p className="faint text-sm">Nothing recorded yet.</p> : (
+              <ol className="grid gap-0">
+                {timeline.map((t) => (
+                  <li key={t.id} className="flex gap-3 border-t py-3 first:border-t-0 first:pt-0" style={{ borderColor: "var(--line)" }}>
+                    <span aria-hidden className="mt-1.5 h-2 w-2 shrink-0 rounded-full" style={{ background: { blue: "var(--blue)", green: "var(--green)", red: "var(--red)", dim: "var(--ink-2)" }[t.tone] }} />
+                    <div className="min-w-0">
+                      <div className="text-sm">{t.what}</div>
+                      {t.note && <div className="dim text-sm">&ldquo;{t.note}&rdquo;</div>}
+                      <div className="faint text-xs">{t.who} · <time dateTime={t.at.toISOString()}>{t.at.toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" })}</time></div>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            )}
           </Card>
         </div>
 
         <div className="grid content-start gap-5">
+          <Card>
+            <h2 className="h-section mb-3">Requirement</h2>
+            <dl className="grid gap-2 text-sm">
+              {([
+                ["Came in by", SOURCE_LABEL[req.source]],
+                ["Recruiter", req.owner?.name ?? "Not assigned"],
+                ["Location", req.location],
+                ["Experience", exp],
+                ["Budget", budget],
+                ["Longest notice", req.noticeMaxDays !== null ? `${req.noticeMaxDays} days` : null],
+                ["Deadline", req.deadline ? fmtDate(req.deadline) : null],
+                ["Logged", `${fmtDate(req.createdAt)} (${age} day${age === 1 ? "" : "s"}${ended ? " to finish" : " ago"})`],
+              ] as Array<[string, string | null]>).map(([k, val]) => val && (
+                <div key={k} className="flex justify-between gap-4"><dt className="faint">{k}</dt><dd className="text-right">{val}</dd></div>
+              ))}
+            </dl>
+            {req.skills.length > 0 && <div className="mt-3 flex flex-wrap gap-1.5">{req.skills.map((k) => <Badge key={k}>{k}</Badge>)}</div>}
+            {req.notes && <p className="dim mt-3 whitespace-pre-line text-sm">{req.notes}</p>}
+            {manage && (
+              <details className="mt-4 border-t pt-3" style={{ borderColor: "var(--line)" }}>
+                <summary className="cursor-pointer text-sm font-medium">Edit details</summary>
+                <form action={updateRequisition.bind(null, id)} className="mt-3 grid gap-3 sm:grid-cols-2">
+                  <RequisitionFields keepPortalSource={req.source === "PORTAL"} d={req} />
+                  <div className="sm:col-span-2"><button className="btn btn-primary btn-sm" type="submit">Save changes</button></div>
+                </form>
+              </details>
+            )}
+          </Card>
+
+          {manage && (
+            <Card>
+              <h2 className="h-section mb-3">Manage</h2>
+              <form action={assignRecruiter.bind(null, id)} className="mb-4 flex flex-wrap items-end gap-2">
+                <Field label="Recruiter" hint={owners.length === 0 ? "Nobody is assigned to this client yet." : "Only people assigned to this client."}>
+                  <select className="input !w-52" name="ownerId" defaultValue={req.ownerId ?? ""}>
+                    <option value="">Not assigned</option>
+                    {owners.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+                  </select>
+                </Field>
+                <button className="btn btn-sm" type="submit">Assign</button>
+              </form>
+              <div className="grid gap-3 border-t pt-3" style={{ borderColor: "var(--line)" }}>
+                {availableActions(req.status).map((a) => (
+                  <form key={a} action={changeRequisitionStatus.bind(null, id, a)} className="flex flex-wrap items-end gap-2">
+                    <Field label={`Reason to ${ACTION_BUTTON[a].label.toLowerCase()}`} hint={ACTION_BUTTON[a].hint}><input className="input !w-56" name="reason" required minLength={3} maxLength={300} placeholder="Why?" /></Field>
+                    <button className={`btn btn-sm ${ACTION_BUTTON[a].danger ? "btn-danger" : ""}`} type="submit">{ACTION_BUTTON[a].label}</button>
+                  </form>
+                ))}
+                <form action={duplicateRequisition.bind(null, id)}>
+                  <button className="btn btn-sm" type="submit">Duplicate</button>
+                  <span className="faint ml-2 text-xs">A new open requisition with the same details, none of the candidates.</span>
+                </form>
+              </div>
+            </Card>
+          )}
+
           <Card>
             <h2 className="h-section">Job description</h2>
             <p className="dim mb-3 mt-1 text-sm">

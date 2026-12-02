@@ -8,6 +8,7 @@ import { runCalendarRollover } from "./calendar-rollover";
 import { runCleanup } from "./cleanup";
 import { runComplianceAlerts } from "./compliance-alerts";
 import { runInvoiceReminders } from "./invoice-reminders";
+import { runRequisitionAlerts } from "./requisition-alerts";
 import { runReviewReminders } from "./review-reminders";
 
 export interface JobDef { name: string; everyMinutes: number; run: (now: Date) => Promise<Record<string, number>> }
@@ -18,6 +19,7 @@ export const JOBS: readonly JobDef[] = [
   { name: "cleanup", everyMinutes: 24 * 60, run: runCleanup },
   { name: "compliance-alerts", everyMinutes: 60, run: runComplianceAlerts },
   { name: "review-reminders", everyMinutes: 60, run: runReviewReminders },
+  { name: "requisition-alerts", everyMinutes: 60, run: runRequisitionAlerts },
   { name: "invoice-reminders", everyMinutes: 60, run: runInvoiceReminders },
   {
     name: "deliver",

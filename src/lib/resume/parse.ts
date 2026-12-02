@@ -1,6 +1,10 @@
 // Rules-based resume reader. Pure text in, guessed fields out; nothing leaves the server.
 // Every value is a suggestion: the consultant reviews and corrects it before submitting.
 import { maskContactDetails } from "@/lib/jd/mask";
+import { extractEducation, extractEmployers, extractSkills } from "./sections";
+
+/** Bump when the rules change, so a stored reading can be told from a newer one (and corrections say which reader made them). */
+export const READER_VERSION = 2;
 
 export interface ParsedResume {
   name: string | null;
@@ -57,32 +61,72 @@ function guessNotice(text: string): number | null {
   return unit.startsWith("month") ? n * 30 : unit.startsWith("week") ? n * 7 : n;
 }
 
-function guessCompany(text: string): string | null {
+function guessCompany(text: string): { value: string | null; sure: boolean } {
   const labelledCo = labelled(text, /current(?:ly)? (?:company|employer|organi[sz]ation)|presently (?:working )?(?:at|with)|currently working (?:at|with)/);
-  if (labelledCo) return labelledCo.replace(/[.,;|].*$/, "").trim() || null;
+  if (labelledCo) return { value: labelledCo.replace(/[.,;|].*$/, "").trim() || null, sure: true };
   const at = text.match(/\b(?:working|employed)\s+(?:as [^\n]{2,40}? )?(?:at|with)\s+([A-Z][^\n,.;|]{1,40})/);
-  return at ? at[1]!.trim() : null;
+  return { value: at ? at[1]!.trim() : null, sure: false };
 }
 
-export function parseResume(text: string): ParsedResume {
+export type ParsedField = keyof ParsedResume;
+
+export interface ReadResume {
+  fields: ParsedResume;
+  /** Fields that have a value but were a weak guess: show them marked "check this". */
+  unsure: ParsedField[];
+  skills: string[];
+  education: string[];
+  employers: string[];
+  readerVersion: number;
+}
+
+const squash = (s: string): string => s.replace(/\s+/g, " ").trim().toLowerCase();
+
+/** A name is trusted when it is the first line of the resume, or follows a "Name:" label. Otherwise it was picked from the top of the page. */
+function nameIsSure(name: string, firstLine: string | undefined, text: string): boolean {
+  if (firstLine && squash(firstLine) === squash(name)) return true;
+  return text.split("\n").some((l) => {
+    const m = /^\s*name\s*[:-]\s*(.+)$/i.exec(l);
+    return !!m && squash(m[1]!) === squash(name);
+  });
+}
+
+/** How many different values: phone numbers compare by digits, emails by lowercase text. */
+const distinct = (xs: string[]): number => new Set(xs.map((x) => x.replace(/\D/g, "") || x.toLowerCase())).size;
+
+export function readResume(text: string): ReadResume {
   const clean = text.replace(/\r/g, "").replace(/[ \t]+/g, " ");
   const lines = clean.split("\n").map((l) => l.trim()).filter(Boolean);
   const { matches } = maskContactDetails(clean);
-  const email = matches.find((m) => m.kind === "email")?.original ?? null;
-  const phoneRaw = matches.find((m) => m.kind === "phone")?.original ?? null;
-  const phone = phoneRaw ? phoneRaw.replace(/[^\d+]/g, "") : null;
+  const emails = matches.filter((m) => m.kind === "email").map((m) => m.original);
+  const phones = matches.filter((m) => m.kind === "phone").map((m) => m.original);
 
   const cur = labelled(clean, /current ctc|current salary|present ctc|ctc/);
   const exp = labelled(clean, /expected ctc|expected salary|expectation/);
+  const company = guessCompany(clean);
+  const name = guessName(lines);
 
-  return {
-    name: guessName(lines),
-    email: email ? email.toLowerCase() : null,
-    phone,
-    currentCompany: guessCompany(clean),
+  const fields: ParsedResume = {
+    name,
+    email: emails[0] ? emails[0].toLowerCase() : null,
+    phone: phones[0] ? phones[0].replace(/[^\d+]/g, "") : null,
+    currentCompany: company.value,
     experienceYears: guessExperience(clean),
     currentCtc: cur ? parseCtc(cur) : null,
     expectedCtc: exp ? parseCtc(exp) : null,
     noticeDays: guessNotice(clean),
   };
+
+  const unsure: ParsedField[] = [];
+  if (name && !nameIsSure(name, lines[0], clean)) unsure.push("name");
+  if (fields.email && distinct(emails) > 1) unsure.push("email");
+  if (fields.phone && distinct(phones) > 1) unsure.push("phone");
+  if (fields.currentCompany && !company.sure) unsure.push("currentCompany");
+  if (fields.experienceYears !== null && fields.experienceYears > 40) unsure.push("experienceYears");
+
+  return { fields, unsure, skills: extractSkills(lines), education: extractEducation(lines), employers: extractEmployers(lines, fields.currentCompany), readerVersion: READER_VERSION };
+}
+
+export function parseResume(text: string): ParsedResume {
+  return readResume(text).fields;
 }

@@ -1,5 +1,6 @@
 // File checks and text extraction for uploaded resumes.
-export const MAX_RESUME_BYTES = 4 * 1024 * 1024; // Vercel functions cap request bodies near 4.5 MB.
+// Browsers upload straight to storage (T7.3), so the cap is no longer Vercel's 4.5 MB request limit.
+export const MAX_RESUME_BYTES = 10 * 1024 * 1024;
 
 export type ResumeKind = "pdf" | "docx";
 
@@ -29,3 +30,6 @@ export async function extractText(buf: Buffer, kind: ResumeKind): Promise<string
   const { value } = await mammoth.extractRawText({ buffer: buf });
   return value;
 }
+
+/** A link that is safe to put in an href: web addresses only. A "javascript:" or "data:" link would run in whoever clicks it. */
+export const isWebUrl = (u: string | null | undefined): u is string => !!u && /^https?:\/\/[^\s]+$/i.test(u);

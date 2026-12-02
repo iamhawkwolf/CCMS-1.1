@@ -19,6 +19,14 @@ export function renderInApp(template: string, payload: unknown): InAppView {
     }
     case "requisition_raised":
       return { title: `New requisition: ${str(p.title)}`, body: `${str(p.openings)} opening(s) raised in the client portal`, href };
+    case "requisition_assigned":
+      return { title: `Assigned to you: ${str(p.title)}`, body: [str(p.client), p.by ? `by ${str(p.by)}` : ""].filter(Boolean).join(" · "), href };
+    case "requisition_status_changed": {
+      const what = ({ ON_HOLD: "put on hold", CANCELLED: "cancelled", OPEN: "reopened", CLOSED: "filled" } as Record<string, string>)[str(p.status)] ?? str(p.status);
+      return { title: `${str(p.title)} was ${what}`, body: [p.by ? `by ${str(p.by)}` : "", p.reason ? `"${str(p.reason)}"` : ""].filter(Boolean).join(" · "), href };
+    }
+    case "requisition_alert":
+      return { title: `${str(p.title)}: ${str(p.what)}`, body: [str(p.client), str(p.detail)].filter(Boolean).join(" · "), href };
     default:
       return { title: template.replace(/_/g, " "), body: "", href };
   }

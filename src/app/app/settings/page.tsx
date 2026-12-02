@@ -46,6 +46,13 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
 
           <Card>
             <div className="flex flex-wrap items-center justify-between gap-2">
+              <div><h2 className="h-section">Resume reading and client storage</h2><p className="dim mt-1 text-sm">Scans, connected client buckets and what is kept from corrections.</p></div>
+              <Link href="/app/settings/resumes" className="btn btn-sm">Open</Link>
+            </div>
+          </Card>
+
+          <Card>
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="h-section">Consultancy profile</h2>
               <Link href="/app/settings/account" className="btn btn-sm">Edit profile and logo</Link>
             </div>

@@ -11,6 +11,7 @@ import { defaultWindow, generateComplianceTasks } from "@/lib/compliance/generat
 import { maskContactDetails } from "@/lib/jd/mask";
 import { computeGst, invoiceNumber, rupeesToPaise } from "@/lib/billing/gst";
 import { emailKey, phoneKey } from "@/lib/requisition/stages";
+import { keysOf } from "@/lib/candidate/fields";
 import { DEMO_CONSULTANCY, DEMO_LOGINS } from "./mode";
 
 const DAY = 86_400_000;
@@ -61,7 +62,7 @@ export async function resetDemo(db: PrismaClient, now = new Date()): Promise<Dem
       { userId: karan.id, clientId: bluewave.id },
     ],
   });
-  await mkUser("Ravi Kumar", DEMO_LOGINS.client.email, "CLIENT_USER", { clientId: acme.id });
+  const clientUser = await mkUser("Ravi Kumar", DEMO_LOGINS.client.email, "CLIENT_USER", { clientId: acme.id });
 
   // Per-client switch overrides, so that screen has something to show.
   await db.featureSetting.createMany({
@@ -104,12 +105,18 @@ export async function resetDemo(db: PrismaClient, now = new Date()): Promise<Dem
   taskCount += manual.length;
 
   // Requisitions and candidates across every stage.
-  const reqs = [
-    { client: acme, title: "Senior Accountant", openings: 2, min: 600000, max: 900000, deadlineDays: 21, by: meera, status: "OPEN" as const, source: "CONSULTANT" as const },
-    { client: acme, title: "Payroll Executive", openings: 1, min: 350000, max: 500000, deadlineDays: 30, by: meera, status: "OPEN" as const, source: "PORTAL" as const },
-    { client: zenith, title: "Fleet Operations Manager", openings: 1, min: 1200000, max: 1800000, deadlineDays: 14, by: karan, status: "OPEN" as const, source: "CONSULTANT" as const },
-    { client: bluewave, title: "QA Analyst", openings: 1, min: 450000, max: 650000, deadlineDays: -10, by: karan, status: "CLOSED" as const, source: "CONSULTANT" as const },
-    { client: bluewave, title: "Production Chemist", openings: 3, min: 400000, max: 600000, deadlineDays: 40, by: karan, status: "OPEN" as const, source: "CONSULTANT" as const },
+  type SeedReq = { client: Client; title: string; openings: number; min: number; max: number; deadlineDays: number; by: User; status: "OPEN" | "ON_HOLD" | "CLOSED"; source: "CONSULTANT" | "PORTAL" | "PHONE" | "WHATSAPP" | "EMAIL"; age: number; location: string; expMin: number; expMax: number; skills: string[]; notice: number; priority: "LOW" | "NORMAL" | "HIGH" | "URGENT"; notes?: string; reason?: string };
+  const reqs: SeedReq[] = [
+    // 42 days old: past the 30-day ageing mark, so the owner has an ageing alert.
+    { client: acme, title: "Senior Accountant", openings: 2, min: 600000, max: 900000, deadlineDays: 21, by: meera, status: "OPEN", source: "PHONE", age: 42, location: "Bengaluru", expMin: 5, expMax: 9, skills: ["Tally", "GST filing", "Month-end close"], notice: 60, priority: "HIGH", notes: "Ravi called on Monday: the plant accounts team is a person short before the audit." },
+    // Raised by the client in the portal, deadline already gone by: shows as overdue on the dashboard.
+    { client: acme, title: "Payroll Executive", openings: 1, min: 350000, max: 500000, deadlineDays: -3, by: meera, status: "OPEN", source: "PORTAL", age: 18, location: "Bengaluru", expMin: 2, expMax: 5, skills: ["Payroll", "PF and ESI returns"], notice: 30, priority: "NORMAL" },
+    { client: zenith, title: "Fleet Operations Manager", openings: 1, min: 1200000, max: 1800000, deadlineDays: 14, by: karan, status: "OPEN", source: "WHATSAPP", age: 20, location: "Pune", expMin: 8, expMax: 14, skills: ["Fleet management", "Vendor contracts"], notice: 90, priority: "URGENT", notes: "Anita sent this on WhatsApp after the weekly review." },
+    { client: bluewave, title: "QA Analyst", openings: 1, min: 450000, max: 650000, deadlineDays: -10, by: karan, status: "CLOSED", source: "EMAIL", age: 30, location: "Chennai", expMin: 2, expMax: 5, skills: ["HPLC", "GMP documentation"], notice: 30, priority: "NORMAL" },
+    { client: bluewave, title: "Production Chemist", openings: 3, min: 400000, max: 600000, deadlineDays: 40, by: karan, status: "OPEN", source: "PHONE", age: 11, location: "Chennai", expMin: 3, expMax: 7, skills: ["Batch records", "Solid dosage"], notice: 45, priority: "NORMAL" },
+    // No candidates yet and on hold, with the reason on the timeline.
+    { client: greenfield, title: "Payroll Specialist", openings: 1, min: 400000, max: 550000, deadlineDays: 25, by: meera, status: "OPEN", source: "EMAIL", age: 6, location: "Bengaluru", expMin: 3, expMax: 6, skills: ["Payroll", "PF and ESI returns"], notice: 45, priority: "NORMAL" },
+    { client: zenith, title: "Warehouse Supervisor", openings: 2, min: 300000, max: 420000, deadlineDays: 60, by: karan, status: "ON_HOLD", source: "PHONE", age: 25, location: "Bhiwandi", expMin: 3, expMax: 6, skills: ["Inventory", "WMS"], notice: 30, priority: "LOW", reason: "Client paused hiring until the new warehouse lease is signed" },
   ];
   const people: Person[][] = [
     [
@@ -136,19 +143,51 @@ export async function resetDemo(db: PrismaClient, now = new Date()): Promise<Dem
       { name: "Ganesh Babu", phone: "9845052341", email: "ganesh.b@mail.example", company: "Madras Pharma Works", years: 5, ctc: 450000, expected: 560000, notice: 30, stage: "SHORTLISTED", daysAgo: 3 },
       { name: "Revathi K", phone: "9845052342", email: "revathi.k@mail.example", company: "Sun Labs", years: 6, ctc: 500000, expected: 590000, notice: 45, stage: "SUBMITTED", daysAgo: 6 },
     ],
+    [],
   ];
+  // The payroll specialist role is index 5 and the warehouse role index 6 (listed after it above).
+  people.splice(5, 0, [{ name: "Rohit Verma", phone: "9845022341", email: "rohit.v@mail.example", company: "Prime Payroll Services", years: 3.5, ctc: 380000, expected: 450000, notice: 30, stage: "SUBMITTED", daysAgo: 3 }]);
 
   let profileCount = 0;
+  const candByPhone = new Map<string, string>();
   const reqRows = [];
   for (const [i, r] of reqs.entries()) {
     const req = await db.requisition.create({
-      data: { consultancyId: c.id, clientId: r.client.id, title: r.title, openings: r.openings, budgetMin: r.min, budgetMax: r.max, deadline: at(r.deadlineDays), status: r.status, source: r.source, createdById: r.by.id, createdAt: at(-30), closedAt: r.status === "CLOSED" ? at(-8) : null },
+      data: {
+        consultancyId: c.id, clientId: r.client.id, title: r.title, openings: r.openings, budgetMin: r.min, budgetMax: r.max, deadline: at(r.deadlineDays), status: r.status, source: r.source, createdById: r.by.id, createdAt: at(-r.age), closedAt: r.status === "CLOSED" ? at(-8) : null,
+        location: r.location, experienceMin: r.expMin, experienceMax: r.expMax, skills: r.skills, noticeMaxDays: r.notice, priority: r.priority, notes: r.notes ?? null, ownerId: r.by.id,
+        statusReason: r.reason ?? null, statusChangedAt: r.status === "OPEN" ? null : at(r.status === "CLOSED" ? -8 : -6),
+      },
     });
     reqRows.push(req);
+    // History a real requisition would have: logged, assigned, and any hold or fill.
+    await db.requisitionEvent.createMany({
+      data: [
+        { requisitionId: req.id, kind: "CREATED", actorId: r.source === "PORTAL" ? clientUser.id : r.by.id, data: { source: r.source }, at: at(-r.age) },
+        { requisitionId: req.id, kind: "ASSIGNED", actorId: admin.id, data: { from: null, to: r.by.name, toId: r.by.id }, at: new Date(at(-r.age).getTime() + 3_600_000) },
+        ...(r.status === "ON_HOLD" ? [{ requisitionId: req.id, kind: "HELD" as const, actorId: r.by.id, reason: r.reason, data: { from: "OPEN", to: "ON_HOLD" }, at: at(-6) }] : []),
+        ...(r.status === "CLOSED" ? [{ requisitionId: req.id, kind: "CLOSED" as const, actorId: null, data: { joined: r.openings, openings: r.openings }, at: at(-8) }] : []),
+      ],
+    });
     for (const p of people[i]!) {
       const submitted = at(-p.daysAgo);
+      // One candidate record per person: the same phone on a second requisition reuses it, so their history lists both.
+      let candId = candByPhone.get(phoneKey(p.phone)!);
+      if (!candId) {
+        const skills = r.skills.slice(0, 2);
+        const consented = ["Priya Nair", "Arjun Rao", "Divya Menon", "Vikram Joshi", "Rohit Verma"].includes(p.name);
+        const cand = await db.candidate.create({
+          data: {
+            consultancyId: c.id, name: p.name, phone: p.phone, email: p.email, currentCompany: p.company, location: r.location, experienceYears: p.years, currentCtc: p.ctc, expectedCtc: p.expected, noticeDays: p.notice, skills, tags: p.name === "Priya Nair" ? ["accounts", "bengaluru"] : [], source: "REQUISITION", createdById: r.by.id, createdAt: submitted,
+            ...keysOf({ phone: p.phone, email: p.email, skills }),
+            ...(consented ? { consentMethod: "WHATSAPP" as const, consentAt: at(-p.daysAgo - 1), consentById: r.by.id } : {}),
+          },
+        });
+        candId = cand.id;
+        candByPhone.set(phoneKey(p.phone)!, candId);
+      }
       const profile = await db.profile.create({
-        data: { requisitionId: req.id, name: p.name, phone: p.phone, email: p.email, phoneKey: phoneKey(p.phone), emailKey: emailKey(p.email), currentCompany: p.company, experienceYears: p.years, currentCtc: p.ctc, expectedCtc: p.expected, noticeDays: p.notice, stage: p.stage, submittedAt: submitted, stageChangedAt: p.stage === "SUBMITTED" ? submitted : at(-Math.max(1, p.daysAgo - 2)) },
+        data: { requisitionId: req.id, candidateId: candId, name: p.name, phone: p.phone, email: p.email, phoneKey: phoneKey(p.phone), emailKey: emailKey(p.email), currentCompany: p.company, experienceYears: p.years, currentCtc: p.ctc, expectedCtc: p.expected, noticeDays: p.notice, stage: p.stage, submittedAt: submitted, stageChangedAt: p.stage === "SUBMITTED" ? submitted : at(-Math.max(1, p.daysAgo - 2)) },
       });
       // Event history: submitted, then each step up to the current stage (rejections branch off the previous step).
       const steps: ProfileStage[] = p.stage === "REJECTED" ? ["SUBMITTED", "SHORTLISTED", "REJECTED"] : PATH.slice(0, PATH.indexOf(p.stage) + 1);
@@ -159,6 +198,28 @@ export async function resetDemo(db: PrismaClient, now = new Date()): Promise<Dem
       profileCount++;
     }
   }
+
+  // People in the pool who are not on any requisition: they show up under "Suggest from pool", in search, and on the duplicates page.
+  const pool = [
+    { name: "Kavitha Reddy", phone: "9845061001", email: "kavitha.r@mail.example", company: "Mysore Silks", location: "Bengaluru", years: 7, ctc: 720000, expected: 820000, notice: 30, skills: ["Tally", "GST filing", "Month-end close"], tags: ["accounts"], consent: true },
+    { name: "Manoj Gowda", phone: "9845061002", email: null, company: "Hubli Traders", location: "Mysuru", years: 5, ctc: 540000, expected: 640000, notice: 15, skills: ["Tally", "Inventory accounting"], tags: [], consent: false },
+    { name: "Deepa Nambiar", phone: "9845061003", email: "deepa.n@mail.example", company: "Kochi Exports", location: "Bengaluru", years: 8, ctc: 780000, expected: 900000, notice: 30, skills: ["Tally", "GST filing", "Month-end close"], tags: ["accounts"], consent: true, dns: "Blacklisted: left two accepted offers without informing us" },
+    // The same person as "Arjun Rao" (same email), entered again with another phone: the duplicates page offers to merge them.
+    { name: "Arjun K Rao", phone: "9845061004", email: "arjun.rao@mail.example", company: "Kaveri Mills", location: "Bengaluru", years: 5.5, ctc: 640000, expected: 780000, notice: 45, skills: ["Tally"], tags: [], consent: false },
+  ];
+  for (const x of pool) {
+    const cand = await db.candidate.create({
+      data: {
+        consultancyId: c.id, name: x.name, phone: x.phone, email: x.email, currentCompany: x.company, location: x.location, experienceYears: x.years, currentCtc: x.ctc, expectedCtc: x.expected, noticeDays: x.notice, skills: x.skills, tags: x.tags, source: "MANUAL", createdById: meera.id, createdAt: at(-9),
+        ...keysOf({ phone: x.phone, email: x.email, skills: x.skills }),
+        ...(x.consent ? { consentMethod: "EMAIL" as const, consentAt: at(-12), consentById: meera.id } : {}),
+        ...(x.dns ? { doNotSubmit: true, doNotSubmitReason: x.dns, doNotSubmitAt: at(-5), doNotSubmitById: admin.id } : {}),
+      },
+    });
+    if (x.dns) await db.candidateNote.create({ data: { candidateId: cand.id, authorId: admin.id, body: "Client Acme complained after the second no-show. Do not submit again.", createdAt: at(-5) } });
+  }
+  const priya = await db.candidate.findFirst({ where: { consultancyId: c.id, phoneKey: "9845012345" } });
+  if (priya) await db.candidateNote.create({ data: { candidateId: priya.id, authorId: meera.id, body: "Called on Tuesday. Happy to move only for a 10 percent hike, prefers the Bengaluru plant. Available after the 15th for interviews.", createdAt: at(-4) } });
 
   const jdText = "We are hiring a Senior Accountant for our Bengaluru plant.\nCTC 6 to 9 LPA. Send CVs to hr@acme.example or call Ravi on +91 98000 00001.";
   const jd = await db.jobDescription.create({

@@ -7,6 +7,7 @@ import { requireClientUser } from "@/lib/auth/context";
 import { isFeatureOn } from "@/lib/features/server";
 import { moveProfile } from "@/lib/services/requisition";
 import { queueSafely } from "@/lib/notify";
+import { recordEvent } from "@/lib/services/requisition-admin";
 import type { Stage } from "@/lib/requisition/stages";
 
 // Clients may shortlist, reject or ask for an interview. Offers and joining are the consultant's call.
@@ -23,6 +24,7 @@ export async function raiseRequisition(form: FormData): Promise<void> {
   const parsed = z.object({ title: z.string().trim().min(2), openings: z.preprocess(Number, z.number().int().min(1).max(500)), deadline: z.string().optional() }).safeParse(Object.fromEntries(form));
   if (!parsed.success) redirect("/portal?error=Enter+the+role+and+number+of+openings");
   const req = await db.requisition.create({ data: { consultancyId: ctx.consultancyId, clientId: ctx.clientId, title: parsed.data.title, openings: parsed.data.openings, deadline: parsed.data.deadline ? new Date(parsed.data.deadline) : null, source: "PORTAL", createdById: ctx.userId } });
+  await recordEvent(db, req.id, "CREATED", ctx.userId, { data: { source: "PORTAL" } });
   await notifyTeam(ctx.consultancyId, ctx.plan, ctx.clientId, "requisition_raised", { title: req.title, openings: req.openings });
   revalidatePath("/portal");
 }

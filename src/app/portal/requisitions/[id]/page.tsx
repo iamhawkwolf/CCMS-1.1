@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireClientUser } from "@/lib/auth/context";
 import { isFeatureOn } from "@/lib/features/server";
+import { isWebUrl } from "@/lib/resume/file";
 import { StageBadge } from "@/components/stage";
 import { Card, Empty, PageHeader } from "@/components/ui";
 import { reviewProfile } from "../../actions";
@@ -29,7 +30,7 @@ export default async function PortalRequisition({ params }: { params: Promise<{ 
                 <div>
                   <div className="h-section">{p.name}</div>
                   <div className="dim text-sm">{[p.currentCompany, p.experienceYears ? `${p.experienceYears} yrs experience` : null, p.expectedCtc ? `expects ₹${p.expectedCtc.toLocaleString("en-IN")}` : null, p.noticeDays != null ? `${p.noticeDays} days notice` : null].filter(Boolean).join(" · ")}</div>
-                  {p.resumeUrl && <a href={p.resumeUrl} target="_blank" rel="noopener noreferrer" className="gradient-text text-sm font-semibold">View resume</a>}
+                  {p.resumeUrl && isWebUrl(p.resumeUrl) && <a href={p.resumeUrl} target="_blank" rel="noopener noreferrer" className="gradient-text text-sm font-semibold">View resume</a>}
                 </div>
                 <StageBadge stage={p.stage} />
               </div>

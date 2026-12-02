@@ -11,6 +11,7 @@ import { Badge, Card, DueBadge, Empty, PageHeader, fmtDate } from "@/components/
 import { InviteForm } from "@/components/invite-form";
 import { assignConsultant, regenerateCompliance } from "../actions";
 import { createInvite, unassignClient } from "../../team/actions";
+import { STATUS_LABEL } from "@/lib/requisition/rules";
 import { completeTask } from "../../tasks/actions";
 
 export const metadata: Metadata = { title: "Client" };
@@ -82,7 +83,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
               {requisitions.length === 0 ? <p className="dim text-sm">No requisitions yet.</p> : (
                 <ul className="grid gap-2">
                   {requisitions.map((r) => (
-                    <li key={r.id}><Link href={`/app/requisitions/${r.id}`} className="glass-flat flex items-center justify-between gap-3 px-4 py-3"><span className="font-semibold">{r.title}</span><span className="faint text-sm">{r._count.profiles} profiles · {r.status.toLowerCase()}</span></Link></li>
+                    <li key={r.id}><Link href={`/app/requisitions/${r.id}`} className="glass-flat flex items-center justify-between gap-3 px-4 py-3"><span className="font-semibold">{r.title}</span><span className="faint text-sm">{r._count.profiles} profiles · {STATUS_LABEL[r.status].toLowerCase()}</span></Link></li>
                   ))}
                 </ul>
               )}

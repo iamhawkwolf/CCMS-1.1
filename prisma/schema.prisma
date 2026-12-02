@@ -39,12 +39,35 @@ enum ComplianceKind {
 enum RequisitionStatus {
   OPEN
   ON_HOLD
-  CLOSED
+  CLOSED // every opening filled
+  CANCELLED // T5.4: called off by the client or the consultancy, with a reason
 }
 
 enum RequisitionSource {
   PORTAL
-  CONSULTANT
+  CONSULTANT // logged by a consultant in person or by another route (the original value)
+  PHONE
+  WHATSAPP
+  EMAIL
+}
+
+// T5.2: declared low to high so sorting by priority descending puts the urgent ones first.
+enum RequisitionPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum RequisitionEventKind {
+  CREATED
+  UPDATED
+  ASSIGNED
+  HELD
+  CANCELLED
+  REOPENED
+  CLOSED
+  DUPLICATED
 }
 
 enum ProfileStage {
@@ -149,6 +172,12 @@ model Consultancy {
   emailLogs        EmailLog[]
   docTemplates     DocTemplate[]
   generatedDocs    GeneratedDoc[]
+  candidates       Candidate[]
+  candidateImports CandidateImport[]
+  storageConnections StorageConnection[]
+  resumeCorrections ResumeCorrection[]
+  // T7.7: keep the consultant's corrections to the resume reader as examples (never names, phones or emails). Off until an admin agrees.
+  keepCorrections  Boolean  @default(false)
 }
 
 model User {
@@ -177,6 +206,8 @@ model User {
   timeEntries    TimeEntry[]
   invitesSent    Invite[]           @relation("InvitesSent")
   passwordResets PasswordReset[]
+  ownedRequisitions Requisition[] @relation("RequisitionOwner")
+  savedViews     SavedView[]
 
   @@index([consultancyId])
   @@index([clientId])
@@ -370,15 +401,163 @@ model Requisition {
   source        RequisitionSource @default(CONSULTANT)
   createdById   String?
   createdAt     DateTime          @default(now())
-  closedAt      DateTime?
+  closedAt      DateTime? // set when filled or cancelled, cleared on reopen
+
+  // T5.2 details.
+  location      String?
+  experienceMin Int? // years
+  experienceMax Int?
+  skills        String[]            @default([])
+  noticeMaxDays Int? // longest notice period the client will accept
+  priority      RequisitionPriority @default(NORMAL)
+  notes         String? // e.g. what the client said on the call
+  // T5.3 the recruiter responsible. Must be staff assigned to the client (checked in code).
+  ownerId       String?
+  // T5.4 why it is on hold, cancelled or was reopened, and when that last changed.
+  statusReason  String?
+  statusChangedAt DateTime?
+  duplicatedFromId String?
 
   consultancy   Consultancy       @relation(fields: [consultancyId], references: [id], onDelete: Cascade)
   client        Client            @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  owner         User?             @relation("RequisitionOwner", fields: [ownerId], references: [id], onDelete: SetNull)
   profiles      Profile[]
   jds           JobDescription[]
+  events        RequisitionEvent[]
 
   @@index([consultancyId, status])
   @@index([clientId])
+  @@index([ownerId])
+}
+
+// T5.5: what happened to a requisition itself. Profile stage changes are read from ProfileEvent and merged in on screen.
+model RequisitionEvent {
+  id            String               @id @default(cuid())
+  requisitionId String
+  kind          RequisitionEventKind
+  actorId       String?
+  reason        String?
+  // Small, human-readable facts captured at the time (names, changed fields) so the history never depends on later renames.
+  data          Json?
+  at            DateTime             @default(now())
+
+  requisition   Requisition          @relation(fields: [requisitionId], references: [id], onDelete: Cascade)
+
+  @@index([requisitionId, at])
+}
+
+// T5.6: a named filter and sort on the requisition list, kept per person.
+model SavedView {
+  id        String   @id @default(cuid())
+  userId    String
+  kind      String // which list it belongs to; "requisitions" today
+  name      String
+  query     String // the list's query string, e.g. "status=OPEN&owner=me&sort=age"
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, kind, name])
+}
+
+// T6: how a candidate said yes to us holding their details.
+enum ConsentMethod {
+  WRITTEN
+  EMAIL
+  WHATSAPP
+  VERBAL
+  ONLINE_FORM
+}
+
+enum CandidateSource {
+  MANUAL
+  REQUISITION
+  IMPORT
+}
+
+enum ImportStatus {
+  MAPPING
+  DONE
+}
+
+// T6.1: one record per person in the consultancy's pool. A Profile links a candidate to a requisition.
+model Candidate {
+  id              String          @id @default(cuid())
+  consultancyId   String
+  name            String
+  phone           String?
+  email           String?
+  // Normalised copies used to recognise the same person (digits only, last 10 / lowercase).
+  phoneKey        String?
+  emailKey        String?
+  currentCompany  String?
+  location        String?
+  experienceYears Decimal?        @db.Decimal(4, 1)
+  currentCtc      Int?
+  expectedCtc     Int?
+  noticeDays      Int?
+  skills          String[]        @default([])
+  // Lowercase copies of skills, so a search for "tally" finds "Tally".
+  skillKeys       String[]        @default([])
+  tags            String[]        @default([]) // lowercase labels the team puts on a person, e.g. "payroll", "bengaluru-only"
+  source          CandidateSource @default(MANUAL)
+  // T6.8 consent to hold their details: how and when, and who recorded it. Null = not recorded.
+  consentMethod   ConsentMethod?
+  consentAt       DateTime?
+  consentNote     String?
+  consentById     String?
+  // T6.9 never submit this person to a client (blacklisted, already placed, asked us to stop...).
+  doNotSubmit       Boolean   @default(false)
+  doNotSubmitReason String?
+  doNotSubmitAt     DateTime?
+  doNotSubmitById   String?
+  // T7.6 pulled from resumes
+  education       String[]        @default([])
+  employers       String[]        @default([])
+  // T7.8 when the original resume files were deleted on request
+  filesDeletedAt  DateTime?
+  createdById     String?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  consultancy     Consultancy     @relation(fields: [consultancyId], references: [id], onDelete: Cascade)
+  profiles        Profile[]
+  notes           CandidateNote[]
+
+  @@index([consultancyId, phoneKey])
+  @@index([consultancyId, emailKey])
+  @@index([consultancyId, name])
+}
+
+model CandidateNote {
+  id          String    @id @default(cuid())
+  candidateId String
+  authorId    String?
+  body        String
+  createdAt   DateTime  @default(now())
+
+  candidate   Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+
+  @@index([candidateId, createdAt])
+}
+
+// T6.7: an uploaded CSV or Excel sheet waiting for its columns to be matched. Rows are kept as text until the import runs.
+model CandidateImport {
+  id            String       @id @default(cuid())
+  consultancyId String
+  createdById   String
+  fileName      String
+  status        ImportStatus @default(MAPPING)
+  headers       Json
+  rows          Json
+  mapping       Json?
+  // What happened when it ran: counts and the rows that were skipped, with the reason.
+  result        Json?
+  createdAt     DateTime     @default(now())
+
+  consultancy   Consultancy  @relation(fields: [consultancyId], references: [id], onDelete: Cascade)
+
+  @@index([consultancyId, createdAt])
 }
 
 // A candidate profile submitted against one requisition.
@@ -400,17 +579,22 @@ model Profile {
   // Uploaded original (consultant side only). Storage KEY, never a URL.
   resumeKey        String?
   resumeName       String?
+  resumeSha256     String?
   stage            ProfileStage @default(SUBMITTED)
   clientComment    String?
   submittedAt      DateTime     @default(now())
   stageChangedAt   DateTime     @default(now())
   lastReminderAt   DateTime?
+  // T6.1: the person this profile is for. The columns above are a snapshot of what was submitted, so history stays true.
+  candidateId      String?
 
   requisition      Requisition  @relation(fields: [requisitionId], references: [id], onDelete: Cascade)
   events           ProfileEvent[]
   interviews       Interview[]
+  candidate        Candidate?   @relation(fields: [candidateId], references: [id], onDelete: SetNull)
 
   @@index([requisitionId, stage])
+  @@index([candidateId])
   @@index([phoneKey])
   @@index([emailKey])
 }
@@ -613,8 +797,59 @@ model ResumeUpload {
   extracted      Json
   createdById    String
   createdAt      DateTime @default(now())
+  // T7: how it was read. kind is pdf or docx; ocr is true when the text came from a scan; confidence says which guessed fields are sure.
+  kind           String?
+  ocr            Boolean  @default(false)
+  confidence     Json?
+  rereadAt       DateTime?
+  // UPLOAD, or S3 when it was pulled from a client's own storage (sourceRef = connection id and key).
+  source         String   @default("UPLOAD")
+  sourceRef      String?
+  // SHA-256 of the stored file, taken when it arrived, so a changed file is noticed when it is opened.
+  sha256         String?
 
   @@index([consultancyId, requisitionId])
+  @@index([consultancyId, sourceRef])
+}
+
+// T7.4: a client's own S3-compatible bucket (AWS S3, MinIO, R2...) to pull resumes from. The keys are stored encrypted with
+// ENCRYPTION_KEY, which lives outside the database; losing it means the keys cannot be read and must be entered again.
+model StorageConnection {
+  id            String   @id @default(cuid())
+  consultancyId String
+  // Optional: limit the connection to one client's requisitions.
+  clientId      String?
+  name          String
+  endpoint      String
+  region        String   @default("us-east-1")
+  bucket        String
+  prefix        String   @default("")
+  accessKeyEnc  String
+  secretKeyEnc  String
+  createdById   String?
+  createdAt     DateTime @default(now())
+  lastCheckedAt DateTime?
+  lastError     String?
+
+  consultancy   Consultancy @relation(fields: [consultancyId], references: [id], onDelete: Cascade)
+
+  @@index([consultancyId])
+}
+
+// T7.7: what the reader got wrong, as labelled examples for a better reader later. Only when the consultancy agreed
+// (Consultancy.keepCorrections), and never the fields that identify a person: name, phone and email.
+model ResumeCorrection {
+  id            String   @id @default(cuid())
+  consultancyId String
+  field         String
+  extracted     String?
+  corrected     String?
+  readerVersion Int
+  createdAt     DateTime @default(now())
+
+  consultancy   Consultancy @relation(fields: [consultancyId], references: [id], onDelete: Cascade)
+
+  @@index([consultancyId, field])
 }
 
 // T3: password reset links. Only a hash of the token is stored, like invitations.

@@ -10,6 +10,7 @@ import { Badge, ButtonLink, Card, DueBadge, Empty, Meter, Pill, fmtDate } from "
 import { loadSetup } from "@/lib/account/server";
 import { SetupChecklist } from "@/components/setup-checklist";
 import { dismissSetup } from "./settings/account/actions";
+import { loadOverdueRequisitions } from "@/lib/services/requisition-admin";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -42,6 +43,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     db.task.findFirst({ where: { clientId: { in: ids }, status: { not: "DONE" }, dueDate: { gte: horizon } }, orderBy: { dueDate: "asc" }, select: { title: true, dueDate: true, clientId: true } }),
   ]);
 
+  const overdueReqs = await loadOverdueRequisitions(ctx, now);
   const setup = ctx.role === "ADMIN" ? await loadSetup(ctx.consultancyId) : null;
   const showSetup = !!setup && !setup.progress.complete && !setup.dismissed;
 
@@ -115,6 +117,31 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             <div className="h-full rounded-full" style={{ width: `${(setup.progress.done / setup.progress.total) * 100}%`, background: "var(--blue)" }} />
           </div>
           <SetupChecklist steps={setup.steps} />
+        </Card>
+      )}
+
+      {overdueReqs.trackerOn && (
+        <Card className="mb-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="h-section">Requisitions past their deadline</h2>
+              <p className="faint text-xs">Open requisitions whose deadline has gone by</p>
+            </div>
+            {overdueReqs.total > 0 ? <Link href="/app/requisitions?overdue=1&sort=deadline"><Pill tone="red">{overdueReqs.total} overdue, view</Pill></Link> : <Pill tone="green">None overdue</Pill>}
+          </div>
+          {overdueReqs.rows.length > 0 && (
+            <ul className="mt-3 grid gap-2">
+              {overdueReqs.rows.map((r) => (
+                <li key={r.id}>
+                  <Link href={`/app/requisitions/${r.id}`} className="glass-flat flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                    <span className="min-w-0"><span className="block truncate font-semibold">{r.title}</span><span className="faint text-xs">{r.clientName} · {r.ownerName ?? "No recruiter yet"}</span></span>
+                    <DueBadge due={r.deadline} />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+          {overdueReqs.total > overdueReqs.rows.length && <p className="faint mt-2 text-xs">Showing the {overdueReqs.rows.length} longest overdue of {overdueReqs.total}.</p>}
         </Card>
       )}
 
