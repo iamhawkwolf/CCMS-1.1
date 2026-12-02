@@ -1,6 +1,6 @@
-import { LoadingMark } from "@/components/loading-mark";
+import { LoadingScreen } from "@/components/loading";
 
 // The menu stays; only the page area shows the mark while its data loads.
 export default function Loading() {
-  return <LoadingMark />;
+  return <LoadingScreen />;
 }

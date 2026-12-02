@@ -1,5 +1,5 @@
 import { resetDemoData } from "@/app/actions-demo";
-import { ResetDemoButton } from "@/components/reset-demo-button";
+import { PendingButton } from "@/components/loading";
 
 /** Shown on every page of the demo consultancy. Admins can throw the data away and start again. */
 export function DemoBanner({ canReset }: { canReset: boolean }) {
@@ -8,7 +8,7 @@ export function DemoBanner({ canReset }: { canReset: boolean }) {
       <span><strong>Demo account.</strong> Sample data only. No WhatsApp or email is ever sent from here.</span>
       {canReset && (
         <form action={resetDemoData}>
-          <ResetDemoButton />
+          <PendingButton className="btn btn-sm" pendingText="Resetting..." overlay="Rebuilding the demo data" overlayHint="This can take up to a minute. Please keep this page open.">Reset demo data</PendingButton>
         </form>
       )}
     </div>

@@ -2,6 +2,7 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { upload } from "@vercel/blob/client";
+import { LoadingOverlay } from "@/components/loading";
 import { registerUploadedResume, type RegisterResult } from "@/app/app/requisitions/actions";
 
 const MAX = 10 * 1024 * 1024;
@@ -61,6 +62,7 @@ export function ResumeUploader({ requisitionId, mode, prefix }: { requisitionId:
       <div className="flex flex-wrap items-end gap-2">
         <label className="field"><span>Resumes: PDF or Word, up to 10 MB each. Pick several to queue them all.</span><input ref={input} className="input" type="file" accept=".pdf,.docx" multiple disabled={busy} /></label>
         <button type="button" className="btn" onClick={run} disabled={busy}>{busy ? "Working..." : "Upload and read"}</button>
+        {busy && <LoadingOverlay label="Reading the resumes" hint="Uploading, then extracting the details." />}
       </div>
       {rows.length > 0 && (
         <ul className="mt-3 grid gap-1 text-sm" aria-live="polite">

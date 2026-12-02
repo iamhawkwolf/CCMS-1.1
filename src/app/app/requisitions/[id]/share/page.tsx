@@ -6,6 +6,7 @@ import { isFeatureOn } from "@/lib/features/server";
 import { loadRequisitionFor } from "@/lib/services/requisition-admin";
 import { loadSheets, PACK_MAX_PROFILES } from "@/lib/services/share-pack";
 import { SheetView } from "@/components/sheet-view";
+import { PendingButton } from "@/components/loading";
 import { StageBadge } from "@/components/stage";
 import { Card, ErrorLine, Field, Notice, PageHeader } from "@/components/ui";
 import { sharePack } from "../../share-actions";
@@ -62,7 +63,7 @@ export default async function ShareReview({ params, searchParams }: { params: Pr
               ))}
             </fieldset>
             <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="reviewed" value="yes" className="mt-1" required /> I have checked each sheet above.</label>
-            <div><button className="btn btn-primary" type="submit">Create the pack{contacts.length ? " and send" : ""}</button></div>
+            <div><PendingButton className="btn btn-primary" pendingText="Sending..." overlay="Creating the pack">Create the pack{contacts.length ? " and send" : ""}</PendingButton></div>
           </Card>
         </form>
       )}

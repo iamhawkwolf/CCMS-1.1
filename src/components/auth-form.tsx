@@ -2,6 +2,7 @@
 import { useActionState } from "react";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { LoadingOverlay } from "@/components/loading";
 
 export interface AuthField { name: string; label: string; type?: string; autoComplete?: string; placeholder?: string; defaultValue?: string }
 export type AuthState = { error?: string; /** Non-secret values to put back after a failed submit (React clears the form otherwise). */ values?: Record<string, string> } | undefined;
@@ -22,6 +23,7 @@ export function AuthForm({ action, fields, submit, alt, below }: { action: (s: A
         </p>
       )}
       <button className="btn btn-primary mt-1" type="submit" disabled={pending}>{pending ? "One moment…" : submit}</button>
+      {pending && <LoadingOverlay label="Please wait" size={72} />}
       {below && <div className="text-center">{below}</div>}
       {alt && (
         <p className="dim text-center text-sm">

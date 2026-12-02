@@ -1,5 +1,5 @@
-import { LoadingMark } from "@/components/loading-mark";
+import { LoadingScreen } from "@/components/loading";
 
 export default function Loading() {
-  return <LoadingMark />;
+  return <LoadingScreen />;
 }
