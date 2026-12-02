@@ -34,7 +34,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     { href: "/app/clients", label: "Clients" },
     { href: "/app/tasks", label: "Tasks" },
     { href: "/app/candidates", label: "Candidates" },
-    ...(visible("requisition_tracker") ? [{ href: "/app/requisitions", label: "Requisitions" }, { href: "/app/waiting", label: "Waiting on client" }, { href: "/app/interviews", label: "Interviews" }, { href: "/app/offers", label: "Offers" }] : []),
+    ...(visible("requisition_tracker") ? [{ href: "/app/requisitions", label: "Requisitions" }, { href: "/app/waiting", label: "Waiting on client" }, { href: "/app/performance", label: "Performance" }, { href: "/app/interviews", label: "Interviews" }, { href: "/app/offers", label: "Offers" }] : []),
     ...(visible("invoicing") ? [{ href: "/app/invoices", label: "Invoices" }, { href: "/app/placements", label: "Placements" }] : []),
     { href: "/app/documents", label: "Documents" },
     ...(visible("staff_profiles") || visible("document_vault") ? [{ href: visible("staff_profiles") ? "/app/employees" : "/app/vault", label: "People" }] : []),

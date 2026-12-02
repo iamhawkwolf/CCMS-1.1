@@ -530,6 +530,8 @@ model Requisition {
   consultancyId String
   clientId      String
   title         String
+  // T30: the client's department the role sits in (Finance, Production, HR ...).
+  department    String?
   openings      Int               @default(1)
   budgetMin     Int? // annual CTC in rupees
   budgetMax     Int?

@@ -4,6 +4,7 @@ import { LOGGABLE_SOURCES, PRIORITIES, PRIORITY_LABEL, SOURCE_LABEL } from "@/li
 
 export interface FieldDefaults {
   title?: string;
+  department?: string | null;
   openings?: number;
   source?: RequisitionSource;
   location?: string | null;
@@ -26,6 +27,7 @@ export function RequisitionFields({ d = {}, keepPortalSource = false }: { d?: Fi
   return (
     <>
       <Field label="Role"><input className="input" name="title" required defaultValue={d.title} placeholder="Senior Accountant" /></Field>
+      <Field label="Department" hint="Which department of the client the role is in."><input className="input" name="department" defaultValue={d.department ?? ""} placeholder="Finance" maxLength={80} /></Field>
       <Field label="Openings"><input className="input" name="openings" type="number" min={1} max={500} defaultValue={d.openings ?? 1} required /></Field>
       <Field label="How did it come in?">
         <select className="input" name="source" defaultValue={d.source ?? "PHONE"} disabled={keepPortalSource}>

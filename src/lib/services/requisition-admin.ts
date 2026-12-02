@@ -20,6 +20,7 @@ export async function recordEvent(tx: Tx, requisitionId: string, kind: Requisiti
 export function detailsToData(d: RequisitionDetails) {
   return {
     title: d.title,
+    department: d.department,
     openings: d.openings,
     source: d.source,
     location: d.location,

@@ -104,6 +104,8 @@ export function deadlineDays(r: { status: RequisitionStatus; deadline: Date | nu
 
 export interface RequisitionDetails {
   title: string;
+  /** The client's department the role is in, or null. */
+  department: string | null;
   openings: number;
   source: RequisitionSource;
   location: string | null;
@@ -183,12 +185,14 @@ export function parseRequisitionForm(raw: RawForm, opts: { allowedSources: reado
   if (deadline !== "" && !isRealDate(deadline)) return { ok: false, error: "The deadline is not a valid date." };
 
   const location = text(raw, "location").slice(0, 120);
+  const department = text(raw, "department").slice(0, 80);
   const notes = text(raw, "notes").slice(0, 2000);
 
   return {
     ok: true,
     value: {
       title,
+      department: department || null,
       openings: openings.value,
       source,
       location: location || null,
@@ -227,6 +231,7 @@ export function budgetLabel(min: number | null, max: number | null): string | nu
 
 export interface DetailsLike {
   title: string;
+  department?: string | null;
   openings: number;
   source: RequisitionSource;
   location: string | null;
@@ -249,6 +254,7 @@ export function changedFields(before: DetailsLike, after: DetailsLike): string[]
   const same = (a: unknown, b: unknown) => a === b;
   const checks: Array<[string, boolean]> = [
     ["role", same(before.title, after.title)],
+    ["department", same(before.department ?? null, after.department ?? null)],
     ["openings", same(before.openings, after.openings)],
     ["source", same(before.source, after.source)],
     ["location", same(before.location, after.location)],

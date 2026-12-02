@@ -46,7 +46,8 @@ export function extractJobs(lines: string[]): Job[] {
     const current = !!word;
     if (endYear !== null && endYear < startYear) continue;
     const rest = squash(line.replace(RANGE, " ").replace(/[()]/g, " ")).replace(/^[\s|,\-–—]+|[\s|,\-–—]+$/g, "");
-    let parts = rest.split(/\s+[-–—|]\s+|\s*\|\s*|\s+(?:at|@)\s+/i).map((p) => p.trim()).filter(Boolean);
+    // Also split "Title, Company" and "Company, City" at a comma before a capital, so the company is not mistaken for a city and cut off.
+    let parts = rest.split(/\s+[-–—|]\s+|\s*\|\s*|\s+(?:at|@)\s+/i).flatMap((p) => p.split(/,\s+(?=[A-Z])/)).map((p) => p.trim()).filter(Boolean);
     let company = companyOf(parts);
     // Two-line form: this line is only the title and dates, the line before it names the company.
     if (!company || (parts.length === 1 && ROLE_WORDS.test(parts[0]!) && !COMPANY_WORDS.test(parts[0]!))) {

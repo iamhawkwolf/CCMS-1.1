@@ -88,7 +88,7 @@ export function extractEducation(lines: string[]): string[] {
 }
 
 export const COMPANY_WORDS = /\b(?:ltd|limited|pvt|private|llp|inc|corp|corporation|services|solutions|technologies|industries|enterprises|bank|group|co|company|consultants|consulting|labs|mills|textiles|exports|traders|logistics|systems|associates|foods|pharma|motors|works)\b\.?/i;
-export const ROLE_WORDS = /\b(?:accountant|executive|manager|engineer|analyst|officer|supervisor|assistant|head|lead|director|associate|specialist|chemist|developer|consultant|coordinator|administrator|clerk|intern|trainee|president|senior|junior|sr|jr)\b/i;
+export const ROLE_WORDS = /\b(?:accountant|executive|manager|engineer|analyst|officer|supervisor|assistant|head|lead|director|associate|specialist|chemist|developer|consultant|coordinator|administrator|clerk|intern|trainee|president|recruiter|senior|junior|sr|jr)\b/i;
 export const DATE_LINE = /(?:19|20)\d{2}|\b(?:present|till date|to date|current)\b/i;
 
 /** "Prime Payroll Services, Bengaluru - Payroll Executive (Jan 2019 - Present)" -> "Prime Payroll Services". */

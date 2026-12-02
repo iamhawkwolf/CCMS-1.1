@@ -55,6 +55,13 @@ describe("work history helpers", () => {
     expect(yearsFromJobs(jobs, now)).toBe(8.5);
     expect(yearsFromJobs([], now)).toBeNull();
   });
+  it("reads \"Title, Company (dates)\" with the company as the employer, not the title", () => {
+    const jobs = extractJobs(["EXPERIENCE", "Senior Payroll Executive, Prime Payroll Services (2021 - Present)", "Run payroll.", "Payroll Associate, Orbit Staffing (2017 - 2021)"]);
+    expect(jobs.map((j) => [j.company, j.title])).toEqual([["Prime Payroll Services", "Senior Payroll Executive"], ["Orbit Staffing", "Payroll Associate"]]);
+  });
+  it("still drops the city from \"Company, City\"", () => {
+    expect(extractJobs(["Experience", "Nimbus Tech Solutions Pvt Ltd, Bengaluru - Senior HR Manager (2019 - Present)"]).map((j) => [j.company, j.title])).toEqual([["Nimbus Tech Solutions Pvt Ltd", "Senior HR Manager"]]);
+  });
   it("ignores bullet lines that mention years", () => {
     expect(extractJobs(["Experience", "- Worked 2019 - 2020 on a migration project", "Acme Textiles Ltd - Accountant, 2018 - 2020"]).map((j) => j.company)).toEqual(["Acme Textiles Ltd"]);
   });

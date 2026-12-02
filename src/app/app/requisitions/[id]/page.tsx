@@ -7,9 +7,10 @@ import { loadSettings } from "@/lib/features/server";
 import { resolveFeature } from "@/lib/features/resolve";
 import { can } from "@/lib/auth/permissions";
 import { allowedNextStages, STAGE_LABEL } from "@/lib/requisition/stages";
-import { PRIORITY_LABEL, SOURCE_LABEL, STATUS_LABEL, ageDays, availableActions, budgetLabel, deadlineDays, experienceLabel, isOverdue, type StatusAction } from "@/lib/requisition/rules";
+import { PRIORITY_LABEL, SOURCE_LABEL, STATUS_LABEL, ageDays, availableActions, budgetLabel, deadlineDays, experienceLabel, isOverdue, parseSkills, type StatusAction } from "@/lib/requisition/rules";
 import { eligibleOwners, loadTimeline } from "@/lib/services/requisition-admin";
 import { suggestFromPool } from "@/lib/services/candidate";
+import { scoreCandidate } from "@/lib/candidate/match";
 import { listNewFiles } from "@/lib/services/resume-intake";
 import { listPacks, packLink } from "@/lib/services/share-pack";
 import { reasonLabel, trackerSummary } from "@/lib/requisition/review";
@@ -66,6 +67,16 @@ export default async function RequisitionPage({ params, searchParams }: { params
       ])
     : [[], []];
   const [packs, packBase] = manageResumes ? await Promise.all([listPacks(ctx, id), emailBaseUrl()]) : [[], null];
+  // T31: how well each submitted profile fits this requisition. Skills and place come from the candidate record, the rest from what was submitted.
+  const candRows = await db.candidate.findMany({ where: { id: { in: req.profiles.map((p) => p.candidateId).filter((x): x is string => !!x) } }, select: { id: true, skills: true, location: true } });
+  const candBy = new Map(candRows.map((c) => [c.id, c]));
+  const fit = new Map(req.profiles.map((p) => {
+    const c = p.candidateId ? candBy.get(p.candidateId) : undefined;
+    return [p.id, scoreCandidate(req, { skills: c?.skills ?? [], location: c?.location ?? null, experienceYears: p.experienceYears === null ? null : Number(p.experienceYears), noticeDays: p.noticeDays, expectedCtc: p.expectedCtc })] as const;
+  }));
+  // The same score for the resume just read, so the recruiter sees the fit before submitting.
+  const num = (k: string): number | null => { const n = parseFloat(String(dv(k))); return Number.isFinite(n) ? n : null; };
+  const draftFit = draft ? scoreCandidate(req, { skills: parseSkills(String(dv("skills"))), location: String(dv("location")) || null, experienceYears: num("experienceYears"), noticeDays: num("noticeDays"), expectedCtc: num("expectedCtc") }) : null;
   const tracker = trackerSummary(req.profiles.map((p) => ({ id: p.id, name: p.name, stage: p.stage, submittedAt: p.submittedAt })), new Date());
   const commentRows = await db.profileComment.findMany({ where: { profile: { requisitionId: id } }, orderBy: { createdAt: "asc" }, take: 500 });
   const threads = new Map<string, typeof commentRows>();
@@ -105,6 +116,7 @@ export default async function RequisitionPage({ params, searchParams }: { params
     <>
       <PageHeader eyebrow={req.client.name} title={req.title} back="/app/requisitions">
         <Badge tone={req.status === "OPEN" ? "green" : req.status === "ON_HOLD" ? "blue" : "dim"}>{STATUS_LABEL[req.status]}</Badge>
+        {req.department && <Badge tone="dim">{req.department}</Badge>}
         {req.priority !== "NORMAL" && <Badge tone={req.priority === "LOW" ? "dim" : "blue"}>{PRIORITY_LABEL[req.priority]} priority</Badge>}
         <Badge tone="blue">{req.openings} opening{req.openings > 1 ? "s" : ""}</Badge>
         {req.deadline && (overdue ? <Badge tone="red">{-left!} day{left === -1 ? "" : "s"} past deadline</Badge> : <Badge tone="blue">By {fmtDate(req.deadline)}</Badge>)}
@@ -145,6 +157,12 @@ export default async function RequisitionPage({ params, searchParams }: { params
                         </div>
                         <StageBadge stage={p.stage} />
                       </div>
+                      {fit.get(p.id)!.score > 0 || fit.get(p.id)!.reasons.length > 0 ? (
+                        <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                          <Badge tone={fit.get(p.id)!.score >= 70 ? "green" : fit.get(p.id)!.score >= 40 ? "blue" : "red"}>{fit.get(p.id)!.score}% match with this requisition</Badge>
+                          <span className="dim">{[...fit.get(p.id)!.reasons, ...fit.get(p.id)!.gaps].join(" · ")}</span>
+                        </div>
+                      ) : null}
                       {p.resumeKey && <p className="mt-1 text-xs"><a className="link" href={`/api/resume/${p.id}`}>Download original resume</a></p>}
                       {p.clientComment && <p className="dim mt-2 text-sm">Client: {p.clientComment}</p>}
                       {p.interviews[0] && <p className="faint mt-1 text-xs">Interview {fmtDate(p.interviews[0].scheduledAt)}</p>}
@@ -299,6 +317,12 @@ export default async function RequisitionPage({ params, searchParams }: { params
               </div>
             )}
             {draft && <Notice>Read from {draft.fileName}{(draft.confidence as { scanned?: boolean } | null)?.scanned ? ". It looks like a scan and no text could be read: fill the details in by hand, the file is still attached." : draft.ocr ? ". It was a scan, read by the scan reader." : "."} Check every field below: these are guesses.{unsure.size ? " Fields marked \"check this\" were the weakest." : ""}</Notice>}
+            {draftFit && (
+              <div className="glass-flat mb-4 flex flex-wrap items-center gap-2 p-4 text-sm">
+                <Badge tone={draftFit.score >= 70 ? "green" : draftFit.score >= 40 ? "blue" : "red"}>{draftFit.score}% match with this requisition</Badge>
+                <span className="dim">{[...draftFit.reasons, ...draftFit.gaps].join(" · ") || "Add skills and a location to the requisition to score resumes."}</span>
+              </div>
+            )}
             {draft && (typeof pre.summary === "string" || list("experience").length > 0 || list("certifications").length > 0) && (
               <div className="glass-flat mb-4 grid gap-2 p-4 text-sm">
                 <div className="faint text-xs">Also read from the resume (for you; only the fields below go on the profile)</div>
@@ -354,6 +378,7 @@ export default async function RequisitionPage({ params, searchParams }: { params
             <h2 className="h-section mb-3">Requirement</h2>
             <dl className="grid gap-2 text-sm">
               {([
+                ["Department", req.department],
                 ["Came in by", SOURCE_LABEL[req.source]],
                 ["Recruiter", req.owner?.name ?? "Not assigned"],
                 ["Location", req.location],

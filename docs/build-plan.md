@@ -17,6 +17,7 @@ Written 2 Dec 2026. This turns `features-and-workflows.md` and `roadmap-and-deci
 | M3 Onboard and HR | 13 to 18 | Joined candidate becomes an employee; leave, exit, policies |
 | M4 Daily operations | 19 to 22, 26 | Task board, timers, hourly invoices, payment links, search and export |
 | M5 Reports and portal | 23, 24, 27 | Per-client reports, monthly report, a fuller client portal |
+| M7 Added after walk-through | 30, 31, 32 | Department on a requisition, match % on profiles, recruiter performance |
 | M6 Launch | 28, 29 | Privacy, backups, domain, production server |
 
 ---
@@ -373,6 +374,37 @@ Exists: requisition list, raise requisition, review profiles.
 - T27.8 Everything switchable per client (exists for the portal as a whole).
 
 **Done when:** a client user can handle a hiring week entirely from the portal without calling the consultant.
+
+---
+
+## M7. Added after the first full walk-through (3 Dec 2026)
+
+Found while walking the consultancy flow end to end: onboard a client, take a requirement, assign a recruiter, upload resumes, see how the recruiter is doing.
+
+### T30. Department on a requisition (Status: Built, not yet tested)
+- T30.1 A Department field on the requisition (logged by staff, edited later, copied when a requisition is duplicated or a free replacement is raised).
+- T30.2 The client portal's "Raise a requisition" form asks for the department too.
+- T30.3 Shown as a badge on the requisition and in its Requirement panel; changes show in the activity trail as "Changed: department".
+
+**Done when:** a requisition logged for the Finance department shows "Finance" on its page, and the client can enter a department from the portal.
+
+### T31. Match percentage on submitted profiles (Status: Built, not yet tested)
+Exists: "Suggest from pool" scores people already in the candidate database.
+- T31.1 Each profile on a requisition shows "N% match with this requisition" with the reasons and gaps (skills, place, experience, notice, pay against budget).
+- T31.2 The same score appears right after a resume is read and before it is submitted, so the recruiter sees the fit first.
+- T31.3 Only criteria the requisition states are scored (same rules as the pool suggestions).
+
+**Done when:** after uploading a resume to a requisition with skills and a location, the review screen shows a match percentage, and the submitted profile keeps showing it.
+
+### T32. Recruiter performance (Status: Built, not yet tested)
+This is the first part of T23.3 (source and recruiter performance).
+- T32.1 A Performance page: one row per recruiter with requisitions open, overdue and filled, and candidates submitted, shortlisted (with the rate), interviewed, offered and joined.
+- T32.2 Average match of what was submitted, and average days from logging a requisition to the first candidate going to the client.
+- T32.3 Last 30 days, 90 days, 6 months or a year. Admins see everyone; a consultant sees only their own row.
+
+**Done when:** the numbers on the page agree with the profiles and stages on each recruiter's requisitions.
+
+Still to come from T23: source performance, per-client reports, revenue and receivables views, export.
 
 ---
 

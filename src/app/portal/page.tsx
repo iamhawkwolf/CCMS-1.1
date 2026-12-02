@@ -40,6 +40,7 @@ export default async function PortalHome({ searchParams }: { searchParams: Promi
           <h2 className="h-section mb-3">Raise a requisition</h2>
           <form action={raiseRequisition} className="grid gap-3">
             <Field label="Role"><input className="input" name="title" required /></Field>
+            <Field label="Department"><input className="input" name="department" placeholder="Finance" maxLength={80} /></Field>
             <Field label="Openings"><input className="input" name="openings" type="number" min={1} defaultValue={1} required /></Field>
             <Field label="Needed by"><input className="input" name="deadline" type="date" /></Field>
             <button className="btn btn-primary" type="submit">Send to {ctx.consultancyName}</button>

@@ -16,9 +16,9 @@ import { recordEvent } from "@/lib/services/requisition-admin";
 export async function raiseRequisition(form: FormData): Promise<void> {
   const ctx = await requireClientUser();
   if (!(await isFeatureOn("client_portal", ctx.consultancyId, ctx.plan, ctx.clientId)) || !(await isFeatureOn("requisition_tracker", ctx.consultancyId, ctx.plan, ctx.clientId))) redirect("/portal");
-  const parsed = z.object({ title: z.string().trim().min(2), openings: z.preprocess(Number, z.number().int().min(1).max(500)), deadline: z.string().optional() }).safeParse(Object.fromEntries(form));
+  const parsed = z.object({ title: z.string().trim().min(2), department: z.string().trim().max(80).optional(), openings: z.preprocess(Number, z.number().int().min(1).max(500)), deadline: z.string().optional() }).safeParse(Object.fromEntries(form));
   if (!parsed.success) redirect("/portal?error=Enter+the+role+and+number+of+openings");
-  const req = await db.requisition.create({ data: { consultancyId: ctx.consultancyId, clientId: ctx.clientId, title: parsed.data.title, openings: parsed.data.openings, deadline: parsed.data.deadline ? new Date(parsed.data.deadline) : null, source: "PORTAL", createdById: ctx.userId } });
+  const req = await db.requisition.create({ data: { consultancyId: ctx.consultancyId, clientId: ctx.clientId, title: parsed.data.title, department: parsed.data.department || null, openings: parsed.data.openings, deadline: parsed.data.deadline ? new Date(parsed.data.deadline) : null, source: "PORTAL", createdById: ctx.userId } });
   await recordEvent(db, req.id, "CREATED", ctx.userId, { data: { source: "PORTAL" } });
   await notifyTeam(ctx.consultancyId, ctx.plan, ctx.clientId, "requisition_raised", { title: req.title, openings: req.openings });
   revalidatePath("/portal");

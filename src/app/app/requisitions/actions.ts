@@ -143,7 +143,7 @@ export async function duplicateRequisition(requisitionId: string): Promise<void>
     const c = await tx.requisition.create({
       data: {
         consultancyId: ctx.consultancyId, clientId: req.clientId, createdById: ctx.userId, ownerId: owner?.id ?? null, duplicatedFromId: req.id,
-        title: req.title, openings: req.openings, source: req.source === "PORTAL" ? "CONSULTANT" : req.source, location: req.location, experienceMin: req.experienceMin, experienceMax: req.experienceMax,
+        title: req.title, department: req.department, openings: req.openings, source: req.source === "PORTAL" ? "CONSULTANT" : req.source, location: req.location, experienceMin: req.experienceMin, experienceMax: req.experienceMax,
         skills: req.skills, budgetMin: req.budgetMin, budgetMax: req.budgetMax, noticeMaxDays: req.noticeMaxDays, priority: req.priority, notes: req.notes,
       },
     });

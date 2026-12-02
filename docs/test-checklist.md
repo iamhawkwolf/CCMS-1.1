@@ -925,3 +925,39 @@ Apply the new migration first (`npm run db:deploy`), then `npm run demo:reset`. 
 **Not built:** the contents page has no page numbers (each policy starts on a new page, and the PDF footer numbers pages), policies written from scratch with no template, client sign-off or a portal view of the handbook, e-signatures beyond a typed name, translations, and automatic reminders for unacknowledged policies (the "Remind" button is manual). The wording of every template is a starting point and has not been checked by a lawyer.
 
 **Done when:** a policy is generated for a client, sent to employees, and acknowledgements are tracked.
+
+
+## T30. Department on a requisition
+
+- [ ] Requisitions > New requisition: there is a Department box ("Which department of the client the role is in"). Log one for Orbit with department "Finance": the requisition page shows a "Finance" badge in the header and a Department line in the Requirement panel.
+- [ ] Leave Department empty: the requisition saves, and no badge or line shows.
+- [ ] Edit details > change the department: the activity trail says "Changed: department".
+- [ ] Duplicate the requisition: the copy has the same department.
+- [ ] Sign in as the client (Explore as Client): "Raise a requisition" has a Department box. Raise one with department "Accounts": it appears on the consultant's requisition with that department.
+- [ ] After Reset demo data, the sample requisitions have departments (Payroll Executive: Finance and Payroll, Production Chemist: Production and Quality, Fleet Operations Manager: Operations).
+
+**Done when:** a requisition logged for the Finance department shows "Finance" on its page, and the client can enter a department from the portal.
+
+## T31. Match percentage on submitted profiles
+
+- [ ] Open a requisition that has skills and a location. Each profile in the list shows a coloured "N% match with this requisition" badge (green 70 or more, blue 40 to 69, red below 40) and a line of reasons and gaps, e.g. "2 of 4 skills · same location · missing TDS".
+- [ ] Upload a resume to that requisition (Upload and read > Review): above the form there is a match badge for the resume just read. Edit the skills box and submit: the profile's badge reflects the submitted details.
+- [ ] A requisition with no skills, location, experience, notice or budget set says to add them to score resumes instead of showing 0%.
+- [ ] A profile with no linked candidate record still shows a score from experience, notice and pay only; it never errors.
+- [ ] The score on a submitted profile and the score in "Suggest from pool" for the same person agree.
+
+**Done when:** after uploading a resume to a requisition with skills and a location, the review screen shows a match percentage, and the submitted profile keeps showing it.
+
+## T32. Recruiter performance
+
+- [ ] Performance in the menu opens a table with one row per recruiter: Open, Overdue, Filled, Submitted, Shortlisted (with %), Interviewed, Offered, Joined, Avg match, Days to first profile.
+- [ ] Open the numbers against the Requisitions list filtered by that recruiter: Open and Overdue agree. Count one recruiter's profiles by stage on their requisitions: Submitted, Shortlisted, Interviewed, Offered and Joined agree (a rejected candidate who was once shortlisted still counts as shortlisted).
+- [ ] Submit a new candidate to a requisition owned by Megha: her Submitted goes up by one after a refresh.
+- [ ] Switch the range (30 days, 90 days, 6 months, a year): submitted counts change, open/overdue/filled stay the same.
+- [ ] A requisition with no recruiter shows under "Not assigned to anyone".
+- [ ] Signed in as a consultant (Explore as Consultant): only their own row shows, with no "Everyone" total row. As Admin: every recruiter and an "Everyone" total.
+- [ ] A client user cannot open /app/performance.
+
+**Not built:** per-source and per-client breakdowns, charts, export, and recruiter targets.
+
+**Done when:** the numbers on the page agree with the profiles and stages on each recruiter's requisitions.

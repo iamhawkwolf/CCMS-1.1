@@ -103,7 +103,15 @@ describe("parseRequisitionForm", () => {
   });
   it("reads every detail", () => {
     const r = parse({ location: " Bengaluru ", experienceMin: "3", experienceMax: "6", skills: "Tally, GST", budgetMin: "600000", budgetMax: "900000", noticeMaxDays: "30", deadline: "2026-12-31", priority: "URGENT", notes: "Ravi called at 4pm" });
-    expect(r).toEqual({ ok: true, value: { title: "Senior Accountant", openings: 2, source: "PHONE", location: "Bengaluru", experienceMin: 3, experienceMax: 6, skills: ["Tally", "GST"], budgetMin: 600000, budgetMax: 900000, noticeMaxDays: 30, deadline: "2026-12-31", priority: "URGENT", notes: "Ravi called at 4pm" } });
+    expect(r).toEqual({ ok: true, value: { title: "Senior Accountant", department: null, openings: 2, source: "PHONE", location: "Bengaluru", experienceMin: 3, experienceMax: 6, skills: ["Tally", "GST"], budgetMin: 600000, budgetMax: 900000, noticeMaxDays: 30, deadline: "2026-12-31", priority: "URGENT", notes: "Ravi called at 4pm" } });
+  });
+  it("reads the department, trimmed and bounded, and treats a blank one as none", () => {
+    const withDept = parse({ department: "  Finance  " });
+    expect(withDept.ok && withDept.value.department).toBe("Finance");
+    const blank = parse({ department: "   " });
+    expect(blank.ok && blank.value.department).toBeNull();
+    const long = parse({ department: "x".repeat(200) });
+    expect(long.ok && long.value.department).toHaveLength(80);
   });
   it.each([
     [{ title: "A" }, "role"],

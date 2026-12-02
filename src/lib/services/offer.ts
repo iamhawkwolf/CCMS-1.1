@@ -247,7 +247,7 @@ export async function recordEarlyExit(a: Actor, offerId: string, exitOn: Date, r
   if (inside) {
     replacementId = await db.$transaction(async (tx) => {
       const r = await tx.requisition.create({
-        data: { consultancyId: orig.consultancyId, clientId: orig.clientId, createdById: a.userId, ownerId: orig.ownerId, duplicatedFromId: orig.id, title: orig.title, openings: 1, source: "CONSULTANT", location: orig.location, experienceMin: orig.experienceMin, experienceMax: orig.experienceMax, skills: orig.skills, budgetMin: orig.budgetMin, budgetMax: orig.budgetMax, noticeMaxDays: orig.noticeMaxDays, priority: "HIGH", notes: `Free replacement for ${o.profile.name}, who left on ${fmtDay(exitOn)} within the ${o.guaranteeDays}-day guarantee: ${reason}`.slice(0, 2000) },
+        data: { consultancyId: orig.consultancyId, clientId: orig.clientId, createdById: a.userId, ownerId: orig.ownerId, duplicatedFromId: orig.id, title: orig.title, department: orig.department, openings: 1, source: "CONSULTANT", location: orig.location, experienceMin: orig.experienceMin, experienceMax: orig.experienceMax, skills: orig.skills, budgetMin: orig.budgetMin, budgetMax: orig.budgetMax, noticeMaxDays: orig.noticeMaxDays, priority: "HIGH", notes: `Free replacement for ${o.profile.name}, who left on ${fmtDay(exitOn)} within the ${o.guaranteeDays}-day guarantee: ${reason}`.slice(0, 2000) },
       });
       await recordEvent(tx, r.id, "CREATED", a.userId, { data: { source: "CONSULTANT", duplicatedFrom: orig.title, duplicatedFromId: orig.id } });
       await recordEvent(tx, orig.id, "DUPLICATED", a.userId, { data: { newId: r.id, newTitle: r.title } });

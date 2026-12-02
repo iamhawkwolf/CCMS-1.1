@@ -161,7 +161,7 @@ export async function resetDemo(db: PrismaClient, now = new Date()): Promise<Dem
   for (const [i, r] of reqs.entries()) {
     const req = await db.requisition.create({
       data: {
-        consultancyId: c.id, clientId: r.client.id, title: r.title, openings: r.openings, budgetMin: r.min, budgetMax: r.max, deadline: at(r.deadlineDays), status: r.status, source: r.source, createdById: r.by.id, createdAt: at(-r.age), closedAt: r.status === "CLOSED" ? at(-8) : null,
+        consultancyId: c.id, clientId: r.client.id, title: r.title, department: /payroll|accountant|finance/i.test(r.title) ? "Finance and Payroll" : /qa|chemist|production/i.test(r.title) ? "Production and Quality" : /fleet|warehouse|operations|logistics/i.test(r.title) ? "Operations" : null, openings: r.openings, budgetMin: r.min, budgetMax: r.max, deadline: at(r.deadlineDays), status: r.status, source: r.source, createdById: r.by.id, createdAt: at(-r.age), closedAt: r.status === "CLOSED" ? at(-8) : null,
         location: r.location, experienceMin: r.expMin, experienceMax: r.expMax, skills: r.skills, noticeMaxDays: r.notice, priority: r.priority, notes: r.notes ?? null, ownerId: r.by.id,
         statusReason: r.reason ?? null, statusChangedAt: r.status === "OPEN" ? null : at(r.status === "CLOSED" ? -8 : -6),
       },
