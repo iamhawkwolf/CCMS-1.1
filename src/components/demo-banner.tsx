@@ -1,4 +1,5 @@
 import { resetDemoData } from "@/app/actions-demo";
+import { ResetDemoButton } from "@/components/reset-demo-button";
 
 /** Shown on every page of the demo consultancy. Admins can throw the data away and start again. */
 export function DemoBanner({ canReset }: { canReset: boolean }) {
@@ -7,7 +8,7 @@ export function DemoBanner({ canReset }: { canReset: boolean }) {
       <span><strong>Demo account.</strong> Sample data only. No WhatsApp or email is ever sent from here.</span>
       {canReset && (
         <form action={resetDemoData}>
-          <button className="btn btn-sm" type="submit">Reset demo data</button>
+          <ResetDemoButton />
         </form>
       )}
     </div>

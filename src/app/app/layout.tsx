@@ -8,7 +8,7 @@ import { DemoBanner } from "@/components/demo-banner";
 import { signOut } from "../actions-auth";
 
 // "Reset demo data" runs from this layout and needs more than the default serverless time limit.
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 const initialsOf = (name: string): string => name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join("") || "?";
 
