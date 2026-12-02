@@ -2,7 +2,7 @@
 import { useActionState } from "react";
 import Link from "next/link";
 
-export interface AuthField { name: string; label: string; type?: string; autoComplete?: string; placeholder?: string }
+export interface AuthField { name: string; label: string; type?: string; autoComplete?: string; placeholder?: string; defaultValue?: string }
 export type AuthState = { error?: string; /** Non-secret values to put back after a failed submit (React clears the form otherwise). */ values?: Record<string, string> } | undefined;
 
 export function AuthForm({ action, fields, submit, alt }: { action: (s: AuthState, f: FormData) => Promise<AuthState>; fields: AuthField[]; submit: string; alt?: { text: string; href: string; label: string } }) {
@@ -12,7 +12,7 @@ export function AuthForm({ action, fields, submit, alt }: { action: (s: AuthStat
       {fields.map((f) => (
         <label key={f.name} className="field">
           <span>{f.label}</span>
-          <input className="input" name={f.name} type={f.type ?? "text"} autoComplete={f.autoComplete} placeholder={f.placeholder} defaultValue={state?.values?.[f.name]} required />
+          <input className="input" name={f.name} type={f.type ?? "text"} autoComplete={f.autoComplete} placeholder={f.placeholder} defaultValue={state?.values?.[f.name] ?? f.defaultValue} required />
         </label>
       ))}
       {state?.error && (

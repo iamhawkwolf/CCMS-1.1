@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import type { Plan, Prisma, Role } from "@prisma/client";
 import { db } from "@/lib/db";
 import { readSessionUserId } from "./session";
+import { can, type Action } from "./permissions";
 
 export interface Ctx {
   userId: string;
@@ -46,6 +47,13 @@ export async function requireStaff(): Promise<Ctx> {
 export async function requireAdmin(): Promise<Ctx> {
   const ctx = await requireStaff();
   if (ctx.role !== "ADMIN") redirect("/app");
+  return ctx;
+}
+
+/** Staff who hold the given permission (see permissions.ts); anyone else goes back to the dashboard. */
+export async function requireCan(action: Action): Promise<Ctx> {
+  const ctx = await requireStaff();
+  if (!can(ctx.role, action)) redirect("/app");
   return ctx;
 }
 

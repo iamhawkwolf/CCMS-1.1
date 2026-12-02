@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { getCtx } from "@/lib/auth/context";
+import { clientScope, getCtx } from "@/lib/auth/context";
 import { audit } from "@/lib/audit";
 import { getStore } from "@/lib/storage";
 import { MIME, type ResumeKind } from "@/lib/resume/file";
@@ -9,7 +9,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ profile
   const ctx = await getCtx();
   if (!ctx || ctx.role === "CLIENT_USER") return new Response("Not found", { status: 404 });
   const { profileId } = await params;
-  const p = await db.profile.findFirst({ where: { id: profileId, requisition: { consultancyId: ctx.consultancyId } }, select: { id: true, resumeKey: true, resumeName: true } });
+  // Same boundary as every other client page: admins see all clients, consultants only the ones assigned to them.
+  const p = await db.profile.findFirst({ where: { id: profileId, requisition: { client: clientScope(ctx) } }, select: { id: true, resumeKey: true, resumeName: true } });
   if (!p?.resumeKey) return new Response("Not found", { status: 404 });
   const data = await getStore().get(p.resumeKey);
   if (!data) return new Response("Not found", { status: 404 });

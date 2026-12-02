@@ -1,0 +1,410 @@
+# Build plan: hiring to onboarding, HR, and the rest of the plan
+
+Written 2 Dec 2026. This turns `features-and-workflows.md` and `roadmap-and-decisions.md` into numbered tasks with sub-tasks, so we can build and test in the same order.
+
+**How we use it**
+- One task = one piece we build and then test together. Sub-tasks are numbered `T<task>.<n>`.
+- When a task is built, its test steps are added to `test-checklist.md` under the same task number, and you tick them off as before.
+- Status per task: `Not started`, `Built`, `Tested`. "Exists" means a first version is already in the app and the sub-tasks describe what is added.
+- Each task ends with **Done when**: the one thing you should be able to do to call it finished.
+
+**Milestones**
+
+| Milestone | Tasks | What you can demo after it |
+|---|---|---|
+| M1 Foundations | 1, 2, 3, 4 | Real team, branding, password reset, email, PDF letters |
+| M2 Hire to offer | 5 to 12 | A requisition from call to joined candidate, profiles shared and tracked |
+| M3 Onboard and HR | 13 to 18 | Joined candidate becomes an employee; leave, exit, policies |
+| M4 Daily operations | 19 to 22, 26 | Task board, timers, hourly invoices, payment links, search and export |
+| M5 Reports and portal | 23, 24, 27 | Per-client reports, monthly report, a fuller client portal |
+| M6 Launch | 28, 29 | Privacy, backups, domain, production server |
+
+---
+
+## M1. Foundations
+
+### T1. Team, roles and invites (Status: Built, not yet tested)
+Today users come from seed data; there is no screen for people.
+- T1.1 Team page (admin): list of staff and client users with role, status, last sign-in.
+- T1.2 Invite a consultant by email: one-time link, expiry, set password on first open.
+- T1.3 Invite a client user for a chosen client; they land on the portal.
+- T1.4 Assign and unassign consultants to clients from the team page (not only from the client page).
+- T1.5 Roles with permissions (admin, consultant, client user) shown in one table; enforce on every page and action.
+- T1.6 Deactivate and reactivate a user; their data stays, their sessions end.
+- T1.7 Plan limits (clients and team members per plan) enforced with a clear message.
+- T1.8 First real admin: create the first account without `ALLOW_SIGNUP=1`.
+
+**Done when:** an admin invites a consultant and a client user by link, both sign in, and each sees only what their role allows.
+
+### T2. Account setup and branding (Status: Not started)
+- T2.1 Consultancy profile screen: name, address, GSTIN, PAN, state, contact, bank and UPI details.
+- T2.2 Logo upload; used on invoices, share links, portal, reports and letters.
+- T2.3 Brand colour for the portal and documents (kept inside the reference palette rules for the app itself).
+- T2.4 First-run checklist for a new account (add client, invite consultant, set branding) with progress.
+- T2.5 Plan shown on the account with what it allows.
+- T2.6 Each user's own profile: name, phone, WhatsApp number, signature image, password change.
+
+**Done when:** a new account is set up from the checklist and its logo and details appear on an invoice and a share link.
+
+### T3. Sign-in security and email (Status: Not started)
+- T3.1 Email provider chosen and connected (decision needed); sending, bounce and failure log.
+- T3.2 Forgot password and reset by email link; link expires and works once.
+- T3.3 Login rate limiting and temporary lock after repeated failures.
+- T3.4 Change password; sign out of all other sessions.
+- T3.5 Email templates in the consultancy's branding (invite, reset, reminder, share).
+- T3.6 Demo mode never sends real email.
+
+**Done when:** a user who forgot their password gets back in by email, and ten wrong tries in a row are blocked.
+
+### T4. Document templates and PDF engine (Status: Not started)
+Everything that produces a letter or report reuses this (offers, relieving letters, policies, invoices, monthly report).
+- T4.1 Template editor: text with fields such as `{{candidate.name}}` and `{{client.name}}`, preview with sample data.
+- T4.2 Template library per consultancy, with starter templates (offer, appointment, experience, relieving, warning, increment).
+- T4.3 Generate a PDF from a template with the consultancy's logo and signature.
+- T4.4 Version history of a template; a generated document keeps the version it used.
+- T4.5 Store generated files privately and open only through signed, expiring links.
+
+**Done when:** an offer letter is generated as a branded PDF from a template and opened through an expiring link.
+
+---
+
+## M2. Hiring: from requisition to joined candidate
+
+### T5. Requisition depth (Status: Exists, to extend)
+Exists: create, openings, stages, auto-close when filled, client can raise one.
+- T5.1 Source field: portal, phone call, WhatsApp, email; consultant logs one on the client's behalf.
+- T5.2 Fields: location, experience range, skills, budget range, notice-period limit, deadline, priority.
+- T5.3 Assign a recruiter (consultant) per requisition.
+- T5.4 Hold, cancel and reopen with a reason; duplicate a requisition.
+- T5.5 Activity timeline per requisition (who did what, when).
+- T5.6 Requisition list: filters (client, status, owner, ageing), sort, saved views.
+- T5.7 Ageing and deadline alerts to the owner; overdue requisitions on the dashboard.
+
+**Done when:** a call from a client is logged as a requisition with all details, assigned, and shows its ageing and timeline.
+
+### T6. Candidate database (Status: Not started)
+Today a profile only lives inside one requisition.
+- T6.1 A candidate is one record across all requisitions; a profile links a candidate to a requisition.
+- T6.2 Search by name, phone, email, skill, company, location, experience, CTC.
+- T6.3 Tags and notes on a candidate; saved searches.
+- T6.4 Full history: every requisition submitted to, outcome, who shared what.
+- T6.5 Duplicate detection across the whole pool; merge two records.
+- T6.6 "Suggest from pool" on a requisition: candidates matching skills and location.
+- T6.7 Import candidates from a CSV or Excel file with a column-mapping step and error report.
+- T6.8 Consent record per candidate (when and how consent was given), used by T28.
+- T6.9 Do-not-submit flag (for example blacklisted or already placed).
+
+**Done when:** a candidate submitted to two clients shows one record with both histories, and a search finds them by skill.
+
+### T7. Resume intake, finished (Status: Exists, to extend)
+Exists: PDF and Word upload up to 4 MB, rule-based reading, pre-filled form, private storage.
+- T7.1 OCR for scanned resumes.
+- T7.2 Bulk upload: many resumes at once, each read and queued for review.
+- T7.3 Direct-to-storage upload, lifting the 4 MB cap (about 10 MB).
+- T7.4 Import from a client's own S3-compatible storage; keys stored encrypted (`ENCRYPTION_KEY`).
+- T7.5 Re-read a resume; show which fields the reader was unsure about.
+- T7.6 Skills, education and previous employers extracted and stored.
+- T7.7 Keep the consultant's corrections (with consent) as examples for a better reader later.
+- T7.8 Delete a candidate's files on request (also in T28).
+
+**Done when:** ten resumes, including a scan, are uploaded together and land in a review queue with fields pre-filled.
+
+### T8. Sharing profiles with the client (Status: Not started)
+The consultant-to-client handoff, with protection.
+- T8.1 Masked profile sheet: a new branded PDF or page built from extracted data, never an edit of the original resume.
+- T8.2 Masking rules: phone, email, links and address hidden by fixed rules; consultant reviews before sharing.
+- T8.3 Blind mode switch per client (initials, employer hidden); contact-only masking stays the default.
+- T8.4 Share pack: pick several profiles from a requisition and send them as one tracked link with optional expiry.
+- T8.5 Candidate summary field (consultant's pitch, expected CTC, notice period, reason for change) shown on the sheet.
+- T8.6 Delivery by email and WhatsApp with the link; delivery status recorded.
+- T8.7 View tracking: who opened, when, how often, which profiles; revoke any time.
+- T8.8 Client can shortlist, reject or ask for an interview from the link or portal (feeds T9).
+- T8.9 The original resume is never reachable by a client user or link (tested).
+- T8.10 Watermark on the sheet with the consultancy's name; switch independent of masking.
+
+**Done when:** you pick three profiles, share one masked pack by WhatsApp, see that the client opened it, and the client cannot reach any contact detail or original file.
+
+### T9. Client review and tracking (Status: Exists, to extend)
+Exists: stage moves, shortlist and reject comments, interview request, review reminders.
+- T9.1 Client portal profile list as a table with filters and a side panel for each candidate.
+- T9.2 Rejection reasons (picklist plus note) reported back to the consultant.
+- T9.3 Bulk shortlist or reject.
+- T9.4 Chase rules: reminder after N days with no client action, N set per client; second reminder; escalate to the admin.
+- T9.5 Consultant sees a tracker per requisition: submitted, awaiting review (with days waiting), shortlisted, interviews, offers, joined.
+- T9.6 One page "Waiting on client" across all clients, sorted by days waiting.
+- T9.7 Instant notification to the consultant on every client action, in the inbox and optionally on WhatsApp.
+- T9.8 Comment thread per profile visible to both sides, with an internal-only note type for the consultant.
+
+**Done when:** the client rejects with a reason, the consultant is notified at once, and the "Waiting on client" page shows what is stuck and for how long.
+
+### T10. Interview management (Status: Not started)
+The table exists; there is no screen.
+- T10.1 Schedule an interview: round, date and time, mode (in person, phone, video with link), panel, location.
+- T10.2 Availability: the client gives slots, or the candidate picks from a booking page with no login.
+- T10.3 Reschedule and cancel with a reason; the other side is told.
+- T10.4 Reminders to candidate and panel (WhatsApp and email) the day before and an hour before.
+- T10.5 Calendar file (.ics) attached to invites.
+- T10.6 Feedback form: rating, strengths, concerns, recommendation; the client fills it from the portal.
+- T10.7 Multiple rounds per profile; each round's outcome moves the stage.
+- T10.8 No-show recorded for candidate or panel; counted in reports.
+- T10.9 Interview calendar view for the consultant.
+
+**Done when:** an interview is booked through a link, both sides get reminders, and the client's feedback appears on the profile.
+
+### T11. Offer and joining (Status: Not started)
+- T11.1 Offer record: designation, CTC breakup, joining date, location, validity.
+- T11.2 Offer letter generated from a template (T4); the client approves it first.
+- T11.3 Candidate accepts or declines from a link; counter-offer note.
+- T11.4 Offer expiry with a reminder and automatic lapse.
+- T11.5 Joining tracker: confirmed, joined, did not join (with reason); reminders before the joining date.
+- T11.6 Replacement guarantee period stored per placement; an early exit inside it opens a replacement requisition.
+- T11.7 Marking "Joined" counts toward openings and closes the requisition when full (exists).
+- T11.8 Offer pipeline view across clients.
+
+**Done when:** an offer goes out, the candidate accepts by link, and marking joined closes the opening.
+
+### T12. Placement fee to invoice (Status: Not started)
+- T12.1 Fee terms per client: percentage of CTC or a fixed fee, payment terms, guarantee days.
+- T12.2 On "Joined", a draft invoice is created with the fee calculated; the consultant reviews and sends.
+- T12.3 Credit note when a candidate leaves inside the guarantee period.
+- T12.4 Placement list with fee, invoice status and guarantee end date.
+- T12.5 Revenue per placement and per client feeds T23.
+
+**Done when:** a joined candidate produces a correct GST draft invoice in one click, and a credit note can be raised later.
+
+---
+
+## M3. Onboarding and HR
+
+### T13. Onboarding (Status: Not started)
+- T13.1 A joined candidate becomes an employee record at that client in one click (details carried over).
+- T13.2 Checklist templates per client (documents, forms, IT, asset, induction) with owners and due dates.
+- T13.3 Document request: a candidate-facing link (no login) to upload ID, education, previous employment and bank documents.
+- T13.4 Reminders by WhatsApp and email until documents arrive.
+- T13.5 KYC fields (PAN, Aadhaar reference, bank, UAN, ESI) with sensitive values stored encrypted and shown masked.
+- T13.6 Background verification tracking per check: requested, in progress, clear, discrepancy; vendor name and report file.
+- T13.7 Welcome message and day-one details sent to the candidate.
+- T13.8 Onboarding progress on the dashboard: who is late with documents, who starts this week.
+- T13.9 Probation end date and a review reminder.
+
+**Done when:** a joined candidate gets a document link, uploads files from a phone, and the checklist shows what is still missing.
+
+### T14. Document vault (Status: Not started)
+- T14.1 Folders per client and per employee with categories (contract, policy, ID, letter, statutory).
+- T14.2 Upload, replace with version history, delete to a bin, restore.
+- T14.3 Signed, expiring share links with view logging.
+- T14.4 Expiry dates (contracts, licences, BGV, registrations) with reminders.
+- T14.5 Access rules: consultant only sees assigned clients; client users see only their company and only documents marked visible.
+- T14.6 Storage choice per client: ours or the client's own bucket (shares T7.4).
+- T14.7 Every open and download logged.
+
+**Done when:** a contract is uploaded, shared by an expiring link, and an expiry reminder fires.
+
+### T15. Staff profiles (Status: Not started)
+The `Employee` table exists with no screen.
+- T15.1 Employee list per client with search and filters (status, department, location).
+- T15.2 Employee detail: personal, job, statutory numbers, documents, history, notes.
+- T15.3 Bulk import employees from a spreadsheet.
+- T15.4 Job history: designation, department, manager, CTC changes with effective dates.
+- T15.5 Status: onboarding, active, on notice, exited.
+- T15.6 Headcount per client on the dashboard and reports.
+- T15.7 Sensitive fields (salary, bank, IDs) only visible to roles that need them; each view logged.
+- T15.8 Birthdays, work anniversaries and probation ends as reminders.
+
+**Done when:** a client's employees are imported, searched, and one shows a full history with salary hidden from a lower role.
+
+### T16. Leave and holidays, basic (Status: Not started)
+Kept small; full payroll is out of scope.
+- T16.1 Holiday calendar per client and state.
+- T16.2 Leave types and policy per client (casual, sick, earned; carry-forward and caps).
+- T16.3 Leave request by employee link or entered by HR; approve and reject.
+- T16.4 Balances per employee, with a ledger of changes.
+- T16.5 Team leave calendar and leave summary by month.
+- T16.6 Attendance file upload per month (generic, reused for contract staffing and the payroll hand-off).
+
+**Done when:** a leave request is approved, the balance drops, and the monthly summary is correct.
+
+### T17. Exit and full and final (Status: Not started)
+- T17.1 Log a resignation or termination with last working day and reason.
+- T17.2 Notice period and handover checklist with owners.
+- T17.3 Exit interview form.
+- T17.4 Full and final worksheet: notice shortfall, leave encashment, gratuity (rule-based with the 5-year check), bonus, deductions; consultant reviews and approves.
+- T17.5 Experience and relieving letters generated from templates (T4).
+- T17.6 Return of assets checklist.
+- T17.7 Archive the employee; documents kept under the retention rule (T28).
+- T17.8 Attrition numbers feed reports (T23).
+
+**Done when:** an exit runs from resignation to relieving letter, and the F&F sheet matches a hand calculation.
+
+### T18. Policies and handbook (Status: Not started)
+- T18.1 Policy templates: leave, code of conduct, POSH, anti-harassment, work from home, expense, disciplinary.
+- T18.2 Fill in a client's details and generate the policy as a PDF (T4).
+- T18.3 Handbook that assembles chosen policies into one document with a contents page.
+- T18.4 Version history and "effective from" date.
+- T18.5 Employee acknowledgement by link; the consultant sees who has and has not acknowledged.
+- T18.6 POSH items: committee details, annual report reminder.
+- T18.7 Legal review date shown on each template (the platform owner maintains them; wording to be checked by a lawyer before client use).
+
+**Done when:** a policy is generated for a client, sent to employees, and acknowledgements are tracked.
+
+---
+
+## M4. Daily operations
+
+### T19. Tasks upgrade (Status: Exists, to extend)
+Exists: list view, mark done, overdue marking.
+- T19.1 Board view by status, plus the list.
+- T19.2 Comments with @mentions on a task.
+- T19.3 Attachments (challan, acknowledgement, working files).
+- T19.4 Sub-tasks and checklists.
+- T19.5 Custom recurring tasks (monthly payroll run, quarterly review) beyond the compliance ones.
+- T19.6 Task templates per client for repeating setups.
+- T19.7 Reminders at 7, 3 and 1 days; escalation to the admin when overdue.
+- T19.8 Reassign, bulk reassign, and workload view per consultant.
+- T19.9 Tasks linked to a requisition, employee or invoice.
+
+**Done when:** a filing task has an attached challan and a comment thread, repeats next month, and escalates when overdue.
+
+### T20. Compliance depth (Status: Exists, to extend)
+Exists: generates tasks from registrations and state; refresh without duplicates.
+- T20.1 Rule library for PF, ESI, Professional Tax by state, TDS, LWF, with due dates and rates.
+- T20.2 Rules maintenance screen for the platform owner, with an effective-from date on every rule.
+- T20.3 Minimum wage, gratuity and bonus reminders.
+- T20.4 Filed-on-time versus late tracking per client and per month.
+- T20.5 Attach the acknowledgement; require it before "filed".
+- T20.6 Notice when a rule changes and which clients are affected.
+- T20.7 Registration expiry (shops and establishment, contract labour licence) reminders.
+- T20.8 A checked state coverage list: states we cover and states we do not.
+
+**Done when:** a Karnataka client gets the correct filings with correct dates, and a changed rule updates only future tasks.
+
+### T21. Time tracking (Status: Not started)
+The `TimeEntry` table exists with no screen.
+- T21.1 Start and stop a timer on a task from anywhere in the app.
+- T21.2 Manual time entry and edit with a reason.
+- T21.3 Weekly timesheet per consultant.
+- T21.4 Budget hours per client or project with a warning near the limit.
+- T21.5 Billable and non-billable flag.
+- T21.6 Time per client report; feeds hourly invoices (T22) and profitability (T23).
+
+**Done when:** a timer on a task shows in the timesheet and appears as a line on an hourly invoice.
+
+### T22. Fee plans, invoicing and payments (Status: Exists, to extend)
+Exists: GST invoices with CGST, SGST, IGST split, numbering, part payments, invoice reminders.
+- T22.1 Fee models per client: retainer, fixed fee, hourly, per head.
+- T22.2 Scheduled invoices (monthly retainer) generated automatically as drafts.
+- T22.3 Hourly lines pulled from tracked time.
+- T22.4 Invoice as a branded PDF with SAC code and bank or UPI details.
+- T22.5 UPI link and Razorpay payment link on the invoice; payment recorded when it clears.
+- T22.6 Receipts as PDF after payment.
+- T22.7 Credit notes and cancellations with numbering.
+- T22.8 TDS deducted by the client recorded against the invoice.
+- T22.9 Ageing report: 0 to 30, 31 to 60, 60 plus days.
+- T22.10 Send invoice by email and WhatsApp; reminders until paid (exists for reminders).
+
+**Done when:** a retainer invoice is generated on the 1st, paid through a link, and a receipt is issued automatically.
+
+### T26. Search, export and bulk actions (Status: Not started)
+- T26.1 Global search across clients, requisitions, candidates, employees and invoices.
+- T26.2 Export lists to Excel or CSV (candidates, requisitions, invoices, tasks, employees).
+- T26.3 Bulk actions on lists: assign, change stage, tag, delete to bin.
+- T26.4 Saved filters.
+- T26.5 Activity timeline on every record.
+- T26.6 Keyboard shortcuts for search and new items.
+- T26.7 Empty states with a clear next step on every list.
+
+**Done when:** one search box finds a candidate by phone, and the invoice list exports to Excel.
+
+---
+
+## M5. Reports and portal
+
+### T23. Analytics (Status: Exists, to extend)
+Exists: dashboard numbers and charts.
+- T23.1 Per-client report: open requisitions, profiles pending review, time to fill, ageing.
+- T23.2 Hiring funnel per requisition and per client with conversion at each stage.
+- T23.3 Source and recruiter performance (submitted, interviewed, placed).
+- T23.4 Consultant business view: revenue per client, overdue invoices, receivables.
+- T23.5 Profitability: revenue against tracked hours (needs T21).
+- T23.6 Compliance on-time rate per client.
+- T23.7 HR numbers: headcount, joiners, leavers, attrition, leave patterns (needs T15 to T17).
+- T23.8 Date range and client filters; every chart has a table view and an export.
+
+**Done when:** a client's report shows time to fill and funnel numbers that match the underlying records.
+
+### T24. Monthly branded report (Status: Not started)
+- T24.1 Compile per client: compliance filed on time, requisitions and placements, pending items, invoices, headcount.
+- T24.2 Branded PDF with the consultancy's logo (T4).
+- T24.3 Preview and edit a summary note before sending.
+- T24.4 Scheduled send on a set date by email and WhatsApp; also saved in the client portal.
+- T24.5 Per-client switch and recipient list.
+- T24.6 History of past reports.
+
+**Done when:** on the set date the client receives a branded PDF and finds the same file in the portal.
+
+### T27. Client portal depth (Status: Exists, to extend)
+Exists: requisition list, raise requisition, review profiles.
+- T27.1 Portal home: what needs the client's action, open requisitions, upcoming interviews, invoices due.
+- T27.2 Consultancy branding on the portal.
+- T27.3 Reports and monthly reports viewable and downloadable.
+- T27.4 Document upload to the consultancy (attendance, joining forms) and a shared documents area.
+- T27.5 Approvals: generic approve or request-changes with comments (offer, attendance, invoice).
+- T27.6 Invoices and payment links visible to the client.
+- T27.7 Notification preferences for client users.
+- T27.8 Everything switchable per client (exists for the portal as a whole).
+
+**Done when:** a client user can handle a hiring week entirely from the portal without calling the consultant.
+
+---
+
+## M6. Launch
+
+### T25. Notifications engine, finished (Status: Exists, to extend)
+Exists: in-app inbox, WhatsApp through templates (printed, not sent, until Meta is set up), reminder jobs.
+- T25.1 Email channel through the provider from T3.
+- T25.2 All WhatsApp templates written, submitted to Meta (`npm run templates:print`) and approved; webhook set.
+- T25.3 Retries and a failure screen showing what did not send and why.
+- T25.4 Per-user preferences: channel and quiet hours.
+- T25.5 Opt-out handling for candidates and client users on every channel.
+- T25.6 Notification centre with filters and mark all read (exists in part).
+
+**Done when:** a real WhatsApp and a real email reach a test number, with retries visible when one fails.
+
+### T28. Privacy and DPDP (Status: Not started)
+- T28.1 Privacy policy and terms pages, and a consent line on candidate and employee upload links.
+- T28.2 Consent register (from T6.8): who agreed to what, and when.
+- T28.3 Retention periods per record type with a clean-up job.
+- T28.4 Delete or anonymise a candidate or employee on request, including files, with a log entry.
+- T28.5 Export a person's data on request.
+- T28.6 Access log screen (who viewed salary, IDs, resumes).
+- T28.7 Encryption of sensitive fields and storage keys; key handling documented.
+- T28.8 Rule enforced in code: a client on their own storage is never sent to a third-party AI.
+
+**Done when:** a deletion request removes a candidate everywhere and leaves only a log entry.
+
+### T29. Production readiness (Status: Not started)
+- T29.1 Final server decision (Mumbai server or Vercel Pro with static IPs).
+- T29.2 Your own domain and HTTPS.
+- T29.3 Automated database backups and a restore tested on a spare database.
+- T29.4 Error tracking and uptime alerts.
+- T29.5 Scheduler running reliably (`/api/cron` every minute or the worker) with a visible health check (exists in Settings).
+- T29.6 Load check with realistic data (500 candidates, 50 clients).
+- T29.7 Security pass: roles, tenant isolation, file access, rate limits; fix what it finds.
+- T29.8 Support and runbook: how to restore, rotate keys, and reset a user.
+
+**Done when:** a restore from last night's backup works, and an alert reaches you when the site is down.
+
+---
+
+## Later (not in this plan yet)
+- T30. Contract staffing: deployment, daily attendance, per-head billing (W10).
+- T31. Payroll integrations (SaachiHRMS, INDPayroll, greytHR, Tally); blocked on vendor API access.
+- T32. Regional languages on employee-facing screens.
+- T33. AI compliance assistant and a self-hosted resume reader.
+
+## Decisions needed from you
+1. **Email provider** (T3.1): Resend, Amazon SES, or the consultancy's own SMTP.
+2. **PDF approach** (T4): generated on the server, so no extra tool for you to learn.
+3. **Leave scope** (T16): keep it basic as written, or drop it from this round.
+4. **F&F rules** (T17.4): who signs off the gratuity and notice rules, since they differ by state and company policy.
+5. **Policy wording** (T18): a lawyer or CA should review templates before clients see them.

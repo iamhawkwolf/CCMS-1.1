@@ -102,6 +102,7 @@ model Consultancy {
   createdAt        DateTime @default(now())
 
   users            User[]
+  invites          Invite[]
   clients          Client[]
   featureSettings  FeatureSetting[]
   featureChangeLog FeatureChangeLog[]
@@ -123,6 +124,7 @@ model User {
   role           Role
   phone          String?
   active         Boolean  @default(true)
+  lastLoginAt    DateTime?
   createdAt      DateTime @default(now())
 
   consultancy    Consultancy        @relation(fields: [consultancyId], references: [id], onDelete: Cascade)
@@ -130,9 +132,35 @@ model User {
   assignments    ClientAssignment[]
   assignedTasks  Task[]             @relation("TaskAssignee")
   timeEntries    TimeEntry[]
+  invitesSent    Invite[]           @relation("InvitesSent")
 
   @@index([consultancyId])
   @@index([clientId])
+}
+
+// An invitation to join a consultancy. Only a hash of the link's token is stored, so a database leak
+// cannot be used to take over an invitation. One use: acceptedAt is set when the person signs up.
+model Invite {
+  id            String    @id @default(cuid())
+  consultancyId String
+  // Set only for CLIENT_USER invites: the client company the new login can see.
+  clientId      String?
+  invitedById   String?
+  email         String
+  name          String
+  role          Role
+  tokenHash     String    @unique
+  expiresAt     DateTime
+  acceptedAt    DateTime?
+  revokedAt     DateTime?
+  createdAt     DateTime  @default(now())
+
+  consultancy   Consultancy @relation(fields: [consultancyId], references: [id], onDelete: Cascade)
+  client        Client?     @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  invitedBy     User?       @relation("InvitesSent", fields: [invitedById], references: [id], onDelete: SetNull)
+
+  @@index([consultancyId])
+  @@index([email])
 }
 
 model Client {
@@ -158,6 +186,7 @@ model Client {
   employees      Employee[]
   assignments    ClientAssignment[]
   portalUsers    User[]             @relation("ClientUsers")
+  invites        Invite[]
   tasks          Task[]
   requisitions   Requisition[]
   invoices       Invoice[]

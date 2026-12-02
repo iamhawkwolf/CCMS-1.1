@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth/context";
 import { featuresFor } from "@/lib/features/server";
@@ -95,7 +96,7 @@ export default async function SettingsPage() {
             {failed > 0 && <p className="mt-3 text-sm"><Badge tone="red">{failed} WhatsApp message{failed === 1 ? "" : "s"} failed</Badge></p>}
           </Card>
           <Card>
-            <h2 className="h-section mb-3">Team</h2>
+            <div className="mb-3 flex items-center justify-between gap-2"><h2 className="h-section">Team</h2><Link href="/app/team" className="gradient-text text-sm font-semibold">Manage</Link></div>
             <ul className="grid gap-2 text-sm">
               {team.map((u) => (
                 <li key={u.id} className="flex items-center justify-between gap-2"><span>{u.name}</span><Badge tone={u.role === "ADMIN" ? "blue" : "dim"}>{u.role === "ADMIN" ? "Admin" : "Consultant"}</Badge></li>

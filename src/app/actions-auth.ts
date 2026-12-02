@@ -23,6 +23,7 @@ export async function login(_: AuthState, form: FormData): Promise<AuthState> {
   const user = await db.user.findUnique({ where: { email: parsed.data.email } });
   // Same message for unknown email and wrong password, so accounts cannot be probed.
   if (!user || !user.active || !(await bcrypt.compare(parsed.data.password, user.passwordHash))) return { error: "Email or password is incorrect", values: keep };
+  await db.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
   await createSession(user.id);
   redirect(user.role === "CLIENT_USER" ? "/portal" : "/app");
 }

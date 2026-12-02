@@ -8,7 +8,9 @@ import { loadSettings } from "@/lib/features/server";
 import { resolveAll } from "@/lib/features/resolve";
 import { FeatureSwitches } from "@/components/feature-switches";
 import { Badge, Card, DueBadge, Empty, PageHeader, fmtDate } from "@/components/ui";
-import { assignConsultant, inviteClientUser, regenerateCompliance } from "../actions";
+import { InviteForm } from "@/components/invite-form";
+import { assignConsultant, regenerateCompliance } from "../actions";
+import { createInvite, unassignClient } from "../../team/actions";
 import { completeTask } from "../../tasks/actions";
 
 export const metadata: Metadata = { title: "Client" };
@@ -19,13 +21,14 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
   const client = await getClientFor(ctx, id);
   if (!client) notFound();
 
-  const [tasks, requisitions, assigned, staff, settings, portalUsers] = await Promise.all([
+  const [tasks, requisitions, assigned, staff, settings, portalUsers, pendingInvites] = await Promise.all([
     db.task.findMany({ where: { clientId: id, status: { not: "DONE" } }, orderBy: { dueDate: "asc" }, take: 10, include: { assignee: { select: { name: true } } } }),
     db.requisition.findMany({ where: { clientId: id }, orderBy: { createdAt: "desc" }, take: 5, include: { _count: { select: { profiles: true } } } }),
     db.clientAssignment.findMany({ where: { clientId: id }, include: { user: { select: { id: true, name: true } } } }),
     ctx.role === "ADMIN" ? db.user.findMany({ where: { consultancyId: ctx.consultancyId, role: { not: "CLIENT_USER" }, active: true }, select: { id: true, name: true } }) : Promise.resolve([]),
     loadSettings(ctx.consultancyId, id),
-    db.user.findMany({ where: { clientId: id, role: "CLIENT_USER" }, select: { id: true, name: true, email: true } }),
+    db.user.findMany({ where: { clientId: id, role: "CLIENT_USER" }, select: { id: true, name: true, email: true, active: true } }),
+    ctx.role === "ADMIN" ? db.invite.findMany({ where: { clientId: id, acceptedAt: null, revokedAt: null, expiresAt: { gt: new Date() } }, select: { email: true } }) : Promise.resolve([]),
   ]);
   const states = resolveAll(ctx.plan, settings.account, settings.client);
   const portalOn = states.find((s) => s.key === "client_portal")?.enabled;
@@ -90,7 +93,14 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
         <div className="grid content-start gap-5">
           <Card>
             <h2 className="h-section mb-3">Team on this client</h2>
-            <ul className="mb-3 grid gap-1.5 text-sm">{assigned.map((a) => <li key={a.userId}>{a.user.name}</li>)}</ul>
+            <ul className="mb-3 grid gap-1.5 text-sm">
+              {assigned.map((a) => (
+                <li key={a.userId} className="flex items-center justify-between gap-2">
+                  <span>{a.user.name}</span>
+                  {ctx.role === "ADMIN" && <form action={unassignClient.bind(null, a.userId, id)}><button className="btn btn-sm" type="submit" aria-label={`Remove ${a.user.name} from this client`}>Remove</button></form>}
+                </li>
+              ))}
+            </ul>
             {ctx.role === "ADMIN" && unassigned.length > 0 && (
               <form action={assignConsultant.bind(null, id)} className="flex gap-2">
                 <select className="input" name="userId" aria-label="Assign consultant">{unassigned.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select>
@@ -101,13 +111,9 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
           {ctx.role === "ADMIN" && portalOn && (
             <Card>
               <h2 className="h-section mb-3">Client portal access</h2>
-              <ul className="mb-3 grid gap-1.5 text-sm">{portalUsers.map((u) => <li key={u.id}>{u.name} <span className="faint">· {u.email}</span></li>)}{portalUsers.length === 0 && <li className="dim">No client logins yet.</li>}</ul>
-              <form action={inviteClientUser.bind(null, id)} className="grid gap-2">
-                <input className="input" name="name" placeholder="Name" required aria-label="Name" />
-                <input className="input" name="email" type="email" placeholder="Email" required aria-label="Email" />
-                <input className="input" name="password" type="text" placeholder="Temporary password (8+)" minLength={8} required aria-label="Temporary password" />
-                <button className="btn btn-sm" type="submit">Create login</button>
-              </form>
+              <ul className="mb-3 grid gap-1.5 text-sm">{portalUsers.map((u) => <li key={u.id}>{u.name} <span className="faint">· {u.email}</span>{!u.active && <> <Badge tone="red">Deactivated</Badge></>}</li>)}{portalUsers.length === 0 && <li className="dim">No client logins yet.</li>}</ul>
+              {pendingInvites.length > 0 && <p className="faint mb-3 text-xs">Waiting to accept: {pendingInvites.map((i) => i.email).join(", ")}. <Link href="/app/team" className="accent">Manage on the Team page</Link></p>}
+              <InviteForm action={createInvite} clients={[]} fixedClientId={id} />
             </Card>
           )}
           {ctx.role === "ADMIN" && (

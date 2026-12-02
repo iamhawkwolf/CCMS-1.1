@@ -37,7 +37,7 @@ Walk through each feature and tick it off. Each step says what to do and what yo
 - [ ] A client with no registrations gets no compliance tasks.
 - [ ] "Refresh calendar" adds nothing new the second time (no duplicates).
 - [ ] Assign a second consultant; log in as them and the client appears.
-- [ ] Create a portal login for a client, then sign in with it.
+- [ ] Invite a client user from the client page (see T1), accept the link, and sign in as them.
 - [ ] Feature overrides: switch "Number and email masking" Off for one client; the badge says "Client override". "Use default" removes it.
 
 ## 4. Tasks
@@ -87,3 +87,46 @@ Walk through each feature and tick it off. Each step says what to do and what yo
 - [ ] As the consultant, paste the URL of a client they are not assigned to: "not found".
 - [ ] As the client, paste a URL from another client's requisition: "not found".
 - [ ] As a client, open an `/app/...` address: sent to the portal.
+
+## T1. Team, roles and invites
+Apply the new migration first (`npm run db:deploy`), then sign in as admin. Invitation links are shown on screen once; email delivery arrives with T3, so copy the link yourself. Use a private window to open a link as the invited person.
+
+**Team page (T1.1)**
+- [ ] Admin sees a **Team** tab; Consultant and Client logins do not. A consultant who opens `/app/team` is sent back to the Dashboard.
+- [ ] The page lists Staff (role, last sign-in), Client users (company, last sign-in), Pending invitations, and a "Team seats x / y" badge.
+- [ ] The "Who can do what" table matches what you can actually do as each role.
+
+**Invite a consultant (T1.2)**
+- [ ] Enter a name and email, role Consultant, "Create invitation link". A link appears with a Copy button.
+- [ ] The invitation shows under Pending invitations.
+- [ ] Open the link in a private window: it says who invited you, your sign-in email, and asks for a name and password. Mismatched passwords are rejected; under 8 characters is rejected.
+- [ ] After choosing a password you land on the Dashboard as a consultant with no clients assigned.
+- [ ] Opening the same link again says "already used". The Team page shows their last sign-in.
+- [ ] Inviting an email that already has an account is refused.
+- [ ] "New link" on a pending invitation shows a fresh link; the old link now says it is no longer valid.
+- [ ] "Revoke" removes it from the list; its link says "cancelled".
+
+**Invite a client user (T1.3)**
+- [ ] Role Client user needs a company. After accepting, they land on the portal and see only that company.
+- [ ] The same invite form works on a client's own page (company already chosen) and lists who is waiting to accept.
+
+**Assign clients (T1.4)**
+- [ ] On the Team page, assign a client to the new consultant; log in as them and the client appears.
+- [ ] Remove the client with the ✕ on their row; the client disappears for them. The client page has a Remove button too.
+- [ ] Admins show "Sees every client" and cannot be assigned.
+
+**Roles enforced (T1.5)**
+- [ ] As a consultant, open the download address of a resume on a client you are not assigned to (`/api/resume/<profile id>`): "Not found". On an assigned client it downloads.
+- [ ] As a consultant, add-client, assign and settings addresses send you back to the Dashboard.
+
+**Deactivate and reactivate (T1.6)**
+- [ ] Deactivate a consultant who is signed in elsewhere: their next click sends them to the sign-in page, and signing in again says "Email or password is incorrect".
+- [ ] Their tasks and history are still there. "Reactivate" lets them sign in again.
+- [ ] You cannot deactivate yourself (no button on your own row).
+
+**Plan limits (T1.7)**
+- [ ] On Starter (1 team member) inviting a second staff member says "Your plan allows 1 team member." Client users are not limited.
+- [ ] Open invitations count toward the limit; revoking one frees the seat.
+
+**First real admin (T1.8)**
+- [ ] With sign-up closed, `npm run admin:create -- --consultancy "Test HR" --name "Test Admin" --email you@example.com` prints a link. Opening it creates the admin and lands on an empty Dashboard. (Run against a spare database or delete the test consultancy after.)

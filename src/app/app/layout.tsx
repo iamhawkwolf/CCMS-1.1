@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { requireStaff } from "@/lib/auth/context";
+import { can } from "@/lib/auth/permissions";
 import { FEATURES, planIncludes } from "@/lib/features/registry";
 import { resolveFeature, type SettingMap } from "@/lib/features/resolve";
 import { TopNav, type NavItem } from "@/components/topnav";
@@ -34,6 +35,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     { href: "/app/tasks", label: "Tasks" },
     ...(visible("requisition_tracker") ? [{ href: "/app/requisitions", label: "Requisitions" }] : []),
     ...(visible("invoicing") ? [{ href: "/app/invoices", label: "Invoices" }] : []),
+    ...(can(ctx.role, "team.manage") ? [{ href: "/app/team", label: "Team" }] : []),
   ];
 
   return (
