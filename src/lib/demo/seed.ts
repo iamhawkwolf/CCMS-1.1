@@ -195,7 +195,18 @@ export async function resetDemo(db: PrismaClient, now = new Date()): Promise<Dem
       await db.profileEvent.createMany({
         data: steps.map((to, k) => ({ profileId: profile.id, fromStage: k === 0 ? null : steps[k - 1]!, toStage: to, comment: k === 0 ? "Profile submitted" : null, reason: to === "REJECTED" ? (p.name === "Sneha Pillai" ? "SALARY" : "SKILLS") : null, actorId: r.by.id, at: new Date(submitted.getTime() + k * DAY) })),
       });
-      if (p.stage === "INTERVIEW_SCHEDULED") await db.interview.create({ data: { profileId: profile.id, scheduledAt: at(2), mode: "VIDEO", location: "Google Meet" } });
+      if (p.stage === "INTERVIEW_SCHEDULED" && p.name === "Karthik S") {
+        // Round 1 held and reviewed by the client, round 2 coming up with a panel.
+        const r1 = await db.interview.create({ data: { profileId: profile.id, round: 1, roundName: "Technical", scheduledAt: at(-4), status: "COMPLETED", mode: "VIDEO", meetingLink: "https://meet.example.com/acme-r1", durationMins: 45, createdById: r.by.id, panel: [{ name: "Ravi Kumar", email: "ravi@acme.example" }] } });
+        await db.interviewFeedback.create({ data: { interviewId: r1.id, rating: 4, strengths: "Clear on GST and month-end close", concerns: "Has not used our ERP", recommendation: "ADVANCE", authorId: clientUser.id, authorName: clientUser.name, side: "CLIENT", createdAt: at(-3.8) } });
+        await db.interviewEvent.createMany({ data: [{ interviewId: r1.id, kind: "CREATED", actorId: r.by.id, at: at(-6) }, { interviewId: r1.id, kind: "FEEDBACK", actorId: clientUser.id, reason: "ADVANCE", at: at(-3.8) }] });
+        const r2 = await db.interview.create({ data: { profileId: profile.id, round: 2, roundName: "Final with the plant head", scheduledAt: at(2), status: "SCHEDULED", mode: "ONSITE", location: "Acme plant, Hosur", durationMins: 60, createdById: r.by.id, panel: [{ name: "Ravi Kumar", email: "ravi@acme.example" }] } });
+        await db.interviewEvent.create({ data: { interviewId: r2.id, kind: "CREATED", actorId: r.by.id, at: at(-3) } });
+      } else if (p.stage === "INTERVIEW_SCHEDULED") {
+        // Times offered by the client; the candidate has not picked one yet.
+        const iv = await db.interview.create({ data: { profileId: profile.id, round: 1, scheduledAt: null, status: "AWAITING_SLOT", mode: "VIDEO", meetingLink: "https://meet.example.com/zenith-r1", durationMins: 30, createdById: r.by.id, slots: { create: [at(1.4), at(2.4), at(3.4)].map((startsAt) => ({ startsAt })) } } });
+        await db.interviewEvent.create({ data: { interviewId: iv.id, kind: "SLOTS_OFFERED", actorId: r.by.id, at: at(-1) } });
+      }
       profileIds.push({ req: i, id: profile.id, name: p.name });
       profileCount++;
     }

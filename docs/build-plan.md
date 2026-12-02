@@ -145,7 +145,7 @@ Built notes: chasers go at N, 2N and 3N days (N set per client) and the third st
 
 **Done when:** the client rejects with a reason, the consultant is notified at once, and the "Waiting on client" page shows what is stuck and for how long.
 
-### T10. Interview management (Status: Not started)
+### T10. Interview management (Status: Built, not yet tested)
 The table exists; there is no screen.
 - T10.1 Schedule an interview: round, date and time, mode (in person, phone, video with link), panel, location.
 - T10.2 Availability: the client gives slots, or the candidate picks from a booking page with no login.
@@ -156,6 +156,8 @@ The table exists; there is no screen.
 - T10.7 Multiple rounds per profile; each round's outcome moves the stage.
 - T10.8 No-show recorded for candidate or panel; counted in reports.
 - T10.9 Interview calendar view for the consultant.
+
+Built notes: the calendar file is a link (the candidate's page and `/api/interviews/<link>/ics`), not an email attachment, because the email sender has no attachments yet. The panel is a list of the client's people by email only (no WhatsApp). The WhatsApp template `ccms_interview_update` needs Meta approval. A "Do not proceed" or "Make an offer" recommendation moves the candidate; advance and hold leave the stage for the consultant to schedule the next round.
 
 **Done when:** an interview is booked through a link, both sides get reminders, and the client's feedback appears on the profile.
 

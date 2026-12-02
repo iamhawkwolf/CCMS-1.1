@@ -624,18 +624,87 @@ model ProfileEvent {
   @@index([profileId])
 }
 
-model Interview {
-  id          String   @id @default(cuid())
-  profileId   String
-  scheduledAt DateTime
-  mode        String? // "VIDEO" | "PHONE" | "ONSITE"
-  location    String?
-  feedback    String?
-  createdAt   DateTime @default(now())
+enum InterviewStatus {
+  AWAITING_SLOT // times were offered; the candidate has not picked one yet
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+  NO_SHOW_CANDIDATE
+  NO_SHOW_PANEL
+}
 
-  profile     Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+// T10: one interview round for a profile. Several rounds are several rows (round 1, 2, ...).
+model Interview {
+  id              String          @id @default(cuid())
+  profileId       String
+  // Empty while the candidate still has to pick one of the offered slots.
+  scheduledAt     DateTime?
+  mode            String? // "VIDEO" | "PHONE" | "ONSITE"
+  location        String?
+  feedback        String?
+  createdAt       DateTime        @default(now())
+  round           Int             @default(1)
+  roundName       String?
+  durationMins    Int             @default(45)
+  meetingLink     String?
+  // The client's people who will interview: [{ name, email }]. They get the invitation and reminders by email.
+  panel           Json?
+  status          InterviewStatus @default(SCHEDULED)
+  cancelReason    String?
+  rescheduleCount Int             @default(0)
+  createdById     String?
+
+  profile         Profile         @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  slots           InterviewSlot[]
+  events          InterviewEvent[]
+  feedbacks       InterviewFeedback[]
 
   @@index([profileId])
+  @@index([status, scheduledAt])
+}
+
+// T10.2: a time someone offered (the client, or the consultant on their behalf). The candidate picks one on the booking page.
+model InterviewSlot {
+  id          String    @id @default(cuid())
+  interviewId String
+  startsAt    DateTime
+  takenAt     DateTime?
+
+  interview   Interview @relation(fields: [interviewId], references: [id], onDelete: Cascade)
+
+  @@index([interviewId])
+}
+
+// T10.3: what happened to the interview and why, so the history explains every change.
+model InterviewEvent {
+  id          String    @id @default(cuid())
+  interviewId String
+  kind        String // CREATED, SLOTS_OFFERED, BOOKED, RESCHEDULED, CANCELLED, NO_SHOW, FEEDBACK
+  actorId     String?
+  reason      String?
+  at          DateTime  @default(now())
+
+  interview   Interview @relation(fields: [interviewId], references: [id], onDelete: Cascade)
+
+  @@index([interviewId, at])
+}
+
+// T10.6: a panel member's view of the round.
+model InterviewFeedback {
+  id             String    @id @default(cuid())
+  interviewId    String
+  rating         Int
+  strengths      String?
+  concerns       String?
+  recommendation String // ADVANCE, HOLD, OFFER, REJECT
+  authorId       String?
+  authorName     String
+  side           String // "CLIENT" or "STAFF"
+  createdAt      DateTime  @default(now())
+
+  interview      Interview @relation(fields: [interviewId], references: [id], onDelete: Cascade)
+
+  @@index([interviewId])
 }
 
 model JobDescription {

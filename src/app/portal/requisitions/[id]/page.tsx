@@ -10,7 +10,9 @@ import { STAGES, STAGE_LABEL, type Stage } from "@/lib/requisition/stages";
 import { SheetView } from "@/components/sheet-view";
 import { StageBadge } from "@/components/stage";
 import { Badge, Card, Empty, ErrorLine, Notice, PageHeader, fmtDate } from "@/components/ui";
-import { addClientComment, bulkReview, reviewProfile } from "../../actions";
+import { InterviewDetailsFields, SlotFields } from "@/components/interview-fields";
+import { MODE_LABEL, RECOMMENDATIONS, STATUS_LABEL as IV_STATUS, fmtIst, type Mode } from "@/lib/interview/rules";
+import { addClientComment, bulkReview, interviewFeedbackAsClient, offerTimesAsClient, reviewProfile } from "../../actions";
 
 export const metadata: Metadata = { title: "Candidates" };
 
@@ -30,6 +32,7 @@ export default async function PortalRequisition({ params, searchParams }: { para
   const shown = filter ? rows.filter((r) => r.stage === filter) : rows;
   const focus = sp.profile ? rows.find((r) => r.profileId === sp.profile) ?? null : null;
   // Internal notes never leave the consultancy: they are filtered out in the query, not on the page.
+  const ivs = focus ? await db.interview.findMany({ where: { profileId: focus.profileId }, orderBy: { round: "asc" }, include: { feedbacks: { select: { id: true, rating: true, authorName: true, recommendation: true }, orderBy: { createdAt: "asc" } } } }) : [];
   const thread = focus ? await db.profileComment.findMany({ where: { profileId: focus.profileId, internal: false }, orderBy: { createdAt: "asc" }, take: 100 }) : [];
   const q = (extra: Record<string, string | null>) => {
     const p = new URLSearchParams();
@@ -105,6 +108,48 @@ export default async function PortalRequisition({ params, searchParams }: { para
                       <button className="btn btn-sm btn-danger" name="to" value="REJECTED" type="submit">Reject</button>
                     </div>
                   </form>
+                )}
+                {(ivs.length > 0 || ["SUBMITTED", "SHORTLISTED", "INTERVIEW_SCHEDULED"].includes(focus.stage)) && (
+                  <div>
+                    <h3 className="h-section mb-2">Interviews</h3>
+                    {ivs.length === 0 ? <p className="faint text-sm">None arranged yet.</p> : (
+                      <ul className="grid gap-2">
+                        {ivs.map((v) => {
+                          const held = v.status === "SCHEDULED" && v.scheduledAt !== null && v.scheduledAt <= now;
+                          return (
+                            <li key={v.id} className="glass-flat p-3 text-sm">
+                              <div className="flex flex-wrap items-center justify-between gap-2"><span className="font-medium">Round {v.round}{v.roundName ? `: ${v.roundName}` : ""}</span><Badge tone={v.status === "SCHEDULED" || v.status === "COMPLETED" ? "green" : "dim"}>{IV_STATUS[v.status]}</Badge></div>
+                              <p className="faint text-xs">{v.scheduledAt ? fmtIst(v.scheduledAt) : "Time not chosen yet"}{v.mode ? ` · ${MODE_LABEL[v.mode as Mode]}` : ""}</p>
+                              {v.feedbacks.map((f) => <p key={f.id} className="mt-1 text-xs">{f.authorName}: {f.rating}/5, {RECOMMENDATIONS.find((r) => r.key === f.recommendation)?.label}</p>)}
+                              {(held || v.status === "COMPLETED") && (
+                                <details className="mt-2">
+                                  <summary className="cursor-pointer text-xs font-medium">Give feedback</summary>
+                                  <form action={interviewFeedbackAsClient.bind(null, id, focus.profileId, v.id)} className="mt-2 grid gap-2">
+                                    <label className="field"><span>Rating (1 to 5)</span><input className="input" name="rating" type="number" min={1} max={5} required /></label>
+                                    <label className="field"><span>Your recommendation</span><select className="input" name="recommendation" defaultValue="" required><option value="" disabled>Choose</option>{RECOMMENDATIONS.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}</select></label>
+                                    <label className="field"><span>Strengths</span><input className="input" name="strengths" maxLength={1000} /></label>
+                                    <label className="field"><span>Concerns</span><input className="input" name="concerns" maxLength={1000} /></label>
+                                    <label className="field"><span>If not proceeding: reason</span><select className="input" name="reason" defaultValue=""><option value="">-</option>{REJECTION_REASONS.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}</select></label>
+                                    <div><button className="btn btn-sm btn-primary" type="submit">Send feedback</button></div>
+                                  </form>
+                                </details>
+                              )}
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                    {["SUBMITTED", "SHORTLISTED", "INTERVIEW_SCHEDULED"].includes(focus.stage) && !ivs.some((v) => v.status === "AWAITING_SLOT") && (
+                      <details className="mt-3">
+                        <summary className="cursor-pointer text-sm font-medium">Offer interview times</summary>
+                        <form action={offerTimesAsClient.bind(null, id, focus.profileId)} className="mt-2 grid gap-3">
+                          <SlotFields />
+                          <InterviewDetailsFields />
+                          <div><button className="btn btn-sm btn-primary" type="submit">Send these times to my consultant</button></div>
+                        </form>
+                      </details>
+                    )}
+                  </div>
                 )}
                 <div>
                   <h3 className="h-section mb-2">Conversation</h3>

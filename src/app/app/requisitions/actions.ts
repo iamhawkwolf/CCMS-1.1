@@ -19,6 +19,7 @@ import { getStore } from "@/lib/storage";
 import { importFromStorage, registerUploaded, rereadUpload } from "@/lib/services/resume-intake";
 import { addProfileComment } from "@/lib/services/client-review";
 import { checkThreadComment } from "@/lib/requisition/review";
+import { parseIstDateTime } from "@/lib/interview/rules";
 
 const num = z.preprocess((v) => (v === "" || v == null ? null : Number(v)), z.number().nonnegative().nullable());
 const str = z.string().trim().transform((v) => (v === "" ? null : v)).nullable().optional();
@@ -223,7 +224,7 @@ export async function changeStage(requisitionId: string, profileId: string, form
   const to = String(form.get("to"));
   if (!req || !(STAGES as readonly string[]).includes(to)) return;
   const at = String(form.get("interviewAt") ?? "");
-  const res = await moveProfile(profileId, to as Stage, { comment: String(form.get("comment") ?? "").trim() || null, actorId: ctx.userId, interviewAt: at ? new Date(at) : null, consultancyId: ctx.consultancyId, plan: ctx.plan, clientId: req.clientId });
+  const res = await moveProfile(profileId, to as Stage, { comment: String(form.get("comment") ?? "").trim() || null, actorId: ctx.userId, interviewAt: at ? parseIstDateTime(at) : null, consultancyId: ctx.consultancyId, plan: ctx.plan, clientId: req.clientId });
   if (!res.ok) redirect(`/app/requisitions/${requisitionId}?error=${encodeURIComponent(res.error ?? "Could not move profile")}`);
   revalidatePath(`/app/requisitions/${requisitionId}`);
 }

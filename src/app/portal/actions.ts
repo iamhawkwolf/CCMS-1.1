@@ -7,6 +7,8 @@ import { requireClientUser } from "@/lib/auth/context";
 import { isFeatureOn } from "@/lib/features/server";
 import { addProfileComment, reviewAsClient } from "@/lib/services/client-review";
 import { checkClientReview, checkThreadComment } from "@/lib/requisition/review";
+import { checkFeedback, parseDetails, readSlots } from "@/lib/interview/rules";
+import { offerSlots, submitFeedback } from "@/lib/services/interview";
 import { notifyTeam } from "@/lib/services/team-notify";
 import { recordEvent } from "@/lib/services/requisition-admin";
 
@@ -62,4 +64,32 @@ export async function addClientComment(requisitionId: string, profileId: string,
   const res = await addProfileComment({ consultancyId: ctx.consultancyId, plan: ctx.plan, profileId, requisitionId, clientId: ctx.clientId, side: "CLIENT", internal: false, authorId: ctx.userId, authorName: ctx.name, body: body.value });
   revalidatePath(`/portal/requisitions/${requisitionId}`);
   here(requisitionId, `profile=${encodeURIComponent(profileId)}${res.ok ? "" : `&error=${encodeURIComponent(res.error)}`}`);
+}
+
+/** T10.2: the client offers times that suit their panel; the consultant sends the candidate the booking link. */
+export async function offerTimesAsClient(requisitionId: string, profileId: string, form: FormData): Promise<void> {
+  const ctx = await portalGuard();
+  const raw = Object.fromEntries(form);
+  const d = parseDetails(raw);
+  if (!d.ok) return here(requisitionId, `profile=${encodeURIComponent(profileId)}&error=${encodeURIComponent(d.error)}`);
+  const s = readSlots(raw, new Date());
+  if (!s.ok) return here(requisitionId, `profile=${encodeURIComponent(profileId)}&error=${encodeURIComponent(s.error)}`);
+  // The profile must be on this requisition (and the requisition this client's), not just belong to this client.
+  const onIt = await db.profile.findFirst({ where: { id: profileId, requisitionId, requisition: { clientId: ctx.clientId, consultancyId: ctx.consultancyId } }, select: { id: true } });
+  if (!onIt) return here(requisitionId, `error=${encodeURIComponent("That candidate was not found.")}`);
+  const res = await offerSlots({ consultancyId: ctx.consultancyId, plan: ctx.plan, userId: ctx.userId, name: ctx.name }, profileId, d.value, s.value, { clientId: ctx.clientId, send: false });
+  revalidatePath(`/portal/requisitions/${requisitionId}`);
+  here(requisitionId, `profile=${encodeURIComponent(profileId)}&${res.ok ? "notice=" + encodeURIComponent("Thank you. Your consultant will send these times to the candidate.") : "error=" + encodeURIComponent(res.error)}`);
+}
+
+/** T10.6: the client's feedback on a round. A rejection or an offer recommendation moves the candidate. */
+export async function interviewFeedbackAsClient(requisitionId: string, profileId: string, interviewId: string, form: FormData): Promise<void> {
+  const ctx = await portalGuard();
+  const f = checkFeedback(Object.fromEntries(form));
+  if (!f.ok) return here(requisitionId, `profile=${encodeURIComponent(profileId)}&error=${encodeURIComponent(f.error)}`);
+  const iv = await db.interview.findFirst({ where: { id: interviewId, profileId, profile: { requisitionId, requisition: { clientId: ctx.clientId, consultancyId: ctx.consultancyId } } }, select: { id: true } });
+  if (!iv) return here(requisitionId, `error=${encodeURIComponent("That interview was not found.")}`);
+  const res = await submitFeedback({ consultancyId: ctx.consultancyId, plan: ctx.plan, userId: ctx.userId, name: ctx.name }, interviewId, f.value, "CLIENT", ctx.clientId);
+  revalidatePath(`/portal/requisitions/${requisitionId}`);
+  here(requisitionId, `profile=${encodeURIComponent(profileId)}&${res.ok ? "done=1" : "error=" + encodeURIComponent(res.error)}`);
 }

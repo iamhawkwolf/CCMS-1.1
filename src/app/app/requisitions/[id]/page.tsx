@@ -15,6 +15,8 @@ import { listPacks, packLink } from "@/lib/services/share-pack";
 import { reasonLabel, trackerSummary } from "@/lib/requisition/review";
 import { emailBaseUrl } from "@/lib/email/base-url";
 import { revokeSharedPack } from "../share-actions";
+import { InterviewPanel, type InterviewWithBits } from "../interview-panel";
+import { interviewLink } from "@/lib/services/interview";
 import { ResumeUploader } from "@/components/resume-uploader";
 
 // Reading a resume (and a scan) can take a while.
@@ -65,6 +67,9 @@ export default async function RequisitionPage({ params, searchParams }: { params
   const commentRows = await db.profileComment.findMany({ where: { profile: { requisitionId: id } }, orderBy: { createdAt: "asc" }, take: 500 });
   const threads = new Map<string, typeof commentRows>();
   for (const c of commentRows) threads.set(c.profileId, [...(threads.get(c.profileId) ?? []), c]);
+  const ivRows: InterviewWithBits[] = await db.interview.findMany({ where: { profile: { requisitionId: id } }, include: { slots: { orderBy: { startsAt: "asc" } }, feedbacks: { orderBy: { createdAt: "asc" } } }, orderBy: { round: "asc" } });
+  const ivBy = new Map<string, InterviewWithBits[]>();
+  for (const v of ivRows) ivBy.set(v.profileId, [...(ivBy.get(v.profileId) ?? []), v]);
   let storageFiles: Awaited<ReturnType<typeof listNewFiles>> | null = null;
   let storageError: string | null = null;
   const chosen = storage ? connections.find((c) => c.id === storage) : undefined;
@@ -137,6 +142,7 @@ export default async function RequisitionPage({ params, searchParams }: { params
                       {p.clientComment && <p className="dim mt-2 text-sm">Client: {p.clientComment}</p>}
                       {p.interviews[0] && <p className="faint mt-1 text-xs">Interview {fmtDate(p.interviews[0].scheduledAt)}</p>}
                       {last && <p className="faint mt-1 text-xs">Last update {fmtDate(last.at)}</p>}
+                      <InterviewPanel requisitionId={id} profileId={p.id} stage={p.stage} interviews={ivBy.get(p.id) ?? []} canArrange={manage && req.status === "OPEN"} bookingLink={(iid) => (packBase ? interviewLink(packBase, iid) : null)} now={new Date()} />
                       {p.rejectionReason && <p className="dim mt-1 text-xs">Rejected: {reasonLabel(p.rejectionReason) ?? p.rejectionReason}</p>}
                       <details className="mt-2">
                         <summary className="cursor-pointer text-xs font-medium">Conversation ({(threads.get(p.id) ?? []).length})</summary>

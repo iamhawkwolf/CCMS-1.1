@@ -24,6 +24,14 @@ export function renderInApp(template: string, payload: unknown): InAppView {
       return { title: `Client comment on ${str(p.candidate)}`, body: [str(p.requisition), p.comment ? `"${str(p.comment)}"` : ""].filter(Boolean).join(" · "), href };
     case "review_escalation":
       return { title: `Waiting on ${str(p.client)}: ${str(p.count)} profile${Number(p.count) === 1 ? "" : "s"} for ${str(p.requisition)}`, body: `Not reviewed for ${str(p.days)} days. Two reminders have gone out already.`, href };
+    case "interview_update":
+      return { title: p.who ? `Interview with ${str(p.who)} for ${str(p.role)} ${str(p.message)}` : `Your interview for ${str(p.role)} ${str(p.message)}`, body: `From ${str(p.consultancy)}. Open the link for the details and to add it to your calendar.`, href };
+    case "interview_slots_offered":
+      return { title: `Times offered for ${str(p.candidate)}`, body: `${str(p.count)} time(s) for ${str(p.requisition)}. Send the booking link to the candidate.`, href };
+    case "interview_booked":
+      return { title: `${str(p.candidate)} booked an interview`, body: `${str(p.requisition)} · ${str(p.at)}`, href };
+    case "interview_feedback":
+      return { title: `Interview feedback on ${str(p.candidate)}: ${str(p.rating)}/5`, body: `${str(p.requisition)} · ${str(p.recommendation).toLowerCase()}`, href };
     case "profile_pack":
       return { title: `${str(p.count)} candidate profile${Number(p.count) === 1 ? "" : "s"} for ${str(p.requisition)}`, body: `Shared by ${str(p.consultancy)}. Open the secure link to review them.`, href };
     case "requisition_assigned":

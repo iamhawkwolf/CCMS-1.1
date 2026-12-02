@@ -75,6 +75,16 @@ export const TEMPLATES = {
       { key: "requisition", example: "Senior Accountant" },
     ],
   },
+  interview_update: {
+    metaName: "ccms_interview_update",
+    body: "Update from {{1}}: your interview for {{2}} {{3}}. Details and calendar link: {{4}}",
+    params: [
+      { key: "consultancy", example: "Acme HR Advisors" },
+      { key: "role", example: "Senior Accountant" },
+      { key: "message", example: "is on Sat, 12 Dec 2026, 3:30 pm" },
+      { key: "link", example: "https://app.example.com/i/abc123" },
+    ],
+  },
   compliance_alert: {
     metaName: "ccms_compliance_alert",
     body: "{{1}} reminder: {{2}} for {{3}} is due on {{4}} ({{5}}).",

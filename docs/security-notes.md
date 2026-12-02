@@ -41,6 +41,13 @@ What was checked and built in for requisitions (T5), the candidate pool (T6) and
 - A candidate's stage is changed with a "still in the stage I read" condition, so two clicks at once cannot both succeed.
 - Comments: internal notes are refused when the author is a client, and are removed from the portal's query itself (not hidden on the page). Comment text is shown as plain text.
 
+## T10: interviews
+- The candidate's and panel's page (`/i/<link>`) and calendar file use a signed token for that interview only. They show the role, time, how to join and nothing else: no contact details, no other candidate, and no client name when blind mode is on. The video link is shown only while the interview is scheduled.
+- Booking is claimed with "still free" conditions on the slot and the interview, so two people (or one double click) cannot both book a time. A time that has passed cannot be booked.
+- Every staff action checks that the requisition is one the person may work on and that the candidate or interview is on THAT requisition. A client user can only offer times and give feedback on their own client's candidates.
+- Panel and video links are validated (emails; https only). The calendar file removes line breaks from anything a person typed, so a title cannot add lines to it.
+- Reminder messages carry the signed link in the outbox until sent; the cleanup job wipes it.
+
 ## Open items (not done)
 - A link visitor can act without being identified (the optional name they type is not verified). Anyone who has the link can shortlist or reject until it is withdrawn.
 - **No Content-Security-Policy yet.** A strict one needs nonces for Next.js's inline scripts and should be tried on a staging copy first.

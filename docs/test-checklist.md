@@ -542,3 +542,52 @@ Apply the new migration first (`npm run db:deploy`), then `npm run demo:reset`. 
 - [ ] A new top tab, "Waiting on client", lists every unreviewed candidate across your clients, longest wait first, with role, client, recruiter, days, and how many chasers went out. "Only my requisitions" narrows it. A consultant sees only assigned clients.
 
 **Done when:** the client rejects with a reason, the consultant is notified at once, and the "Waiting on client" page shows what is stuck and for how long.
+
+## T10. Interview management
+Apply the new migration first (`npm run db:deploy`), then `npm run demo:reset`. In the demo, Karthik S (Acme, Senior Accountant) has round 1 held with the client's feedback and round 2 scheduled with a panel; Sanjay Kulkarni (Zenith, Fleet Operations Manager) has times offered and waiting for the candidate. Times are typed and shown in India time. Reminders and messages go out when the jobs run (`npm run jobs:run -- --force`); nothing real is sent for the demo or with the `console` providers.
+
+**Scheduling a round (T10.1, T10.7)**
+- [ ] On a requisition, a candidate's card has "Interviews (n)". Open Karthik S: round 1 (Technical, done, with the client's 4/5 feedback) and round 2 (final, in person at the Acme plant, scheduled).
+- [ ] For another candidate who is Submitted or Shortlisted, "Schedule a round at a set time": pick a date and time, "How" (video, phone, in person), length, a video link or place, a round name and a panel (`Ravi Kumar <ravi@acme.example>` on a line). Save: the candidate moves to Interview scheduled, and a second interview adds "Round 2".
+- [ ] Refused with a message: a video call with no link, an in-person interview with no place, a link that is not `https://`, a time in the past, a length under 15 minutes, a panel line that is not an email.
+- [ ] A rejected, offered or joined candidate has no schedule forms.
+
+**Times and booking (T10.2)**
+- [ ] "Offer times and let the candidate pick": give two or three times and the details, tick "Send the booking link". The interview shows "Waiting for the candidate to pick a time" with its link. Sanjay Kulkarni already has one.
+- [ ] Open the link in a private window (not signed in): the consultancy, the role, the length and how, and the times. It shows no contact details and no other candidate. Pick one and confirm: "Your time is confirmed".
+- [ ] Back as staff the interview is Scheduled for that time (history says booked from the link), the recruiter has an inbox note "booked an interview", and the panel was emailed the confirmation.
+- [ ] Opening the same link again shows the confirmed time with "Add to my calendar". Two people picking the same time: the second is told it was just taken.
+- [ ] As the client, in the portal panel for a candidate: "Offer interview times" with the same details; the consultant gets an inbox note and sends the candidate the link ("Send the booking link to the candidate").
+- [ ] Changing one letter of the link says not found; so does a link from another pack, offer or consultancy.
+
+**Move, cancel, tell everyone (T10.3)**
+- [ ] On a scheduled interview: "Reschedule" needs a new time and a reason; "Cancel the interview" needs a reason. Both refuse an empty reason.
+- [ ] After a reschedule, the candidate (email and WhatsApp) and the panel (email) are queued a message saying the new time and why; after a cancellation, one saying it was cancelled. Running the jobs twice does not send them twice.
+- [ ] The candidate's link now shows the new time, or "This interview has been cancelled".
+- [ ] A cancelled or finished interview has no move or cancel forms.
+
+**Reminders (T10.4)**
+- [ ] Schedule an interview about 20 hours ahead with a candidate email and panel emails. Run `npm run jobs:run -- --force interview-reminders`: the candidate and each panel member get one reminder, the candidate also on WhatsApp. Run it again: no new ones.
+- [ ] An interview about an hour away gets the "starting soon" reminder once. One more than a day away gets nothing yet. A moved interview gets fresh reminders for its new time.
+
+**Calendar file (T10.5)**
+- [ ] On the candidate's link, "Add to my calendar" downloads `interview.ics`; it opens in Google Calendar, Outlook or Apple Calendar with the right time (India time shown correctly), length, place or video link, and a 30-minute alert.
+- [ ] After a reschedule the same file (downloaded again) updates the same entry; after a cancellation it removes it.
+
+**Feedback and the stage (T10.6, T10.7)**
+- [ ] As the client, in the portal panel, a held interview offers "Give feedback": rating 1 to 5, a recommendation, strengths, concerns. Submit: the interview becomes Done, and the consultant has an inbox note and sees the feedback under the interview and in the conversation.
+- [ ] Recommendation "Do not proceed" needs a reason and moves the candidate to Rejected with that reason; "Make an offer" moves them to Offered; the other two leave the stage alone for you to schedule round 2.
+- [ ] Before the interview time, feedback is refused ("has not happened yet"). More than ten pieces of feedback on one interview are refused.
+- [ ] As staff, "Record feedback" saves what the client said by phone, marked Staff.
+- [ ] A client user cannot give feedback on another client's interview.
+
+**No-shows (T10.8)**
+- [ ] For a scheduled interview whose time has passed, "Candidate did not come" and "Panel did not come" appear; pressing one marks it. Before the time has passed they are not offered.
+- [ ] The Interviews page counts them under "Last 90 days" with the number held.
+
+**The Interviews calendar (T10.9)**
+- [ ] A new top tab "Interviews" shows the week as seven day boxes, with each interview's time and the candidate's name, linking to the requisition; cancelled ones are struck through. Earlier, This week and Later move between weeks.
+- [ ] "Needs attention" lists interviews waiting for a booking and held interviews with no outcome yet.
+- [ ] A consultant sees only interviews at assigned clients.
+
+**Done when:** an interview is booked through a link, both sides get reminders, and the client's feedback appears on the profile.
