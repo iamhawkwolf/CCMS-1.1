@@ -73,7 +73,7 @@ export function TopNav({ items, brand, initials, who, unread, showSettings, sign
             <svg viewBox="0 0 24 24" {...stroke} aria-hidden><path d="M20 7h-9M14 17H5" /><circle cx="17" cy="17" r="3" /><circle cx="7" cy="7" r="3" /></svg>
           </Link>
         )}
-        <span className="avatar" title={who} aria-label={who}>{initials}</span>
+        <Link href="/app/profile" className="avatar" title={`${who}. My profile`} aria-label={`My profile (${who})`} aria-current={path.startsWith("/app/profile") ? "page" : undefined}>{initials}</Link>
         <form action={signOut}><button className="btn btn-sm" type="submit">Sign out</button></form>
       </div>
     </header>

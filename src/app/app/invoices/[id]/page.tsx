@@ -3,6 +3,9 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { getClientFor, requireStaff } from "@/lib/auth/context";
 import { formatRupees } from "@/lib/billing/gst";
+import { logoSrc } from "@/lib/account/logo";
+import { paymentLines } from "@/lib/account/validate";
+import { BrandMark } from "@/components/brand-mark";
 import { Badge, Card, Field, PageHeader, fmtDate } from "@/components/ui";
 import { markSent, recordPayment } from "../actions";
 
@@ -15,6 +18,7 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
   if (!inv || !(await getClientFor(ctx, inv.clientId))) notFound();
   const paid = inv.payments.reduce((a, p) => a + p.amountPaise, 0);
   const due = inv.totalPaise - paid;
+  const pay = paymentLines(inv.consultancy);
 
   return (
     <>
@@ -26,7 +30,14 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
       <div className="grid gap-5 xl:grid-cols-[2fr_1fr]">
         <Card>
           <div className="mb-4 flex flex-wrap justify-between gap-4 text-sm">
-            <div><div className="eyebrow">From</div><div className="font-semibold">{inv.consultancy.name}</div><div className="dim">{inv.consultancy.gstin ? `GSTIN ${inv.consultancy.gstin}` : "GSTIN not set"}</div></div>
+            <div className="grid gap-1.5">
+              <div className="eyebrow">From</div>
+              <BrandMark src={logoSrc(inv.consultancy)} name={inv.consultancy.name} size={36} />
+              <div className="font-semibold">{inv.consultancy.name}</div>
+              {inv.consultancy.address && <div className="dim max-w-64">{inv.consultancy.address}</div>}
+              <div className="dim">{inv.consultancy.gstin ? `GSTIN ${inv.consultancy.gstin}` : "GSTIN not set"}{inv.consultancy.pan ? ` · PAN ${inv.consultancy.pan}` : ""}</div>
+              {(inv.consultancy.contactEmail || inv.consultancy.contactPhone) && <div className="dim">{[inv.consultancy.contactEmail, inv.consultancy.contactPhone].filter(Boolean).join(" · ")}</div>}
+            </div>
             <div><div className="eyebrow">Bill to</div><div className="font-semibold">{inv.client.name}</div><div className="dim">{inv.client.gstin ? `GSTIN ${inv.client.gstin}` : "No GSTIN"} · Place of supply {inv.placeOfSupply}</div></div>
             <div><div className="eyebrow">Dates</div><div>Issued {fmtDate(inv.issueDate)}</div><div>Due {fmtDate(inv.dueDate)}</div></div>
           </div>
@@ -39,6 +50,12 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
             {inv.igstPaise > 0 ? <div className="flex justify-between"><dt className="dim">IGST 18%</dt><dd>{formatRupees(inv.igstPaise)}</dd></div> : <><div className="flex justify-between"><dt className="dim">CGST 9%</dt><dd>{formatRupees(inv.cgstPaise)}</dd></div><div className="flex justify-between"><dt className="dim">SGST 9%</dt><dd>{formatRupees(inv.sgstPaise)}</dd></div></>}
             <div className="flex justify-between border-t pt-2 text-lg font-bold" style={{ borderColor: "var(--glass-border)" }}><dt>Total</dt><dd className="gradient-text">{formatRupees(inv.totalPaise)}</dd></div>
           </dl>
+          {pay.length > 0 && (
+            <div className="mt-5 border-t pt-4 text-sm" style={{ borderColor: "var(--glass-border)" }}>
+              <div className="eyebrow mb-1">Pay to</div>
+              {pay.map((l) => <div key={l} className="dim">{l}</div>)}
+            </div>
+          )}
         </Card>
         <Card className="content-start">
           <h2 className="h-section">Payments</h2>

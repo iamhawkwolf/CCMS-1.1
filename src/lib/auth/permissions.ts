@@ -25,5 +25,7 @@ export const PERMISSION_TABLE: readonly PermissionRow[] = [
   { what: "Raise requisitions and review profiles", admin: "no", consultant: "no", client: "yes" },
   { what: "Download resumes", admin: "yes", consultant: "Assigned clients", client: "no" },
   { what: "Settings, feature switches and plan", admin: "yes", consultant: "no", client: "no" },
+  { what: "Consultancy profile, logo and bank details", admin: "yes", consultant: "no", client: "no" },
+  { what: "Own profile, signature and password", admin: "yes", consultant: "yes", client: "no" },
   { what: "Team: invite, deactivate, assign", admin: "yes", consultant: "no", client: "no" },
 ];

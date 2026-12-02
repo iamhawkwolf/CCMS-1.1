@@ -3,11 +3,10 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth/context";
 import { featuresFor } from "@/lib/features/server";
-import { PLAN_LIMITS } from "@/lib/features/registry";
+import { FEATURES, PLAN_LIMITS, PLAN_ORDER, planIncludes } from "@/lib/features/registry";
 import { FeatureSwitches } from "@/components/feature-switches";
 import { STATES } from "@/lib/compliance/rules";
-import { Badge, Card, Field, PageHeader, fmtDate } from "@/components/ui";
-import { saveBusiness } from "./actions";
+import { Badge, Card, PageHeader, fmtDate } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Settings" };
 
@@ -40,16 +39,17 @@ export default async function SettingsPage() {
           </Card>
 
           <Card>
-            <h2 className="h-section mb-3">Business details</h2>
-            <form action={saveBusiness} className="grid gap-4 sm:grid-cols-2">
-              <Field label="Consultancy name"><input className="input" name="name" defaultValue={biz.name} required /></Field>
-              <Field label="GSTIN"><input className="input" name="gstin" defaultValue={biz.gstin ?? ""} /></Field>
-              <Field label="State" hint="Decides CGST + SGST vs IGST on invoices">
-                <select className="input" name="state" defaultValue={biz.state ?? ""}><option value="">Not set</option>{Object.entries(STATES).map(([c, n]) => <option key={c} value={c}>{n}</option>)}</select>
-              </Field>
-              <Field label="Address"><input className="input" name="address" defaultValue={biz.address ?? ""} /></Field>
-              <div><button className="btn btn-primary" type="submit">Save</button></div>
-            </form>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="h-section">Consultancy profile</h2>
+              <Link href="/app/settings/account" className="btn btn-sm">Edit profile and logo</Link>
+            </div>
+            <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
+              <div><dt className="faint text-xs">Name</dt><dd>{biz.name}</dd></div>
+              <div><dt className="faint text-xs">State</dt><dd>{biz.state ? (STATES[biz.state] ?? biz.state) : <span className="faint">Not set</span>}</dd></div>
+              <div><dt className="faint text-xs">GSTIN</dt><dd>{biz.gstin ?? <span className="faint">Not set</span>}</dd></div>
+              <div><dt className="faint text-xs">Logo</dt><dd>{biz.logoKey ? "Uploaded" : <span className="faint">Not uploaded</span>}</dd></div>
+              <div><dt className="faint text-xs">Pay-to details</dt><dd>{biz.bankAccountNo || biz.upiId ? "Added" : <span className="faint">Not added</span>}</dd></div>
+            </dl>
           </Card>
 
           <Card>
@@ -81,6 +81,19 @@ export default async function SettingsPage() {
               <div className="flex justify-between"><dt className="dim">Clients</dt><dd>{clientCount} / {limits.maxClients ?? "unlimited"}</dd></div>
               <div className="flex justify-between"><dt className="dim">Team</dt><dd>{team.length} / {limits.maxTeamMembers ?? "unlimited"}</dd></div>
             </dl>
+            <h3 className="eyebrow mt-4">What it includes</h3>
+            <ul className="mt-2 grid gap-1.5 text-sm">
+              {FEATURES.map((f) => {
+                const has = planIncludes(ctx.plan, f.minPlan);
+                const need = PLAN_ORDER.find((p) => planIncludes(p, f.minPlan))!;
+                return (
+                  <li key={f.key} className="flex items-center justify-between gap-2">
+                    <span className={has ? "" : "faint"}>{f.label}</span>
+                    {has ? <Badge tone="green">Included</Badge> : <span className="faint text-xs">{need[0]}{need.slice(1).toLowerCase()} plan</span>}
+                  </li>
+                );
+              })}
+            </ul>
           </Card>
           <Card>
             <div className="flex items-center justify-between gap-2">

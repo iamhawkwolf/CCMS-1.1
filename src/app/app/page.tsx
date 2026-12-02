@@ -7,6 +7,9 @@ import { bucketByDay, bucketByWeek, dayMonthShort, onTimeRate, pctOf, weekStartI
 import { BarChart, LineChart } from "@/components/charts";
 import { Kpi } from "@/components/kpi";
 import { Badge, ButtonLink, Card, DueBadge, Empty, Meter, Pill, fmtDate } from "@/components/ui";
+import { loadSetup } from "@/lib/account/server";
+import { SetupChecklist } from "@/components/setup-checklist";
+import { dismissSetup } from "./settings/account/actions";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -38,6 +41,9 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     db.profile.count({ where: { stage: "SUBMITTED", requisition: { clientId: { in: ids }, status: "OPEN" } } }),
     db.task.findFirst({ where: { clientId: { in: ids }, status: { not: "DONE" }, dueDate: { gte: horizon } }, orderBy: { dueDate: "asc" }, select: { title: true, dueDate: true, clientId: true } }),
   ]);
+
+  const setup = ctx.role === "ADMIN" ? await loadSetup(ctx.consultancyId) : null;
+  const showSetup = !!setup && !setup.progress.complete && !setup.dismissed;
 
   const nameOf = new Map(clients.map((c) => [c.id, c.name]));
   const overdue = openTasks.filter((t) => t.dueDate < today);
@@ -95,6 +101,22 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           <Kpi value={openReqCount} label="Open requisitions" tone="blue" values={sReqs} series="Requisitions raised per day, last 14 days" />
         </div>
       </header>
+
+      {showSetup && setup && (
+        <Card className="mb-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="h-section">Finish setting up</h2>
+              <p className="dim mt-1 text-sm">{setup.progress.done} of {setup.progress.total} done. Each step takes a minute.</p>
+            </div>
+            <form action={dismissSetup}><button className="btn btn-sm" type="submit">Hide for now</button></form>
+          </div>
+          <div className="mt-3 h-1.5 overflow-hidden rounded-full" style={{ background: "var(--track)" }} role="progressbar" aria-label="Setup progress" aria-valuemin={0} aria-valuemax={setup.progress.total} aria-valuenow={setup.progress.done}>
+            <div className="h-full rounded-full" style={{ width: `${(setup.progress.done / setup.progress.total) * 100}%`, background: "var(--blue)" }} />
+          </div>
+          <SetupChecklist steps={setup.steps} />
+        </Card>
+      )}
 
       {clients.length === 0 ? (
         <Empty title="No clients yet" hint="Add a client company to start tracking its compliance deadlines, requisitions and invoices." action={<ButtonLink href="/app/clients/new" primary>Add your first client</ButtonLink>} />

@@ -33,7 +33,7 @@ export async function resetDemo(db: PrismaClient, now = new Date()): Promise<Dem
   const at = (days: number) => new Date(now.getTime() + days * DAY);
 
   const c = await db.consultancy.create({
-    data: { name: DEMO_CONSULTANCY, plan: "PRO", state: "KA", gstin: "29ABCDE1234F1Z5", address: "12 MG Road, Bengaluru 560001", isDemo: true, nextInvoiceNo: 6 },
+    data: { name: DEMO_CONSULTANCY, plan: "PRO", state: "KA", gstin: "29ABCDE1234F1Z5", address: "12 MG Road, Bengaluru 560001", pan: "ABCDE1234F", contactEmail: "accounts@demo.test", contactPhone: "080 4000 1200", bankAccountName: "Banyanroot Demo HR Services", bankName: "HDFC Bank", bankAccountNo: "50100123456789", bankIfsc: "HDFC0000123", upiId: "demohr@okhdfc", isDemo: true, nextInvoiceNo: 6 },
   });
   const mkUser = (name: string, email: string, role: User["role"], extra: { phone?: string; clientId?: string } = {}) =>
     db.user.create({ data: { consultancyId: c.id, name, email, passwordHash: hash, role, ...extra } });

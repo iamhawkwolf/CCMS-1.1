@@ -36,13 +36,13 @@ Today users come from seed data; there is no screen for people.
 
 **Done when:** an admin invites a consultant and a client user by link, both sign in, and each sees only what their role allows.
 
-### T2. Account setup and branding (Status: Not started)
+### T2. Account setup and branding (Status: Built, not yet tested)
 - T2.1 Consultancy profile screen: name, address, GSTIN, PAN, state, contact, bank and UPI details.
 - T2.2 Logo upload; used on invoices, share links, portal, reports and letters.
 - T2.3 Brand colour for the portal and documents (kept inside the reference palette rules for the app itself).
 - T2.4 First-run checklist for a new account (add client, invite consultant, set branding) with progress.
 - T2.5 Plan shown on the account with what it allows.
-- T2.6 Each user's own profile: name, phone, WhatsApp number, signature image, password change.
+- T2.6 Each user's own profile: name, phone, WhatsApp number, signature image, password change. (Staff only for now; client users get theirs with the portal work in T27.)
 
 **Done when:** a new account is set up from the checklist and its logo and details appear on an invoice and a share link.
 

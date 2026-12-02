@@ -48,12 +48,3 @@ export async function setFeature(form: FormData): Promise<void> {
   await audit(ctx.consultancyId, ctx.userId, "feature.set", "FeatureSetting", undefined, { key, scope, value });
   revalidatePath("/app", "layout");
 }
-
-export async function saveBusiness(form: FormData): Promise<void> {
-  const ctx = await requireAdmin();
-  const text = (k: string) => String(form.get(k) ?? "").trim() || null;
-  const state = text("state");
-  await db.consultancy.update({ where: { id: ctx.consultancyId }, data: { name: text("name") ?? ctx.consultancyName, gstin: text("gstin"), state: state && /^[A-Z]{2}$/.test(state) ? state : null, address: text("address") } });
-  await audit(ctx.consultancyId, ctx.userId, "business.update", "Consultancy", ctx.consultancyId);
-  revalidatePath("/app", "layout");
-}

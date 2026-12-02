@@ -130,3 +130,51 @@ Apply the new migration first (`npm run db:deploy`), then sign in as admin. Invi
 
 **First real admin (T1.8)**
 - [ ] With sign-up closed, `npm run admin:create -- --consultancy "Test HR" --name "Test Admin" --email you@example.com` prints a link. Opening it creates the admin and lands on an empty Dashboard. (Run against a spare database or delete the test consultancy after.)
+
+## T2. Account setup and branding
+Apply the new migration first (`npm run db:deploy`), then `npm run demo:reset` so the demo has business details. Logo and signature uploads need file storage: the local `uploads/` folder on your computer, or the Vercel Blob store on a hosted copy.
+
+**Consultancy profile (T2.1)**
+- [ ] As admin, Settings shows a "Consultancy profile" card with an "Edit profile and logo" button. A consultant who opens `/app/settings/account` is sent back to the Dashboard.
+- [ ] The page has Business details, "Where clients pay you" and Brand colour sections, and one Save button.
+- [ ] A GSTIN like `123` is refused with a plain message beside the field, and everything else you typed is still in the boxes.
+- [ ] GSTIN `29ABCDE1234F1Z5` with state Maharashtra is refused ("Maharashtra is 27"). With Karnataka it saves.
+- [ ] A PAN that is not the one inside the GSTIN (`ZZZZZ9999Z`) is refused.
+- [ ] Lowercase GSTIN, PAN and IFSC are saved in capitals.
+- [ ] An account number without an IFSC (or the other way round) is refused. UPI `nobank` is refused; `acme@okhdfc` is accepted.
+- [ ] After Save, "Saved" appears and the Settings summary shows the new state and GSTIN.
+
+**Logo (T2.2)**
+- [ ] Upload a PNG: it shows in the preview. Replace it with a JPEG: the preview changes at once.
+- [ ] A text file renamed to `logo.png` is refused ("must be a PNG, JPEG or WebP"). An SVG is refused. A file over 1 MB is refused.
+- [ ] The logo appears on an invoice page (top left of "From"), at the top of a JD share link opened in a private window, and in the client portal header.
+- [ ] "Remove logo" goes back to the Banyanroot mark everywhere.
+- [ ] `/api/logo/<consultancy id>` shows the image without signing in; after removing it, the address says "Not found".
+
+**Invoice details (T2.2)**
+- [ ] An invoice shows the address, GSTIN, PAN, contact line and a "Pay to" block with bank and UPI, as saved. With no bank or UPI saved, there is no "Pay to" block.
+
+**Brand colour (T2.3)**
+- [ ] Set `#1463c8`: a thin coloured rule appears on the share link and across the top of the client portal. The app's own screens stay the standard palette.
+- [ ] `blue` or `#12` is refused. Clearing the field removes the rule.
+
+**First-run checklist (T2.4)**
+- [ ] A brand-new account (use `npm run admin:create`, or sign up locally) shows "Finish setting up" on the Dashboard with 0 of 5 and a progress bar.
+- [ ] Each step links to where you do it. Saving GSTIN, state and address ticks the first; uploading a logo ticks the second; bank or UPI the third; adding a client the fourth; inviting a teammate (a pending invitation counts) the fifth.
+- [ ] "Hide for now" removes it from the Dashboard. The same list still shows on the Consultancy profile page.
+- [ ] When all five are done, the card disappears by itself. Consultants never see it.
+- [ ] On the demo account it shows "4 of 5" (no logo) until you upload one.
+
+**Plan on the account (T2.5)**
+- [ ] Settings shows your plan, price, clients and team used against the limits, and a list of every module with "Included" or the plan that unlocks it (for example Time tracking: Growth plan).
+
+**My profile (T2.6)**
+- [ ] The round avatar in the top bar opens "My profile" for admin and consultant.
+- [ ] Change your name: the top bar and Dashboard greeting update. A one-letter name is refused.
+- [ ] Save `98765 43210`: it is accepted and also shows in the Inbox WhatsApp box. `12345` is refused. A blank number is accepted and turns WhatsApp alerts off.
+- [ ] Upload a signature (PNG, up to 512 KB): it shows on a white box. Replace and Remove work. A wrong file type is refused.
+- [ ] `/api/signature/<your id>` works for you; for a consultant opening another person's id, "Not found"; an admin can open anyone's in their own consultancy; signed out, "Not found".
+- [ ] Change password: wrong current password is refused; a new one under 8 characters is refused; mismatched confirmation is refused; a correct change works and the next sign-in needs the new password.
+- [ ] On the demo account the password form says it cannot be changed.
+
+**Done when:** a new account is set up from the checklist and its logo and details appear on an invoice and a share link.

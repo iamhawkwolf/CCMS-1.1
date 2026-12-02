@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { loadSettings } from "@/lib/features/server";
 import { resolveFeature } from "@/lib/features/resolve";
+import { logoSrc, safeBrandColor } from "@/lib/account/logo";
+import { BrandMark } from "@/components/brand-mark";
 
 export const metadata: Metadata = { title: "Job description", robots: { index: false, follow: false } };
 
@@ -21,12 +23,14 @@ export default async function SharedJd({ params }: { params: Promise<{ token: st
   const h = await headers();
   await db.shareLinkView.create({ data: { linkId: link.id, ip: h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null, userAgent: h.get("user-agent")?.slice(0, 300) ?? null } });
 
+  const accent = safeBrandColor(consultancy.brandColor);
   const stamp = link.jd.watermarkName ? `${link.jd.watermarkName} · ${consultancy.name}` : null;
   const tile = stamp ? Array.from({ length: 30 }, (_, i) => <span key={i}>{stamp}</span>) : null;
 
   return (
     <main className="relative mx-auto my-8 max-w-3xl p-4">
-      <article className="glass relative overflow-hidden p-8" style={{ userSelect: "none" }}>
+      <article className="glass relative overflow-hidden p-8" style={{ userSelect: "none", borderTop: accent ? `4px solid ${accent}` : undefined }}>
+        <div className="mb-3 flex items-center gap-3"><BrandMark src={logoSrc(consultancy)} name={consultancy.name} size={36} /></div>
         <p className="eyebrow">{consultancy.name}</p>
         <h1 className="h-display mt-1">{req.title}</h1>
         <div className="mt-6 whitespace-pre-wrap leading-relaxed">{link.jd.maskedText}</div>

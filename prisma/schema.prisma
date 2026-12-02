@@ -93,7 +93,20 @@ model Consultancy {
   gstin            String?
   state            String? // state code used for GST place of supply, e.g. "KA"
   address          String?
-  logoUrl          String?
+  // T2: business and branding details, printed on invoices, share links and the client portal.
+  pan              String?
+  contactEmail     String?
+  contactPhone     String?
+  bankAccountName  String?
+  bankAccountNo    String?
+  bankIfsc         String?
+  bankName         String?
+  upiId            String?
+  brandColor       String? // "#rrggbb"; used only on documents and client-facing pages, never on the app's own screens
+  logoKey          String? // storage key, never a URL
+  logoType         String? // image/png, image/jpeg or image/webp
+  logoUpdatedAt    DateTime?
+  setupDismissedAt DateTime?
   plan             Plan     @default(STARTER)
   nextInvoiceNo    Int      @default(1)
   invoicePrefix    String   @default("INV")
@@ -123,6 +136,9 @@ model User {
   passwordHash   String
   role           Role
   phone          String?
+  // T2.6: a signature image used on letters (private; staff only).
+  signatureKey   String?
+  signatureType  String?
   active         Boolean  @default(true)
   lastLoginAt    DateTime?
   createdAt      DateTime @default(now())
