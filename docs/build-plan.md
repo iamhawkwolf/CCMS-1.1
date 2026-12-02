@@ -189,7 +189,8 @@ The table exists; there is no screen.
 
 **Done when:** a joined candidate gets a document link, uploads files from a phone, and the checklist shows what is still missing.
 
-### T14. Document vault (Status: Not started)
+### T14. Document vault (Status: Built, not yet tested)
+Built except T14.6: storing a client's files in their own bucket waits for the S3 connection in T7.4 (M2). Everything is stored with us for now. Uploads are limited to 4 MB until direct-to-storage upload (T7.3).
 - T14.1 Folders per client and per employee with categories (contract, policy, ID, letter, statutory).
 - T14.2 Upload, replace with version history, delete to a bin, restore.
 - T14.3 Signed, expiring share links with view logging.

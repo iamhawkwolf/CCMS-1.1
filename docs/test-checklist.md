@@ -318,3 +318,39 @@ Apply the new migration first (`npm run db:deploy`), then `npm run demo:reset` s
 - [ ] Switch "Staff profiles" Off in Settings: the People tab, the dashboard card and the reminders disappear; switching it On brings everything back.
 
 **Done when:** a client's employees are imported, searched, and one shows a full history with salary hidden from a lower role.
+
+## T14. Document vault
+Apply the new migration first (`npm run db:deploy`), then `npm run demo:reset` so the demo has 8 sample documents with real PDFs (this needs file storage: the local `uploads/` folder, or the Vercel Blob store on a hosted copy; if storage is missing the demo vault is simply empty). Uploads are limited to 4 MB.
+
+**Folders and upload (T14.1)**
+- [ ] The People tab has a **Document vault** sub-tab. It lists documents with client, who it is for (company or one employee), category, expiry, version and last update. Category chips, the client chips and "Search titles" narrow the list.
+- [ ] With "All clients" selected there is no upload box ("Choose a client above"). Choose Acme: "Upload to Acme Textiles" opens a form with file, title, category, expiry, employee (optional) and "Show to the client".
+- [ ] Upload a PDF with no title: the title becomes the category and file name. Upload a `.exe`, a `.zip`, or a PDF renamed `.docx`: each is refused with the list of accepted types. A file over 4 MB is refused.
+- [ ] A document uploaded "For employee" appears on that employee's page under Documents (and the employee page has its own upload box).
+- [ ] Tick "Show to the client" on a document with category ID proof: it is stored as not visible (personal papers never go to the client). On the document page the same tick for an ID, education, bank or background paper is refused with a message.
+
+**Versions, bin and restore (T14.2)**
+- [ ] Open a document, "Replace with a new version": the list shows v2 as Current and v1 is still there; "Open" and "Download" work for both.
+- [ ] "Move to bin": it leaves the list; the Bin chip shows it with Restore. Restore puts it back with its versions.
+- [ ] As the consultant there is no "Delete for good". As admin it is there only in the bin, and afterwards the document and its files are gone.
+- [ ] A document in the bin cannot be opened from `/api/vault/<id>` and its share links stop working until it is restored.
+
+**Share by link, and the log (T14.3, T14.7)**
+- [ ] "Make a link" (1, 7 or 30 days, optional label) shows the address once. Open it in a private window (not signed in): the PDF opens (a Word or Excel file downloads instead). The link list shows "1 open".
+- [ ] "Withdraw" makes the link say "This link is not available". A wrong address says the same.
+- [ ] "Who opened it" lists each open and download with time and name; opens by link say "Someone with a link". The demo's Master services agreement already has three entries and a live link `/v/demo-vault-link-token`.
+- [ ] Downloading a document that belongs to an employee also writes `vault.download` to the audit log.
+
+**Expiry reminders (T14.4)**
+- [ ] The demo has a contract expiring in 20 days, a licence expired 5 days ago and a registration far off. Dates and a red "Soon" or "Expired" badge show in the list. "Expiring in 30 days" shows only the first two.
+- [ ] After `npm run jobs:run -- --force` the inbox of the client's consultants and the admins has "... expires in N days" and "... has expired". Running it again adds nothing. The Dashboard People card shows "2 documents expiring or expired".
+- [ ] Changing an expiry date on a document and running the jobs reminds again for the new date.
+
+**Who can see what (T14.5)**
+- [ ] As the consultant (Acme and Greenfield only), Zenith's documents never appear, and the address of one (`/app/vault/<id>`, `/api/vault/<id>`) says not found.
+- [ ] As the client user (`client@demo.test`) the portal header shows **Documents** with only the documents marked "Client can see" for Acme: the agreement and the leave policy, not the registration or Suresh's letter and PAN card. Opening one works; a made-up or other company's address says not found.
+- [ ] Un-tick "Show to the client" on a document: it disappears from the portal list at once. Switching "Document vault" Off in Settings hides the tab and the portal page; nothing is deleted.
+
+**Not built:** storing a client's files in their own bucket (T14.6) needs the S3 connection from T7.4.
+
+**Done when:** a contract is uploaded, shared by an expiring link, and an expiry reminder fires.

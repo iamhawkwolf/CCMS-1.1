@@ -4,10 +4,11 @@ import { featuresFor } from "@/lib/features/server";
 import type { FeatureKey } from "@/lib/features/registry";
 import { Empty } from "@/components/ui";
 
-export type PeopleTab = "employees";
+export type PeopleTab = "employees" | "vault";
 
 const TABS: Array<{ id: PeopleTab; href: string; label: string; feature: FeatureKey }> = [
   { id: "employees", href: "/app/employees", label: "Employees", feature: "staff_profiles" },
+  { id: "vault", href: "/app/vault", label: "Document vault", feature: "document_vault" },
 ];
 
 /** The sub-menu under "People": one tab for each HR module that is switched on for the account. */

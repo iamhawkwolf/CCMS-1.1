@@ -95,6 +95,21 @@ enum EmployeeStatus {
   EXITED
 }
 
+// M3 (T14): what a vault document is.
+enum VaultCategory {
+  CONTRACT
+  POLICY
+  ID
+  EDUCATION
+  EMPLOYMENT
+  BANK
+  LETTER
+  STATUTORY
+  BGV
+  ATTENDANCE
+  OTHER
+}
+
 enum EmailStatus {
   LOGGED     // the console provider printed it; nothing left the server
   SENT       // handed to the provider
@@ -240,6 +255,7 @@ model Client {
   portalUsers    User[]             @relation("ClientUsers")
   invites        Invite[]
   generatedDocs  GeneratedDoc[]
+  vaultDocs      VaultDoc[]
   tasks          Task[]
   requisitions   Requisition[]
   invoices       Invoice[]
@@ -313,6 +329,7 @@ model Employee {
   reports         Employee[]     @relation("EmployeeManager")
   jobHistory      EmployeeJob[]
   notes           EmployeeNote[]
+  vaultDocs       VaultDoc[]
 
   @@unique([clientId, empCode])
   @@index([clientId, status])
@@ -801,4 +818,89 @@ model DocLink {
   doc           GeneratedDoc @relation(fields: [docId], references: [id], onDelete: Cascade)
 
   @@index([docId])
+}
+
+// M3 (T14): the document vault. A document has numbered versions; the files are private (storage keys, never URLs).
+// consultancyId is kept on the row for scoping; the row is removed with its client.
+model VaultDoc {
+  id             String        @id @default(cuid())
+  consultancyId  String
+  clientId       String
+  employeeId     String?
+  category       VaultCategory
+  title          String
+  // For monthly uploads such as attendance files: "2026-11".
+  period         String?
+  expiresOn      DateTime?
+  // Only documents marked visible can be opened by the client's own portal users.
+  clientVisible  Boolean       @default(false)
+  currentVersion Int           @default(1)
+  deletedAt      DateTime?
+  deletedById    String?
+  createdById    String?
+  // Who added it when it was not a signed-in user, e.g. "Employee upload link".
+  createdByLabel String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @default(now()) @updatedAt
+
+  client         Client        @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  employee       Employee?     @relation(fields: [employeeId], references: [id], onDelete: SetNull)
+  versions       VaultVersion[]
+  links          VaultLink[]
+  access         VaultAccess[]
+
+  @@index([consultancyId, clientId, deletedAt])
+  @@index([employeeId])
+  @@index([expiresOn])
+}
+
+model VaultVersion {
+  id              String   @id @default(cuid())
+  docId           String
+  version         Int
+  fileKey         String
+  fileName        String
+  contentType     String
+  size            Int
+  note            String?
+  uploadedById    String?
+  uploadedByLabel String?
+  createdAt       DateTime @default(now())
+
+  doc             VaultDoc @relation(fields: [docId], references: [id], onDelete: Cascade)
+
+  @@unique([docId, version])
+}
+
+// An expiring link to the current version of one document. Only a hash of the token is stored.
+model VaultLink {
+  id           String    @id @default(cuid())
+  docId        String
+  tokenHash    String    @unique
+  label        String?
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  createdById  String
+  createdAt    DateTime  @default(now())
+  viewCount    Int       @default(0)
+  lastViewedAt DateTime?
+
+  doc          VaultDoc  @relation(fields: [docId], references: [id], onDelete: Cascade)
+
+  @@index([docId])
+}
+
+// Every open and download. action is "view", "download" or "link_view".
+model VaultAccess {
+  id        String   @id @default(cuid())
+  docId     String
+  versionId String?
+  userId    String?
+  linkId    String?
+  action    String
+  at        DateTime @default(now())
+
+  doc       VaultDoc @relation(fields: [docId], references: [id], onDelete: Cascade)
+
+  @@index([docId, at])
 }

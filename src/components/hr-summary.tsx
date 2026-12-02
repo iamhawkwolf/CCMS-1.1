@@ -6,6 +6,7 @@ import { moduleOn } from "@/lib/hr/gate";
 import { upcomingHrDates } from "@/lib/hr/dates";
 import { employeeScope, headcountByClient } from "@/lib/hr/service";
 import { istToday } from "@/lib/time";
+import { staffDocWhere } from "@/lib/vault/service";
 import { Badge, Card, fmtDate } from "@/components/ui";
 
 const KIND = { birthday: "Birthday", anniversary: "Anniversary", probation: "Probation ends" } as const;
@@ -23,12 +24,14 @@ export async function HrSummary({ ctx }: { ctx: Ctx }) {
   const events = upcomingHrDates(people, today, 14).slice(0, 8);
   const nameOf = new Map(people.map((p) => [p.id, p.name]));
   const total = [...headcount.values()].reduce((n, h) => n + h.total, 0);
+  const vaultOn = await moduleOn(ctx, "document_vault");
+  const expiring = vaultOn ? await db.vaultDoc.count({ where: staffDocWhere(ctx, { deletedAt: null, expiresOn: { not: null, lte: new Date(today.getTime() + 30 * 86_400_000) } }) }) : 0;
 
   return (
     <Card className="mb-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <h2 className="h-section">People</h2>
-        <Link href="/app/employees" className="btn btn-sm">All employees</Link>
+        <div className="flex items-center gap-2">{expiring > 0 && <Link href="/app/vault?expiring=1"><Badge tone="red">{expiring} document{expiring === 1 ? "" : "s"} expiring or expired</Badge></Link>}<Link href="/app/employees" className="btn btn-sm">All employees</Link></div>
       </div>
       {people.length === 0 ? (
         <p className="dim text-sm">No employees yet. <Link href="/app/employees/new" className="underline">Add one</Link> or <Link href="/app/employees/import" className="underline">import a file</Link>.</p>

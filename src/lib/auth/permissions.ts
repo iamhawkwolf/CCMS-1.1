@@ -4,7 +4,8 @@ import type { Role } from "@prisma/client";
 
 export type Action = "team.manage" | "clients.create" | "clients.assign" | "settings.manage" | "templates.manage" | "documents.create"
   // M3: HR records. Pay and full ID numbers stay with admins; consultants do the day-to-day work on assigned clients.
-  | "employees.manage" | "employees.salary" | "employees.reveal";
+  | "employees.manage" | "employees.salary" | "employees.reveal"
+  | "vault.manage" | "vault.purge";
 
 export const ACTION_ROLES: Record<Action, readonly Role[]> = {
   "team.manage": ["ADMIN"],
@@ -16,6 +17,8 @@ export const ACTION_ROLES: Record<Action, readonly Role[]> = {
   "employees.manage": ["ADMIN", "CONSULTANT"],
   "employees.salary": ["ADMIN"],
   "employees.reveal": ["ADMIN"],
+  "vault.manage": ["ADMIN", "CONSULTANT"],
+  "vault.purge": ["ADMIN"],
 };
 
 export const can = (role: Role, action: Action): boolean => ACTION_ROLES[action].includes(role);
@@ -38,5 +41,7 @@ export const PERMISSION_TABLE: readonly PermissionRow[] = [
   { what: "Make letters and share them by link", admin: "All clients", consultant: "Assigned clients", client: "no" },
   { what: "Staff profiles: add, edit, import, job history, notes", admin: "All clients", consultant: "Assigned clients", client: "no" },
   { what: "Staff salary, and full PAN, Aadhaar and bank numbers", admin: "yes (each view logged)", consultant: "Masked ID numbers only; no salary", client: "no" },
+  { what: "Document vault: upload, replace, share by link, move to bin", admin: "All clients", consultant: "Assigned clients", client: "Only documents marked visible, own company" },
+  { what: "Delete vault documents for good", admin: "yes", consultant: "no", client: "no" },
   { what: "Team: invite, deactivate, assign", admin: "yes", consultant: "no", client: "no" },
 ];

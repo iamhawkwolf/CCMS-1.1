@@ -16,7 +16,8 @@ export type FeatureKey =
   | "invoicing"
   | "time_tracking"
   | "analytics"
-  | "staff_profiles";
+  | "staff_profiles"
+  | "document_vault";
 
 export interface FeatureDef {
   key: FeatureKey;
@@ -100,6 +101,13 @@ export const FEATURES: readonly FeatureDef[] = [
     key: "staff_profiles",
     label: "Staff profiles",
     description: "Each client's employees: details, job history, IDs (encrypted) and reminders for birthdays and probation.",
+    minPlan: "STARTER",
+    defaultOn: true,
+  },
+  {
+    key: "document_vault",
+    label: "Document vault",
+    description: "Contracts, policies, ID proofs and statutory papers per client and employee, with versions, expiring links and expiry reminders.",
     minPlan: "STARTER",
     defaultOn: true,
   },

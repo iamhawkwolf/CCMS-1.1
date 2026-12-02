@@ -14,6 +14,10 @@ import { isoDate } from "@/lib/hr/dates";
 import { ActionForm } from "@/components/action-form";
 import { EmployeeFields } from "@/components/employee-fields";
 import { ModuleOff } from "@/components/people-tabs";
+import { VaultUpload } from "@/components/vault-upload";
+import { CATEGORY_LABEL } from "@/lib/vault/rules";
+import { staffDocWhere } from "@/lib/vault/service";
+import { uploadDocAction } from "../../vault/actions";
 import { Badge, Card, Field, PageHeader, fmtDate } from "@/components/ui";
 import { STATUS_TONE } from "@/components/status-tone";
 import { addJobChangeAction, addNoteAction, removeNoteAction, revealKycAction, saveKycAction, setStatusAction, updateEmployeeAction } from "../actions";
@@ -32,11 +36,13 @@ export default async function EmployeePage({ params }: { params: Promise<{ id: s
   const canSalary = can(ctx.role, "employees.salary");
   const canReveal = can(ctx.role, "employees.reveal");
 
-  const [history, notes, colleagues, writers] = await Promise.all([
+  const vaultOn = await moduleOn(ctx, "document_vault", e.clientId);
+  const [history, notes, colleagues, writers, docs] = await Promise.all([
     db.employeeJob.findMany({ where: { employeeId: id }, orderBy: { effectiveFrom: "desc" } }),
     db.employeeNote.findMany({ where: { employeeId: id }, orderBy: { createdAt: "desc" }, take: 50 }),
     db.employee.findMany({ where: { clientId: e.clientId, id: { not: id }, status: { not: "EXITED" } }, orderBy: { name: "asc" }, select: { id: true, name: true } }),
     db.user.findMany({ where: { consultancyId: ctx.consultancyId }, select: { id: true, name: true } }),
+    vaultOn ? db.vaultDoc.findMany({ where: staffDocWhere(ctx, { employeeId: id, deletedAt: null }), orderBy: { updatedAt: "desc" }, take: 50, select: { id: true, title: true, category: true, expiresOn: true, currentVersion: true } }) : Promise.resolve([]),
   ]);
   const who = new Map(writers.map((u) => [u.id, u.name]));
   const people = new Map([...colleagues.map((c) => [c.id, c.name] as const)]);
@@ -78,6 +84,18 @@ export default async function EmployeePage({ params }: { params: Promise<{ id: s
               <p className="faint text-sm">Only staff who manage this client can edit.</p>
             )}
           </Card>
+
+          {vaultOn && (
+            <Card>
+              <h2 className="h-section mb-3">Documents</h2>
+              {docs.length === 0 ? <p className="faint mb-3 text-sm">No documents yet.</p> : (
+                <ul className="mb-4 grid gap-1.5 text-sm">
+                  {docs.map((d) => <li key={d.id} className="flex flex-wrap items-center justify-between gap-2"><Link href={`/app/vault/${d.id}`} className="font-semibold">{d.title}</Link><span className="faint text-xs">{CATEGORY_LABEL[d.category]} · v{d.currentVersion}{d.expiresOn ? ` · expires ${fmtDate(d.expiresOn)}` : ""}</span></li>)}
+                </ul>
+              )}
+              {canManage && <details><summary className="btn btn-sm">Upload a document</summary><div className="mt-3"><VaultUpload action={uploadDocAction.bind(null, e.clientId, id)} fixedEmployee defaultCategory="ID" /></div></details>}
+            </Card>
+          )}
 
           <Card>
             <h2 className="h-section mb-1">Job history</h2>

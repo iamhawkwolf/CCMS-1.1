@@ -3,7 +3,7 @@ import { ACTION_ROLES, PERMISSION_TABLE, can, type Action } from "./permissions"
 
 describe("permissions", () => {
   // Consultants may do their own work (making letters); everything that changes the account stays with admins.
-  const CONSULTANT_ACTIONS: Action[] = ["documents.create", "employees.manage"];
+  const CONSULTANT_ACTIONS: Action[] = ["documents.create", "employees.manage", "vault.manage"];
 
   it("only admins manage the team, clients, assignments, settings and templates", () => {
     for (const action of Object.keys(ACTION_ROLES) as Action[]) {

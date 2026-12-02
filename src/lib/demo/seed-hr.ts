@@ -4,6 +4,9 @@ import type { Client, PrismaClient } from "@prisma/client";
 import { encryptSecret, hasEncryptionKey } from "@/lib/crypto/secret";
 import { addDaysUtc, addMonthsUtc, utcDate } from "@/lib/hr/dates";
 import { istToday } from "@/lib/time";
+import { hashToken } from "@/lib/team/invites";
+import { storeNewDoc } from "@/lib/vault/service";
+import type { VaultCat } from "@/lib/vault/rules";
 
 export interface HrSeedInput {
   consultancyId: string;
@@ -34,7 +37,7 @@ const ROWS: Row[] = [
   { key: "naveen", client: "greenfield", name: "Naveen Gowda", code: "G-2", title: "Packaging Supervisor", dept: "Production", loc: "Bengaluru", joinedDays: -300, ctc: 360000, reportsTo: "farah", email: "naveen.g@greenfield.example", phone: "9845400002", age: 28 },
 ];
 
-export interface HrSeedResult { employees: Record<string, string>; counts: { employees: number } }
+export interface HrSeedResult { employees: Record<string, string>; counts: Record<string, number> }
 
 export async function seedHr(db: PrismaClient, input: HrSeedInput): Promise<HrSeedResult> {
   const today = istToday(input.now);
@@ -62,5 +65,57 @@ export async function seedHr(db: PrismaClient, input: HrSeedInput): Promise<HrSe
     ids[r.key] = e.id;
   }
   await db.employeeNote.createMany({ data: [{ employeeId: ids.suresh!, body: "Prefers email over WhatsApp for anything about salary.", createdById: input.adminId }, { employeeId: ids.imran!, body: "Supervisor says the probation review can be done on the shop floor.", createdById: input.staff.meera }] });
-  return { employees: ids, counts: { employees: ROWS.length } };
+  const vault = await seedVault(db, input, ids, today);
+  return { employees: ids, counts: { employees: ROWS.length, vaultDocuments: vault } };
+}
+
+/** A one-page PDF with a line of text, so the demo documents open for real. */
+async function samplePdf(title: string, lines: string[]): Promise<Uint8Array> {
+  const { PDFDocument, StandardFonts } = await import("pdf-lib");
+  const doc = await PDFDocument.create();
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  const page = doc.addPage([420, 300]);
+  page.drawText(title, { x: 30, y: 250, size: 16, font });
+  lines.forEach((l, i) => page.drawText(l, { x: 30, y: 220 - i * 18, size: 10, font }));
+  page.drawText("Sample document for the demo account", { x: 30, y: 24, size: 8, font });
+  return doc.save();
+}
+
+/** Vault documents with real files. If file storage is not set up (a hosted copy without Blob), the vault is simply left empty. */
+async function seedVault(db: PrismaClient, input: HrSeedInput, emp: Record<string, string>, today: Date): Promise<number> {
+  const { acme, zenith, greenfield } = input.clients;
+  const docs: Array<{ clientId: string; employee?: string; category: VaultCat; title: string; expiresInDays?: number; visible?: boolean; period?: string; versions?: number }> = [
+    { clientId: acme.id, category: "CONTRACT", title: "Master services agreement", expiresInDays: 20, visible: true, versions: 2 },
+    { clientId: acme.id, category: "STATUTORY", title: "Shops and establishment registration", expiresInDays: 210 },
+    { clientId: acme.id, category: "POLICY", title: "Leave policy 2026", visible: true },
+    { clientId: acme.id, employee: "suresh", category: "LETTER", title: "Appointment letter, Suresh Kamath" },
+    { clientId: acme.id, employee: "suresh", category: "ID", title: "PAN card, Suresh Kamath" },
+    { clientId: zenith.id, category: "STATUTORY", title: "Contract labour licence", expiresInDays: -5 },
+    { clientId: zenith.id, category: "CONTRACT", title: "Fleet staffing agreement", expiresInDays: 90, visible: true },
+    { clientId: greenfield.id, category: "ATTENDANCE", title: "Attendance register", period: new Date(today.getTime() - 20 * 86_400_000).toISOString().slice(0, 7) },
+  ];
+  let n = 0;
+  try {
+    for (const d of docs) {
+      const bytes = await samplePdf(d.title, [`Category: ${d.category}`, d.expiresInDays !== undefined ? `Valid until ${new Date(today.getTime() + d.expiresInDays * 86_400_000).toISOString().slice(0, 10)}` : "No expiry"]);
+      const res = await storeNewDoc(db, { consultancyId: input.consultancyId, clientId: d.clientId, employeeId: d.employee ? emp[d.employee]! : null, category: d.category, title: d.title, period: d.period ?? null, expiresOn: d.expiresInDays !== undefined ? new Date(today.getTime() + d.expiresInDays * 86_400_000) : null, clientVisible: d.visible, createdById: input.adminId, file: { name: `${d.title}.pdf`, bytes } });
+      if (!res.ok) continue;
+      n++;
+      if (d.versions && d.versions > 1) {
+        const key = `vault/${input.consultancyId}/${res.id}/v2-demo.pdf`;
+        const { getStore } = await import("@/lib/storage");
+        const second = await samplePdf(`${d.title} (renewed)`, ["Version 2"]);
+        await getStore().put(key, Buffer.from(second), "application/pdf");
+        await db.vaultVersion.create({ data: { docId: res.id, version: 2, fileKey: key, fileName: `${d.title} v2.pdf`, contentType: "application/pdf", size: second.length, note: "Renewed for the next year", uploadedById: input.adminId } });
+        await db.vaultDoc.update({ where: { id: res.id }, data: { currentVersion: 2 } });
+      }
+      if (d.title === "Master services agreement") {
+        const link = await db.vaultLink.create({ data: { docId: res.id, tokenHash: hashToken("demo-vault-link-token"), label: "Acme finance team", expiresAt: new Date(today.getTime() + 14 * 86_400_000), createdById: input.adminId, viewCount: 2, lastViewedAt: new Date(input.now.getTime() - 3_600_000) } });
+        await db.vaultAccess.createMany({ data: [{ docId: res.id, linkId: link.id, action: "link_view", at: new Date(input.now.getTime() - 86_400_000) }, { docId: res.id, linkId: link.id, action: "link_view", at: new Date(input.now.getTime() - 3_600_000) }, { docId: res.id, userId: input.staff.meera, action: "view", at: new Date(input.now.getTime() - 7_200_000) }] });
+      }
+    }
+  } catch (e) {
+    console.warn("[demo] vault documents skipped:", e instanceof Error ? e.message : e);
+  }
+  return n;
 }
