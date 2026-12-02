@@ -25,6 +25,10 @@ export function renderInApp(template: string, payload: unknown): InAppView {
       return { title: "Reminder: your joining documents", body: `${str(p.missing)} still to upload.`, href };
     case "welcome_day_one":
       return { title: `Welcome to ${str(p.client)}`, body: `Hello ${str(p.name)}. Your joining date is ${str(p.date)}. ${str(p.details)}`, href };
+    case "leave_link":
+      return { title: `${str(p.consultancy)}: ask for leave and see your balance`, body: `Use your private link. It works until ${str(p.expires)}.`, href };
+    case "leave_decision":
+      return { title: `Your ${str(p.type)} request was ${str(p.outcome)}`, body: [str(p.dates), str(p.note)].filter(Boolean).join(" · "), href };
     case "hr_reminder":
       return { title: str(p.title), body: str(p.body), href };
     default:

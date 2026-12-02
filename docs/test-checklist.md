@@ -397,3 +397,50 @@ Apply the new migration first (`npm run db:deploy`), then `npm run demo:reset`. 
 - [ ] Starting onboarding sets the probation end date 6 months after joining; the existing T15 reminder flags it in the next 14 days on the Dashboard. Switching **Onboarding** Off in Settings hides the tab and pages; nothing is deleted, and the public link stops working only when it expires or is withdrawn.
 
 **Done when:** a joined candidate gets a document link, uploads files from a phone, and the checklist shows what is still missing.
+
+## T16. Leave and holidays
+Apply the new migration first (`npm run db:deploy`), then `npm run demo:reset`. The demo then has leave types, holidays and balances for all four clients, three approved requests and two waiting (Imran's casual leave and Lakshmi's earned leave, asked by link), and an employee link for Mohan Das at `/l/demo-leave-link-token`. Nothing is ever sent from the demo account.
+
+**Policy and holidays (T16.1, T16.2)**
+- [ ] People > **Leave** has five tabs: Requests, Team calendar, Monthly summary, Policy and holidays, Attendance files. Under Policy, choose Acme: casual 12, sick 7, earned 15 (a twelfth a month, carry 30, cap 45) and unpaid leave are listed.
+- [ ] Change Acme's leave year to April and weekly offs to Saturday and Sunday: it saves. Choose zero or four weekly offs: refused. Switch back to January and Sunday.
+- [ ] "Add a leave type" with code `PL`, 6 days: it appears. A repeated code, a code with spaces, or 12.3 days a year is refused. "Edit" changes it; "Remove" deletes a type nobody has used and only switches off one that has requests.
+- [ ] Holidays: Acme shows the fixed-date holidays for this year (Republic Day, May Day, Independence Day, Gandhi Jayanti, Christmas, plus its state's day). Paste `2027-03-10 | Holi` plus a bad line like `tomorrow | x`: the bad line is reported with its line number and nothing is added. Without the bad line it is added; pasting it again says "already there". "Add fixed-date holidays" for next year adds those. "Copy from another client" copies that year. "Remove" deletes one.
+- [ ] A new client with no leave types shows "Start with casual 12, sick 7, earned 15 and unpaid".
+
+**Balances and ledger (T16.4)**
+- [ ] Open an employee, then **Leave**. The balances show for each paid type, "taken this year" and anything waiting. For a long-serving employee at Acme: casual 12, sick 7; earned is a twelfth of 15 for each month of this year so far. A person who joined this year gets casual and sick pro-rated by months (joining month counts).
+- [ ] The Ledger lists each change: yearly grant, monthly credits, leave taken, with dates. Mohan has one casual day taken: casual 11.
+- [ ] "Change a balance": add 3 days with a reason; a line "Adjustment" with the reason appears and the balance goes up. Empty reason, 0 days or 400 days are refused. Nothing in the ledger can be edited or deleted.
+- [ ] Opening the page again, or running the jobs again, does not credit twice.
+
+**Requests: enter, approve, reject (T16.3)**
+- [ ] Leave > Requests lists Imran's and Lakshmi's requests under "Waiting for a decision", Lakshmi's marked "asked by link". Approve Imran's: it moves to "Recently decided" as Approved, and his casual balance drops by the days. Reject Lakshmi's with a reason: Rejected, balance unchanged.
+- [ ] "Enter leave for someone" (pick Acme, an employee, a type, dates) with "Approve straight away" ticked: Approved and the balance drops. Untick it: it stays waiting. Dates that overlap existing leave are refused naming the dates. A start more than a year back, a last day before the first, or a half day over two dates are refused. More days than the balance is refused saying how many are left; unpaid leave has no limit.
+- [ ] A request over a weekly off or holiday counts only the working days: Friday to Monday with Sunday off counts 3; a request that falls only on off days says no leave is needed. A half day counts 0.5.
+- [ ] On an approved request "Cancel and return days" puts the days back (a "Leave returned" line appears). Approving a request after its balance was reduced below the days asked is refused with the balance shown.
+- [ ] Two people approving the same request at once: one succeeds, the other is told someone else just decided.
+
+**Employee link (T16.3)**
+- [ ] On Mohan's Leave page "Make the link" (90 days, "send now" ticked) shows the address once and queues WhatsApp and email (the server log shows the console WhatsApp text). A second link replaces the first; "Withdraw the link" kills it.
+- [ ] Open `/l/demo-leave-link-token` in a private window (not signed in): it shows only Mohan's first name, his balances and his requests. Ask for 2 days of casual leave: "Sent". It appears in Leave > Requests as "asked by link" and the consultants and admin get an inbox note. Withdraw it from the page: it is cancelled. Asking for more than the balance, overlapping dates, or more than 14 days back is refused with a plain message. A sixth waiting request is refused.
+- [ ] After a decision the employee gets a message "Your Casual leave request was approved" by WhatsApp and email (log only for the demo).
+- [ ] A wrong address, an expired or withdrawn link shows "not valid / expired / no longer active". The link never shows pay, ID numbers or other people's leave.
+
+**Calendar and summary (T16.5)**
+- [ ] Team calendar for Acme shows this month with holidays named, weekly offs greyed, and names of people on leave on each day (a question mark for waiting). Earlier / Later change the month; another client shows its own calendar.
+- [ ] Monthly summary for Acme, this month: a row for each employee with Taken and Balance for each leave type; the total row equals the sum of the column. Check one by hand: working days of approved leave inside the month, minus weekly offs and holidays. A request that spans two months is split between them (check the month either side). Waiting and rejected requests are not counted.
+- [ ] "Download CSV" gives the same numbers as a spreadsheet, with a name like `leave-acme-textiles-2026-12.csv`. A consultant sees only their assigned clients; a made-up client in the address says not found.
+
+**Attendance files (T16.6)**
+- [ ] Attendance files shows the last six months for each client. Upload a PDF or sheet for Acme for this month: the cell shows "Uploaded" and links to the vault document (category Attendance, period set). Upload for the same month again: it becomes v2 and the first file is kept. The vault shows both.
+- [ ] A `.exe`, a file over 4 MB, a missing month or a month a year ahead are refused.
+
+**Access and switches**
+- [ ] A consultant sees leave only for assigned clients (calendar, summary, requests, employees' leave pages, the CSV). A client user in the portal sees none of it.
+- [ ] Dashboard People card shows "N leave requests waiting". Switching **Leave and holidays** Off in Settings hides the Leave tab and pages and the employee link page says it is off; nothing is deleted.
+- [ ] `npm run jobs:run -- --force` runs "leave-accrual" and adds nothing the second time. In a new leave year it carries balances over up to each type's cap and writes a "Lapsed" line for the rest.
+
+**Not built:** reading the numbers inside attendance files, half-day on the first or last day of a range, leave encashment (comes with T17), public holidays by state beyond the fixed dates, and anything payroll.
+
+**Done when:** a leave request is approved, the balance drops, and the monthly summary is correct.

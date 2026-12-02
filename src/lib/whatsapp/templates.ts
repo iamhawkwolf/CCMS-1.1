@@ -85,6 +85,26 @@ export const TEMPLATES = {
       { key: "details", example: "Report to the front desk at 9:30 am with your original ID." },
     ],
   },
+  leave_link: {
+    metaName: "ccms_leave_link",
+    body: "Hello {{1}}, {{2}} has set up a private link for you to ask for leave and see your balance: {{3}} It works until {{4}}.",
+    params: [
+      { key: "name", example: "Priya" },
+      { key: "consultancy", example: "Acme HR Advisors" },
+      { key: "link", example: "https://app.example.in/l/abc123" },
+      { key: "expires", example: "28 Feb 2027" },
+    ],
+  },
+  leave_decision: {
+    metaName: "ccms_leave_decision",
+    body: "Hello {{1}}, your {{2}} request for {{3}} was {{4}}. Contact your HR team if you have questions.",
+    params: [
+      { key: "name", example: "Priya" },
+      { key: "type", example: "Casual leave" },
+      { key: "dates", example: "12 Jan 2027" },
+      { key: "outcome", example: "approved" },
+    ],
+  },
   compliance_alert: {
     metaName: "ccms_compliance_alert",
     body: "{{1}} reminder: {{2}} for {{3}} is due on {{4}} ({{5}}).",

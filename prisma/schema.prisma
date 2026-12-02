@@ -281,6 +281,9 @@ model Client {
   generatedDocs  GeneratedDoc[]
   vaultDocs      VaultDoc[]
   checklistTemplate ChecklistTemplate?
+  leaveSettings     LeaveSettings?
+  holidays          Holiday[]
+  leaveTypes        LeaveType[]
   tasks          Task[]
   requisitions   Requisition[]
   invoices       Invoice[]
@@ -362,6 +365,9 @@ model Employee {
   checklist       ChecklistItem[]
   docRequests     DocRequest[]
   bgvChecks       BgvCheck[]
+  leaveRequests   LeaveRequest[]
+  leaveLedger     LeaveLedger[]
+  leaveLinks      LeaveLink[]
 
   @@unique([clientId, empCode])
   @@index([clientId, status])
@@ -1032,6 +1038,136 @@ model BgvCheck {
 
   employee     Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
   report       VaultDoc? @relation(fields: [reportDocId], references: [id], onDelete: SetNull)
+
+  @@index([employeeId])
+}
+
+// ── T16: leave and holidays (basic) ──────────────────────────────────────────
+
+enum LeaveAccrual {
+  UPFRONT
+  MONTHLY
+}
+
+enum LeaveStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum LeaveLedgerKind {
+  GRANT
+  ACCRUAL
+  CARRY
+  LAPSE
+  USED
+  RETURNED
+  ADJUST
+}
+
+// Per client: when the leave year starts and which weekdays are off (0 = Sunday ... 6 = Saturday, comma separated).
+model LeaveSettings {
+  id             String   @id @default(cuid())
+  clientId       String   @unique
+  yearStartMonth Int      @default(1)
+  weekOffs       String   @default("0")
+  updatedAt      DateTime @default(now()) @updatedAt
+
+  client         Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+}
+
+model Holiday {
+  id        String   @id @default(cuid())
+  clientId  String
+  date      DateTime
+  name      String
+  createdAt DateTime @default(now())
+
+  client    Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@unique([clientId, date])
+}
+
+model LeaveType {
+  id              String       @id @default(cuid())
+  clientId        String
+  code            String
+  name            String
+  annualDays      Decimal      @db.Decimal(6, 2)
+  accrual         LeaveAccrual @default(UPFRONT)
+  carryForwardMax Decimal      @default(0) @db.Decimal(6, 2)
+  maxBalance      Decimal?     @db.Decimal(6, 2)
+  paid            Boolean      @default(true)
+  active          Boolean      @default(true)
+  sortOrder       Int          @default(0)
+
+  client          Client       @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  requests        LeaveRequest[]
+  ledger          LeaveLedger[]
+
+  @@unique([clientId, code])
+}
+
+model LeaveRequest {
+  id           String      @id @default(cuid())
+  employeeId   String
+  clientId     String
+  leaveTypeId  String
+  fromDate     DateTime
+  toDate       DateTime
+  half         Boolean     @default(false)
+  days         Decimal     @db.Decimal(6, 2)
+  reason       String?
+  status       LeaveStatus @default(PENDING)
+  // True when the employee asked through their own link rather than HR entering it.
+  viaLink      Boolean     @default(false)
+  createdById  String?
+  decidedById  String?
+  decidedAt    DateTime?
+  decisionNote String?
+  createdAt    DateTime    @default(now())
+
+  employee     Employee    @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  leaveType    LeaveType   @relation(fields: [leaveTypeId], references: [id], onDelete: Cascade)
+
+  @@index([clientId, status])
+  @@index([employeeId, fromDate])
+}
+
+// Every change to a balance. refKey makes the automatic ones (yearly grant, monthly credit, carry forward) idempotent.
+model LeaveLedger {
+  id          String          @id @default(cuid())
+  employeeId  String
+  leaveTypeId String
+  date        DateTime
+  kind        LeaveLedgerKind
+  days        Decimal         @db.Decimal(6, 2)
+  note        String?
+  refKey      String?         @unique
+  requestId   String?
+  createdById String?
+  createdAt   DateTime        @default(now())
+
+  employee    Employee        @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  leaveType   LeaveType       @relation(fields: [leaveTypeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId, leaveTypeId, date])
+}
+
+// A private link an employee uses to ask for leave and see their own balance, with no sign-in. Stored hashed, expires.
+model LeaveLink {
+  id          String    @id @default(cuid())
+  employeeId  String
+  tokenHash   String    @unique
+  expiresAt   DateTime
+  revokedAt   DateTime?
+  createdById String
+  createdAt   DateTime  @default(now())
+  lastUsedAt  DateTime?
+  uses        Int       @default(0)
+
+  employee    Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
 
   @@index([employeeId])
 }

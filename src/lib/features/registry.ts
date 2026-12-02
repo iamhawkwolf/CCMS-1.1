@@ -18,7 +18,8 @@ export type FeatureKey =
   | "analytics"
   | "staff_profiles"
   | "document_vault"
-  | "onboarding";
+  | "onboarding"
+  | "leave";
 
 export interface FeatureDef {
   key: FeatureKey;
@@ -116,6 +117,14 @@ export const FEATURES: readonly FeatureDef[] = [
     key: "onboarding",
     label: "Onboarding",
     description: "From a joined candidate to a staff record: joining checklist, a link for new joiners to upload their papers, background checks and a welcome message.",
+    minPlan: "STARTER",
+    defaultOn: true,
+    parent: "staff_profiles",
+  },
+  {
+    key: "leave",
+    label: "Leave and holidays",
+    description: "Holiday calendar, leave types and balances, requests by employee link or entered by HR, a team calendar and monthly summary.",
     minPlan: "STARTER",
     defaultOn: true,
     parent: "staff_profiles",

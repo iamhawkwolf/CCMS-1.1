@@ -7,6 +7,8 @@ import { istToday } from "@/lib/time";
 import { hashToken } from "@/lib/team/invites";
 import { storeNewDoc } from "@/lib/vault/service";
 import { DEFAULT_CHECKLIST, REQUEST_CHOICES, dueFrom } from "@/lib/hr/onboarding";
+import { DEFAULT_LEAVE_TYPES, fixedHolidays, leaveDays } from "@/lib/hr/leave";
+import { ensureEntitlements } from "@/lib/hr/leave-service";
 import type { VaultCat } from "@/lib/vault/rules";
 
 export interface HrSeedInput {
@@ -68,7 +70,8 @@ export async function seedHr(db: PrismaClient, input: HrSeedInput): Promise<HrSe
   await db.employeeNote.createMany({ data: [{ employeeId: ids.suresh!, body: "Prefers email over WhatsApp for anything about salary.", createdById: input.adminId }, { employeeId: ids.imran!, body: "Supervisor says the probation review can be done on the shop floor.", createdById: input.staff.meera }] });
   const vault = await seedVault(db, input, ids, today);
   const onboarding = await seedOnboarding(db, input, ids, today);
-  return { employees: ids, counts: { employees: ROWS.length, vaultDocuments: vault, onboarding } };
+  const leave = await seedLeave(db, input, ids, today);
+  return { employees: ids, counts: { employees: ROWS.length, vaultDocuments: vault, onboarding, leaveRequests: leave } };
 }
 
 /** A one-page PDF with a line of text, so the demo documents open for real. */
@@ -148,4 +151,43 @@ async function seedOnboarding(db: PrismaClient, input: HrSeedInput, emp: Record<
     { employeeId, kind: "Previous employment", vendor: "VerifyFast", status: "IN_PROGRESS", requestedOn: addDaysUtc(today, -4), note: "Waiting for the last employer's reply", createdById: input.staff.meera },
   ] });
   return 1;
+}
+
+/** Leave types and holidays for every client, balances for everyone, and a handful of requests (two waiting) plus one employee link. */
+async function seedLeave(db: PrismaClient, input: HrSeedInput, emp: Record<string, string>, today: Date): Promise<number> {
+  const clients = Object.values(input.clients);
+  for (const c of clients) {
+    await db.leaveType.createMany({ data: DEFAULT_LEAVE_TYPES.map((t) => ({ clientId: c.id, code: t.code, name: t.name, annualDays: t.annualDays, accrual: t.accrual, carryForwardMax: t.carryForwardMax, maxBalance: t.maxBalance, paid: t.paid, sortOrder: t.sortOrder })) });
+    await db.holiday.createMany({ data: [today.getUTCFullYear(), today.getUTCFullYear() + 1].flatMap((y) => fixedHolidays(y, c.state).map((h) => ({ clientId: c.id, date: h.date, name: h.name }))), skipDuplicates: true });
+  }
+  await db.leaveSettings.create({ data: { clientId: input.clients.zenith.id, yearStartMonth: 4, weekOffs: "0" } });
+  await db.leaveSettings.create({ data: { clientId: input.clients.bluewave.id, yearStartMonth: 1, weekOffs: "0,6" } });
+  const people = await db.employee.findMany({ where: { id: { in: Object.values(emp) } }, select: { id: true, clientId: true, joinedOn: true, status: true } });
+  await ensureEntitlements(db, people, today);
+  const types = await db.leaveType.findMany({ where: { clientId: { in: clients.map((c) => c.id) } } });
+  const typeOf = (clientId: string, code: string) => types.find((t) => t.clientId === clientId && t.code === code)!;
+  const empRow = (key: string) => people.find((p) => p.id === emp[key])!;
+  const weekday = (d: Date, off: number[]): Date => { let x = d; while (off.includes(x.getUTCDay())) x = addDaysUtc(x, 1); return x; };
+
+  const specs: Array<{ key: string; client: Client; code: string; start: number; length: number; status: "APPROVED" | "PENDING"; half?: boolean; reason: string; link?: boolean }> = [
+    { key: "mohan", client: input.clients.acme, code: "CL", start: -10, length: 1, status: "APPROVED", reason: "Family function" },
+    { key: "deepa", client: input.clients.acme, code: "SL", start: -6, length: 2, status: "APPROVED", reason: "Fever" },
+    { key: "imran", client: input.clients.acme, code: "CL", start: 5, length: 2, status: "PENDING", reason: "Travelling home" },
+    { key: "lakshmi", client: input.clients.acme, code: "EL", start: 12, length: 3, status: "PENDING", reason: "Short trip", link: true },
+    { key: "selvi", client: input.clients.bluewave, code: "EL", start: -20, length: 5, status: "APPROVED", reason: "Annual holiday" },
+  ];
+  for (const s of specs) {
+    const off = s.client.id === input.clients.bluewave.id ? [0, 6] : [0];
+    const from = weekday(addDaysUtc(today, s.start), off);
+    let to = from;
+    for (let n = 1; n < s.length; n++) to = weekday(addDaysUtc(to, 1), off);
+    const days = leaveDays(from, to, false, off, new Set());
+    const type = typeOf(s.client.id, s.code);
+    const r = await db.leaveRequest.create({
+      data: { employeeId: empRow(s.key).id, clientId: s.client.id, leaveTypeId: type.id, fromDate: from, toDate: to, days, reason: s.reason, status: s.status, viaLink: !!s.link, createdById: s.link ? null : input.staff.meera, ...(s.status === "APPROVED" ? { decidedById: input.staff.meera, decidedAt: addDaysUtc(from, -2) } : {}) },
+    });
+    if (s.status === "APPROVED") await db.leaveLedger.create({ data: { employeeId: r.employeeId, leaveTypeId: type.id, date: from, kind: "USED", days: -days, note: s.reason, refKey: `used:${r.id}`, requestId: r.id, createdById: input.staff.meera } });
+  }
+  await db.leaveLink.create({ data: { employeeId: emp.mohan!, tokenHash: hashToken("demo-leave-link-token"), expiresAt: addDaysUtc(today, 90), createdById: input.staff.meera } });
+  return specs.length;
 }

@@ -215,7 +215,8 @@ The `Employee` table exists with no screen.
 
 **Done when:** a client's employees are imported, searched, and one shows a full history with salary hidden from a lower role.
 
-### T16. Leave and holidays, basic (Status: Not started)
+### T16. Leave and holidays, basic (Status: Built, not yet tested)
+Built without payroll, as agreed. Balances are a ledger (yearly grant or monthly credit, carry forward, leave taken, adjustments). Festival dates are not pre-filled: only fixed-date holidays are offered, the rest are pasted from the official list. T16.6 attendance files are stored in the document vault (category Attendance), one document per client per month, with versions; nothing reads the numbers yet.
 Kept small; full payroll is out of scope.
 - T16.1 Holiday calendar per client and state.
 - T16.2 Leave types and policy per client (casual, sick, earned; carry-forward and caps).

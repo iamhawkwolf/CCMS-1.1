@@ -27,6 +27,8 @@ export async function HrSummary({ ctx }: { ctx: Ctx }) {
   const vaultOn = await moduleOn(ctx, "document_vault");
   const onboardingOn = await moduleOn(ctx, "onboarding");
   const starting = onboardingOn ? await db.employee.count({ where: { ...employeeScope(ctx), onboarding: { is: { completedAt: null } }, joinedOn: { gte: today, lte: new Date(today.getTime() + 7 * 86_400_000) } } }) : 0;
+  const leaveOn = await moduleOn(ctx, "leave");
+  const leaveWaiting = leaveOn ? await db.leaveRequest.count({ where: { status: "PENDING", employee: employeeScope(ctx) } }) : 0;
   const awaiting = onboardingOn ? await db.docRequest.count({ where: { consultancyId: ctx.consultancyId, employee: employeeScope(ctx), completedAt: null, revokedAt: null, expiresAt: { gt: new Date() } } }) : 0;
   const expiring = vaultOn ? await db.vaultDoc.count({ where: staffDocWhere(ctx, { deletedAt: null, expiresOn: { not: null, lte: new Date(today.getTime() + 30 * 86_400_000) } }) }) : 0;
 
@@ -34,7 +36,7 @@ export async function HrSummary({ ctx }: { ctx: Ctx }) {
     <Card className="mb-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <h2 className="h-section">People</h2>
-        <div className="flex items-center gap-2">{starting > 0 && <Link href="/app/onboarding"><Badge tone="blue">{starting} joining this week</Badge></Link>}{awaiting > 0 && <Link href="/app/onboarding"><Badge tone="dim">{awaiting} waiting on documents</Badge></Link>}{expiring > 0 && <Link href="/app/vault?expiring=1"><Badge tone="red">{expiring} document{expiring === 1 ? "" : "s"} expiring or expired</Badge></Link>}<Link href="/app/employees" className="btn btn-sm">All employees</Link></div>
+        <div className="flex items-center gap-2">{starting > 0 && <Link href="/app/onboarding"><Badge tone="blue">{starting} joining this week</Badge></Link>}{awaiting > 0 && <Link href="/app/onboarding"><Badge tone="dim">{awaiting} waiting on documents</Badge></Link>}{leaveWaiting > 0 && <Link href="/app/leave"><Badge tone="blue">{leaveWaiting} leave request{leaveWaiting === 1 ? "" : "s"} waiting</Badge></Link>}{expiring > 0 && <Link href="/app/vault?expiring=1"><Badge tone="red">{expiring} document{expiring === 1 ? "" : "s"} expiring or expired</Badge></Link>}<Link href="/app/employees" className="btn btn-sm">All employees</Link></div>
       </div>
       {people.length === 0 ? (
         <p className="dim text-sm">No employees yet. <Link href="/app/employees/new" className="underline">Add one</Link> or <Link href="/app/employees/import" className="underline">import a file</Link>.</p>

@@ -36,3 +36,13 @@ export function mapHeaders(header: string[], aliases: Record<string, string[]>):
   });
   return { index, unknown };
 }
+
+/** Rows to CSV text. Cells that a spreadsheet would run as a formula (starting with = + - @) get a leading apostrophe. */
+export function toCsv(rows: ReadonlyArray<ReadonlyArray<string | number | null>>): string {
+  const cell = (v: string | number | null): string => {
+    let s = v === null ? "" : String(v);
+    if (typeof v === "string" && /^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  return rows.map((r) => r.map(cell).join(",")).join("\r\n") + "\r\n";
+}

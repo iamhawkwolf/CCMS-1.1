@@ -38,6 +38,7 @@ export default async function EmployeePage({ params }: { params: Promise<{ id: s
 
   const vaultOn = await moduleOn(ctx, "document_vault", e.clientId);
   const onboardingOn = await moduleOn(ctx, "onboarding", e.clientId);
+  const leaveOn = await moduleOn(ctx, "leave", e.clientId);
   const [history, notes, colleagues, writers, docs] = await Promise.all([
     db.employeeJob.findMany({ where: { employeeId: id }, orderBy: { effectiveFrom: "desc" } }),
     db.employeeNote.findMany({ where: { employeeId: id }, orderBy: { createdAt: "desc" }, take: 50 }),
@@ -63,6 +64,7 @@ export default async function EmployeePage({ params }: { params: Promise<{ id: s
       <PageHeader eyebrow={`${e.client.name}${e.empCode ? ` · ${e.empCode}` : ""}`} title={e.name} back="/app/employees">
         <Badge tone={STATUS_TONE[e.status]}>{STATUS_LABEL[e.status]}</Badge>
         {onboardingOn && <Link className="btn btn-sm" href={`/app/employees/${id}/onboarding`}>Onboarding</Link>}
+        {leaveOn && <Link className="btn btn-sm" href={`/app/employees/${id}/leave`}>Leave</Link>}
       </PageHeader>
 
       <div className="grid gap-5 xl:grid-cols-[3fr_2fr]">
