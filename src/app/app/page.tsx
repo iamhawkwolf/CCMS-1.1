@@ -10,7 +10,8 @@ import { Badge, ButtonLink, Card, DueBadge, Empty, Meter, Pill, fmtDate } from "
 import { loadSetup } from "@/lib/account/server";
 import { SetupChecklist } from "@/components/setup-checklist";
 import { dismissSetup } from "./settings/account/actions";
-import { loadOverdueRequisitions } from "@/lib/services/requisition-admin";
+import { loadHiringByClient, loadOverdueRequisitions } from "@/lib/services/requisition-admin";
+import { HiringByClient } from "@/components/hiring-by-client";
 import { HrSummary } from "@/components/hr-summary";
 
 export const metadata: Metadata = { title: "Dashboard" };
@@ -44,7 +45,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     db.task.findFirst({ where: { clientId: { in: ids }, status: { not: "DONE" }, dueDate: { gte: horizon } }, orderBy: { dueDate: "asc" }, select: { title: true, dueDate: true, clientId: true } }),
   ]);
 
-  const overdueReqs = await loadOverdueRequisitions(ctx, now);
+  const [overdueReqs, hiring] = await Promise.all([loadOverdueRequisitions(ctx, now), loadHiringByClient(ctx, now)]);
   const setup = ctx.role === "ADMIN" ? await loadSetup(ctx.consultancyId) : null;
   const showSetup = !!setup && !setup.progress.complete && !setup.dismissed;
 
@@ -104,6 +105,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           <Kpi value={openReqCount} label="Open requisitions" tone="blue" values={sReqs} series="Requisitions raised per day, last 14 days" />
         </div>
       </header>
+
+      {hiring.trackerOn && <HiringByClient clients={hiring.clients} />}
 
       {showSetup && setup && (
         <Card className="mb-5">

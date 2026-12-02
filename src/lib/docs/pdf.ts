@@ -3,7 +3,7 @@
 // typographic punctuation print. Characters the font lacks (for example Devanagari) are replaced with "?" and reported.
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { PDFDocument, rgb, type PDFFont, type PDFImage, type PDFPage } from "pdf-lib";
+import { PDFDocument, degrees, rgb, type PDFFont, type PDFImage, type PDFPage } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
 import type { Block, Run } from "./blocks";
 
@@ -18,6 +18,8 @@ export interface PdfInput {
   signature?: { image: PdfImage | null; name: string; title: string | null } | null;
   /** Printed in the footer, for example a reference number. */
   ref?: string | null;
+  /** Printed faintly across every page, diagonally (used on candidate profile sheets). */
+  watermark?: string | null;
   createdAt: Date;
 }
 
@@ -289,6 +291,22 @@ export async function renderPdf(input: PdfInput): Promise<PdfResult> {
     const label = `Page ${i + 1} of ${n}`;
     p.drawText(label, { x: W - MX - reg.widthOfTextAtSize(label, 8), y: 34, size: 8, font: reg, color: GREY });
   });
+
+  // Watermark: the consultancy's name, large, light and diagonal, over every page (under nothing: drawn last, with opacity).
+  const mark = input.watermark ? w.clean(input.watermark).replace(/\s+/g, " ").trim() : "";
+  if (mark) {
+    const size = Math.min(54, Math.max(20, 520 / Math.max(mark.length, 1) * 1.7));
+    const tw = bold.widthOfTextAtSize(mark, size);
+    const angle = 38 * Math.PI / 180;
+    for (const p of w.pages) {
+      // Centre the text on the page: start from the centre and move back half its width along the rotated baseline.
+      p.drawText(mark, {
+        x: W / 2 - (tw / 2) * Math.cos(angle) + (size * 0.35) * Math.sin(angle),
+        y: H / 2 - (tw / 2) * Math.sin(angle) - (size * 0.35) * Math.cos(angle),
+        size, font: bold, color: accent, opacity: 0.1, rotate: degrees(38),
+      });
+    }
+  }
 
   pdf.setTitle(w.clean(input.title));
   pdf.setAuthor(w.clean(input.brand.name));

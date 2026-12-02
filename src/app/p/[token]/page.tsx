@@ -52,6 +52,7 @@ export default async function SharedPack({ params, searchParams }: { params: Pro
         <>
           <Link href={base} className="faint mb-3 inline-block text-sm hover:underline">← All candidates in this pack</Link>
           <SheetView sheet={one.sheet} watermark={stamp} stage={<StageBadge stage={one.stage} />} />
+          <a href={`${base}/pdf?c=${encodeURIComponent(one.profileId)}`} className="btn mt-3 inline-block" download>Download this profile (PDF)</a>
           {one.clientComment && <p className="dim mt-3 text-sm">Your note: {one.clientComment}</p>}
           {allowedNextStages(one.stage).some((s) => (CLIENT_STAGES as readonly string[]).includes(s)) && (
             <form action={packReview.bind(null, token, one.profileId)} className="glass mt-4 grid gap-3 p-4">
@@ -69,6 +70,8 @@ export default async function SharedPack({ params, searchParams }: { params: Pro
       ) : rows.length === 0 ? (
         <Empty title="Nothing to show" hint="These candidates are no longer available." />
       ) : (
+        <>
+        <a href={`${base}/pdf`} className="btn mb-3 inline-block" download>Download all profiles (PDF)</a>
         <ul className="grid gap-3">
           {rows.map((r) => (
             <li key={r.profileId}>
@@ -79,6 +82,7 @@ export default async function SharedPack({ params, searchParams }: { params: Pro
             </li>
           ))}
         </ul>
+        </>
       )}
       <p className="faint mt-6 text-center text-xs">Shared by {consultancy.name}. Contact details are held back; please ask {consultancy.name} to arrange any conversation with a candidate.</p>
     </main>

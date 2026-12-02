@@ -8,6 +8,7 @@ import { FEATURE_KEYS } from "@/lib/features/registry";
 import { istToday } from "@/lib/time";
 import { buildTimeline, type Person, type TimelineItem } from "@/lib/requisition/timeline";
 import type { RequisitionDetails } from "@/lib/requisition/rules";
+import { summarizePipeline, type Pipeline } from "@/lib/requisition/pipeline";
 
 type Tx = Prisma.TransactionClient | typeof db;
 
@@ -104,4 +105,37 @@ export async function loadOverdueRequisitions(ctx: Ctx, now: Date): Promise<{ to
     db.requisition.findMany({ where, orderBy: { deadline: "asc" }, take: 5, select: { id: true, title: true, clientId: true, deadline: true, client: { select: { name: true } }, owner: { select: { name: true } } } }),
   ]);
   return { total, trackerOn: true, rows: rows.map((r) => ({ id: r.id, title: r.title, clientId: r.clientId, clientName: r.client.name, deadline: r.deadline!, ownerName: r.owner?.name ?? null })) };
+}
+
+export interface HiringRow {
+  id: string;
+  title: string;
+  status: string;
+  openings: number;
+  deadline: Date | null;
+  ownerName: string | null;
+  pipeline: Pipeline;
+}
+export interface HiringClient { clientId: string; clientName: string; rows: HiringRow[]; awaitingClient: number }
+
+/** Dashboard: every client's open and on-hold requisitions with their pipeline, grouped by client, those waiting on the client first. */
+export async function loadHiringByClient(ctx: Ctx, now: Date): Promise<{ clients: HiringClient[]; trackerOn: boolean }> {
+  const ids = await requisitionClientIds(ctx);
+  if (ids.length === 0) return { clients: [], trackerOn: false };
+  const reqs = await db.requisition.findMany({
+    where: { clientId: { in: ids }, status: { in: ["OPEN", "ON_HOLD"] } },
+    orderBy: { createdAt: "desc" },
+    take: 80,
+    select: { id: true, title: true, status: true, openings: true, deadline: true, clientId: true, client: { select: { name: true } }, owner: { select: { name: true } }, profiles: { select: { stage: true, stageChangedAt: true } } },
+  });
+  const byClient = new Map<string, HiringClient>();
+  for (const r of reqs) {
+    const g = byClient.get(r.clientId) ?? { clientId: r.clientId, clientName: r.client.name, rows: [], awaitingClient: 0 };
+    const pipeline = summarizePipeline(r.profiles, now);
+    g.rows.push({ id: r.id, title: r.title, status: r.status, openings: r.openings, deadline: r.deadline, ownerName: r.owner?.name ?? null, pipeline });
+    g.awaitingClient += pipeline.awaitingClient;
+    byClient.set(r.clientId, g);
+  }
+  const clients = [...byClient.values()].sort((a, b) => b.awaitingClient - a.awaitingClient || a.clientName.localeCompare(b.clientName));
+  return { clients, trackerOn: true };
 }

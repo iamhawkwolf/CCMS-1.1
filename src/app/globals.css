@@ -161,10 +161,11 @@ select.input option { background: var(--raised); color: var(--ink); }
 label.field { display: grid; gap: .35rem; font-size: .8rem; font-weight: 500; color: var(--ink-2); }
 
 /* ── Top bar and tabs ───────────────────────────────────── */
-.topbar { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 1rem; margin-bottom: 1.75rem; }
-.tabs { display: flex; justify-content: center; gap: .5rem; min-width: 0; }
+.topbar { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 1rem; row-gap: .9rem; margin-bottom: 1.75rem; }
+/* The tabs get their own row, so a long menu wraps instead of running into the logo or being cut off. */
+.tabs { grid-column: 1 / -1; grid-row: 2; display: flex; flex-wrap: wrap; justify-content: flex-start; gap: .45rem; min-width: 0; }
 .tab {
-  padding: .6rem 1.05rem; border-radius: 14px; background: var(--pill); color: var(--ink-2);
+  padding: .5rem .95rem; border-radius: 14px; background: var(--pill); color: var(--ink-2);
   font-size: .92rem; font-weight: 450; white-space: nowrap; transition: background .2s, color .2s, box-shadow .2s;
 }
 .tab:hover { background: color-mix(in srgb, var(--raised) 70%, var(--pill)); color: var(--ink); }
@@ -172,10 +173,6 @@ label.field { display: grid; gap: .35rem; font-size: .8rem; font-weight: 500; co
 .avatar {
   display: inline-grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 15px;
   background: var(--blue); color: var(--ink); font-weight: 600; font-size: .9rem;
-}
-@media (max-width: 960px) {
-  .topbar { grid-template-columns: 1fr auto; row-gap: .9rem; }
-  .tabs { grid-column: 1 / -1; grid-row: 2; justify-content: flex-start; overflow-x: auto; padding-bottom: .25rem; }
 }
 
 /* ── Badges: tinted, with a shape so colour is never the only signal ── */

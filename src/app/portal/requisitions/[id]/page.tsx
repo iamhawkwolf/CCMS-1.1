@@ -54,7 +54,7 @@ export default async function PortalRequisition({ params, searchParams }: { para
   return (
     <>
       <Link href="/portal" className="faint mb-2 inline-block text-sm hover:underline">← All roles</Link>
-      <PageHeader eyebrow="Candidates" title={req.title} />
+      <PageHeader eyebrow="Candidates" title={req.title}>{rows.length > 0 && <a href={`/portal/requisitions/${id}/pdf`} className="btn" download>Download profiles (PDF)</a>}</PageHeader>
       {sp.error && <ErrorLine>{sp.error}</ErrorLine>}
       {(sp.notice || sp.done) && <div className="mb-4"><Notice tone="green">{sp.notice ?? "Thank you. Your consultant has been told."}</Notice></div>}
 
@@ -99,6 +99,7 @@ export default async function PortalRequisition({ params, searchParams }: { para
               <aside className="grid content-start gap-4" aria-label={`Details for ${focus.sheet.name}`}>
                 <div className="flex items-center justify-between"><h2 className="h-section">Candidate</h2><Link href={q({ profile: null })} className="faint text-sm hover:underline">Close</Link></div>
                 <SheetView sheet={focus.sheet} watermark={watermark ? ctx.consultancyName : null} stage={<StageBadge stage={focus.stage} />} />
+                <a href={`/portal/requisitions/${id}/pdf?c=${encodeURIComponent(focus.profileId)}`} className="btn" download>Download this profile (PDF)</a>
                 {focus.stage === "REJECTED" && <p className="dim text-sm">Rejected{reasonLabel(focus.rejectionReason) ? `: ${reasonLabel(focus.rejectionReason)}` : ""}.</p>}
                 {focus.clientComment && <p className="faint text-sm">Your note: {focus.clientComment}</p>}
                 {(focus.stage === "SUBMITTED" || focus.stage === "SHORTLISTED") && (

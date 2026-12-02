@@ -39,6 +39,7 @@ export default async function ShareReview({ params, searchParams }: { params: Pr
           {shareable.map((r) => (
             <Card key={r.profileId}>
               <SheetView sheet={r.sheet} stage={<StageBadge stage={r.stage} />} />
+              <a href={`/app/requisitions/${id}/pdf?c=${encodeURIComponent(r.profileId)}`} className="btn mt-3 inline-block" download>Preview branded PDF</a>
               <div className="mt-3 grid gap-3">
                 <Field label="Your pitch to the client" hint="Why this candidate fits. Do not put contact details here."><textarea className="input" name={`pitch_${r.profileId}`} rows={3} maxLength={1500} defaultValue={rawOf.get(r.profileId)?.pitch ?? ""} /></Field>
                 <Field label="Reason for change"><input className="input" name={`reason_${r.profileId}`} maxLength={500} defaultValue={rawOf.get(r.profileId)?.reasonForChange ?? ""} /></Field>
