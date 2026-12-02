@@ -3,6 +3,7 @@
 // resetDemo() deletes the demo consultancy (flagged isDemo) and builds a fresh one. It never touches any other
 // consultancy, so it is safe to run on a database that also holds real accounts.
 // Dates are relative to "now", so the data always looks current (some tasks overdue, some due soon).
+import { ensureStarters } from "@/lib/docs/service";
 import bcrypt from "bcryptjs";
 import { randomBytes } from "node:crypto";
 import type { Client, PrismaClient, ProfileStage, User } from "@prisma/client";
@@ -39,6 +40,7 @@ export async function resetDemo(db: PrismaClient, now = new Date()): Promise<Dem
     db.user.create({ data: { consultancyId: c.id, name, email, passwordHash: hash, role, ...extra } });
 
   const admin = await mkUser("Santhosh R", DEMO_LOGINS.admin.email, "ADMIN", { phone: "9800000101" });
+  await ensureStarters(db, c.id, admin.id); // the six starter letter templates, so Documents has something to show
   const meera = await mkUser("Meera Iyer", DEMO_LOGINS.consultant.email, "CONSULTANT", { phone: "9800000102" });
   const karan = await mkUser("Karan Shah", "karan@demo.test", "CONSULTANT", { phone: "9800000103" });
 

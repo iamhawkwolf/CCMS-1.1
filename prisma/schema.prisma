@@ -77,6 +77,16 @@ enum NotificationChannel {
   IN_APP
 }
 
+enum DocKind {
+  OFFER
+  APPOINTMENT
+  EXPERIENCE
+  RELIEVING
+  WARNING
+  INCREMENT
+  OTHER
+}
+
 enum EmailStatus {
   LOGGED     // the console provider printed it; nothing left the server
   SENT       // handed to the provider
@@ -137,6 +147,8 @@ model Consultancy {
   notifications    Notification[]
   auditLogs        AuditLog[]
   emailLogs        EmailLog[]
+  docTemplates     DocTemplate[]
+  generatedDocs    GeneratedDoc[]
 }
 
 model User {
@@ -219,6 +231,7 @@ model Client {
   assignments    ClientAssignment[]
   portalUsers    User[]             @relation("ClientUsers")
   invites        Invite[]
+  generatedDocs  GeneratedDoc[]
   tasks          Task[]
   requisitions   Requisition[]
   invoices       Invoice[]
@@ -646,4 +659,81 @@ model EmailLog {
 
   @@index([consultancyId, createdAt])
   @@index([to, status])
+}
+
+// T4: letter and document templates. A template is a name plus numbered versions; editing never changes an old version.
+model DocTemplate {
+  id             String   @id @default(cuid())
+  consultancyId  String
+  kind           DocKind
+  name           String
+  currentVersion Int      @default(1)
+  archivedAt     DateTime?
+  createdById    String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  consultancy    Consultancy          @relation(fields: [consultancyId], references: [id], onDelete: Cascade)
+  versions       DocTemplateVersion[]
+  documents      GeneratedDoc[]
+
+  @@index([consultancyId, archivedAt])
+}
+
+model DocTemplateVersion {
+  id           String   @id @default(cuid())
+  templateId   String
+  version      Int
+  title        String   // the document's heading and file name, may contain {{fields}}
+  body         String
+  note         String?  // what changed
+  createdById  String?
+  createdAt    DateTime @default(now())
+
+  template     DocTemplate    @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  documents    GeneratedDoc[]
+
+  @@unique([templateId, version])
+}
+
+// A PDF made from one version of a template. The values used are kept, so it can be explained or remade later.
+model GeneratedDoc {
+  id             String   @id @default(cuid())
+  consultancyId  String
+  clientId       String
+  templateId     String
+  versionId      String
+  title          String
+  fileName       String
+  fileKey        String
+  size           Int
+  values         Json
+  createdById    String
+  createdAt      DateTime @default(now())
+
+  consultancy    Consultancy        @relation(fields: [consultancyId], references: [id], onDelete: Cascade)
+  client         Client             @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  template       DocTemplate        @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  version        DocTemplateVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  links          DocLink[]
+
+  @@index([consultancyId, createdAt])
+  @@index([clientId, createdAt])
+}
+
+// An expiring link to a generated PDF. Only a hash of the token is stored.
+model DocLink {
+  id            String    @id @default(cuid())
+  docId         String
+  tokenHash     String    @unique
+  expiresAt     DateTime
+  revokedAt     DateTime?
+  createdById   String
+  createdAt     DateTime  @default(now())
+  viewCount     Int       @default(0)
+  lastViewedAt  DateTime?
+
+  doc           GeneratedDoc @relation(fields: [docId], references: [id], onDelete: Cascade)
+
+  @@index([docId])
 }

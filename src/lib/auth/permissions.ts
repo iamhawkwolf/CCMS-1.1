@@ -2,13 +2,15 @@
 // requireCan(). Client users have no staff actions at all: they only use the portal (see src/app/portal).
 import type { Role } from "@prisma/client";
 
-export type Action = "team.manage" | "clients.create" | "clients.assign" | "settings.manage";
+export type Action = "team.manage" | "clients.create" | "clients.assign" | "settings.manage" | "templates.manage" | "documents.create";
 
 export const ACTION_ROLES: Record<Action, readonly Role[]> = {
   "team.manage": ["ADMIN"],
   "clients.create": ["ADMIN"],
   "clients.assign": ["ADMIN"],
   "settings.manage": ["ADMIN"],
+  "templates.manage": ["ADMIN"],
+  "documents.create": ["ADMIN", "CONSULTANT"],
 };
 
 export const can = (role: Role, action: Action): boolean => ACTION_ROLES[action].includes(role);
@@ -27,5 +29,7 @@ export const PERMISSION_TABLE: readonly PermissionRow[] = [
   { what: "Settings, feature switches and plan", admin: "yes", consultant: "no", client: "no" },
   { what: "Consultancy profile, logo and bank details", admin: "yes", consultant: "no", client: "no" },
   { what: "Own profile, signature and password", admin: "yes", consultant: "yes", client: "no" },
+  { what: "Edit letter templates", admin: "yes", consultant: "no", client: "no" },
+  { what: "Make letters and share them by link", admin: "All clients", consultant: "Assigned clients", client: "no" },
   { what: "Team: invite, deactivate, assign", admin: "yes", consultant: "no", client: "no" },
 ];

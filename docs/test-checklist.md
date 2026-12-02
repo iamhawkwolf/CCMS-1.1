@@ -226,3 +226,49 @@ Apply the new migration first (`npm run db:deploy`). With `EMAIL_PROVIDER=consol
 
 **Done when:** a user who forgot their password gets back in by email, and ten wrong tries in a row are blocked.
 
+## T4. Document templates and the PDF engine
+Apply the new migration first (`npm run db:deploy`), then `npm run demo:reset` so the demo has the starter templates. PDFs are stored like resumes: the local `uploads/` folder on your computer, or the Vercel Blob store on a hosted copy. Sign in as admin unless a step says otherwise. For the best check, upload a PNG logo (Settings, Consultancy profile) and a signature (My profile) first. The starter wordings are examples, not legal advice.
+
+**Template library (T4.2)**
+- [ ] The top bar has a **Documents** tab for admin and consultant, with Documents and Templates sub-tabs.
+- [ ] On a new account Templates is empty; "Add the starter set" adds six: offer letter, appointment letter, experience certificate, relieving letter, warning letter, salary revision letter. Pressing it again adds nothing ("You already have every starter template").
+- [ ] The demo account already has the six.
+- [ ] A consultant sees the list and can open a template, but has no "Add", "New template" or "Archive" buttons and the editor is read-only ("Only an admin can change templates").
+- [ ] "New template": name, kind, "start from the starter wording". A second template with the same name is refused.
+
+**Editor and preview (T4.1)**
+- [ ] Open the offer letter. The right side shows a preview with sample data: `₹12,00,000`, a date written as `04 January 2027`, a table of terms, and a note where the signature goes.
+- [ ] "Insert a field" adds `{{field}}` at the cursor. Type your own field, for example `{{candidate.noticeBuyout}}`: it is accepted and appears as a plain text box later.
+- [ ] Break the syntax on purpose: delete a `{{/if}}`, or write `{{offer.ctc | shout}}`. A red list names the line and the problem, the preview is replaced by a message, and "Save" is disabled.
+- [ ] `{{offer.ctc | words}}` shows the amount in Indian words ("Rupees Twelve Lakh Only"). Empty an optional field (department) in the preview data: its table row disappears.
+- [ ] "Open as PDF" opens a real PDF in a new tab with your logo, name, address and contact line, a coloured rule in your brand colour, the heading, the body and "Page 1 of 1" in the footer.
+- [ ] Add `+++` between two paragraphs: the PDF has two pages. A very long letter flows onto more pages with a small running header and correct "Page n of m".
+
+**Versions (T4.4)**
+- [ ] Change a sentence and "Save as new version": "Saved as version 2". Saving again without changes says "No changes to save".
+- [ ] The Versions list shows 1 and 2 with dates and your note; click version 1: its text and preview show below, with "Restore this version".
+- [ ] "Restore this version" creates version 3 with the old text; version 1 and 2 are unchanged.
+- [ ] Archive a template: it leaves the list (and the "Make a letter" picker) but stays under "Show archived templates"; letters already made from it still open.
+
+**Making a letter (T4.3)**
+- [ ] Documents, "Make a letter": choose a template and a client, Continue. The form asks only for things the app does not know (candidate name, designation, pay, dates). The letter date is pre-filled with today. A note says your letterhead, signer, the client's details and today's date are filled in.
+- [ ] Submit with a required box empty, a bad amount (`lots`) or a date written `04/01/2027`: each box shows its own message and nothing is made; what you typed stays.
+- [ ] A correct submission lands on the document page with the PDF shown in the page. It has your letterhead and logo, the client's name, the amount as `₹12,00,000` with the words, your name under "Yours sincerely" with your signature image above it, and a footer.
+- [ ] "Download PDF" saves it with a sensible name (for example `Offer of Employment - Zenith Logistics.pdf`).
+- [ ] Type a Hindi name (for example प्रिया) in a text box: the letter prints `?` for those letters and a red note explains. Upload a WebP logo: the letter is made without it and a note says to use PNG or JPEG.
+- [ ] A name like `**Priya** | Nair` or a reason that starts a line with `- ` or `# ` prints exactly as typed (no bold, bullet or heading).
+- [ ] A consultant can make letters only for clients assigned to them; picking another client by editing the address gives "That client was not found". The consultant's own name and signature are used, not the admin's.
+
+**Documents list and the version a letter used (T4.4)**
+- [ ] The Documents list shows title, client, template and version, date, who made it, and whether it has live links. The client chips filter it.
+- [ ] Edit the template (new version), then make another letter: the new one says the new version; the older letter still says the old one and still looks as it did.
+- [ ] "Values used" on a document lists what was typed.
+
+**Links that expire (T4.5)**
+- [ ] "Make a link" (1, 7 or 30 days) shows the address once, with Copy. Open it in a private window (not signed in): the PDF opens. The document page then shows "1 open" and the time.
+- [ ] "Withdraw" makes the link say "This link is not available". A link made for 1 day also stops working after a day (change the clock, or wait).
+- [ ] The PDF address `/api/documents/<id>` opens only when signed in as staff who can see that client: signed out, a consultant not assigned to the client, and a client portal user all get "Not found".
+- [ ] A wrong or made-up link address says "This link is not available".
+
+**Done when:** an offer letter is generated as a branded PDF from a template and opened through an expiring link.
+

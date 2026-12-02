@@ -45,6 +45,7 @@ Other commands: `npm test`, `npm run typecheck`, `npm run build`.
 | Notification outbox and delivery (WhatsApp, in-app) | `src/lib/notify.ts`, `src/lib/whatsapp/` |
 | Scheduler: deadline alerts, review and invoice reminders, calendar roll-forward | `src/lib/jobs/`, `scripts/worker.ts`, `src/app/api/cron/` |
 | In-app inbox | `src/app/app/inbox/` |
+| Letter templates (versioned), PDF letters with letterhead and signature, expiring links | `src/lib/docs/`, `src/app/app/templates/`, `src/app/app/documents/`, `src/app/d/`, fonts in `assets/fonts/` |
 
 ## How the important parts work
 
@@ -116,7 +117,6 @@ If you change a template's wording or parameter order in `src/lib/whatsapp/templ
 - **Resumes.** PDF and Word upload, text reading and form pre-fill are built (see roadmap section 3). Still to do: OCR for scans, masked client profile sheet, JD file upload, PDF watermarking.
 - **Analytics and monthly branded report.** Data is there; no pages yet.
 - **Time tracking timers and calendar sync.** Schema (`TimeEntry`) exists; no UI.
-- **Emailing invitations (links are shown on screen for now), password reset, rate limiting on login.**
 - **Data protection.** Candidate and employee data falls under India's DPDP Act: consent, retention and access logging need designing before real data goes in.
 - Prisma 7 will drop the `package.json#prisma` seed config; move to `prisma.config.ts` when upgrading.
 

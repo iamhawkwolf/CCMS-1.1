@@ -2,10 +2,13 @@ import { describe, expect, it } from "vitest";
 import { ACTION_ROLES, PERMISSION_TABLE, can, type Action } from "./permissions";
 
 describe("permissions", () => {
-  it("only admins manage the team, clients, assignments and settings", () => {
+  // Consultants may do their own work (making letters); everything that changes the account stays with admins.
+  const CONSULTANT_ACTIONS: Action[] = ["documents.create"];
+
+  it("only admins manage the team, clients, assignments, settings and templates", () => {
     for (const action of Object.keys(ACTION_ROLES) as Action[]) {
       expect(can("ADMIN", action)).toBe(true);
-      expect(can("CONSULTANT", action)).toBe(false);
+      expect(can("CONSULTANT", action)).toBe(CONSULTANT_ACTIONS.includes(action));
       expect(can("CLIENT_USER", action)).toBe(false);
     }
   });

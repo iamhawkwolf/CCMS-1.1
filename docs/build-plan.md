@@ -56,11 +56,11 @@ Today users come from seed data; there is no screen for people.
 
 **Done when:** a user who forgot their password gets back in by email, and ten wrong tries in a row are blocked.
 
-### T4. Document templates and PDF engine (Status: Not started)
+### T4. Document templates and PDF engine (Status: Built, not yet tested)
 Everything that produces a letter or report reuses this (offers, relieving letters, policies, invoices, monthly report).
 - T4.1 Template editor: text with fields such as `{{candidate.name}}` and `{{client.name}}`, preview with sample data.
 - T4.2 Template library per consultancy, with starter templates (offer, appointment, experience, relieving, warning, increment).
-- T4.3 Generate a PDF from a template with the consultancy's logo and signature.
+- T4.3 Generate a PDF from a template with the consultancy's logo and signature. (Latin text, rupee amounts and punctuation print; Hindi, Kannada and other scripts print as "?" with a warning until regional-language support. WebP logos are skipped with a warning: upload PNG or JPEG.)
 - T4.4 Version history of a template; a generated document keeps the version it used.
 - T4.5 Store generated files privately and open only through signed, expiring links.
 

@@ -35,6 +35,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     { href: "/app/tasks", label: "Tasks" },
     ...(visible("requisition_tracker") ? [{ href: "/app/requisitions", label: "Requisitions" }] : []),
     ...(visible("invoicing") ? [{ href: "/app/invoices", label: "Invoices" }] : []),
+    { href: "/app/documents", label: "Documents" },
     ...(can(ctx.role, "team.manage") ? [{ href: "/app/team", label: "Team" }] : []),
   ];
 
