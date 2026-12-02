@@ -88,7 +88,7 @@ export async function restoreVersion(db: Db, consultancyId: string, userId: stri
 
 interface Ctx { consultancyId: string; userId: string }
 
-async function loadImage(store: FileStore, key: string | null, type: string | null): Promise<PdfImage | null> {
+export async function loadImage(store: FileStore, key: string | null, type: string | null): Promise<PdfImage | null> {
   if (!key || !type) return null;
   const bytes = await store.get(key).catch(() => null);
   if (!bytes) return null;

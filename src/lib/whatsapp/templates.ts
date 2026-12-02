@@ -105,6 +105,27 @@ export const TEMPLATES = {
       { key: "outcome", example: "approved" },
     ],
   },
+  policy_ack: {
+    metaName: "ccms_policy_ack",
+    body: "Hello {{1}}, {{2}} has shared \"{{3}}\" with you. Please read it and confirm here: {{4}} The link works until {{5}}.",
+    params: [
+      { key: "name", example: "Priya" },
+      { key: "consultancy", example: "Acme HR Advisors" },
+      { key: "title", example: "Leave Policy, version 2" },
+      { key: "link", example: "https://app.example.in/p/abc123" },
+      { key: "expires", example: "28 Feb 2027" },
+    ],
+  },
+  policy_ack_reminder: {
+    metaName: "ccms_policy_ack_reminder",
+    body: "Hello {{1}}, a reminder to read and confirm \"{{2}}\": {{3}} The link works until {{4}}.",
+    params: [
+      { key: "name", example: "Priya" },
+      { key: "title", example: "Leave Policy, version 2" },
+      { key: "link", example: "https://app.example.in/p/abc123" },
+      { key: "expires", example: "28 Feb 2027" },
+    ],
+  },
   compliance_alert: {
     metaName: "ccms_compliance_alert",
     body: "{{1}} reminder: {{2}} for {{3}} is due on {{4}} ({{5}}).",

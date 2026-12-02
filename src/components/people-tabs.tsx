@@ -4,13 +4,14 @@ import { featuresFor } from "@/lib/features/server";
 import type { FeatureKey } from "@/lib/features/registry";
 import { Empty } from "@/components/ui";
 
-export type PeopleTab = "employees" | "vault" | "onboarding" | "leave" | "exits";
+export type PeopleTab = "employees" | "vault" | "onboarding" | "leave" | "exits" | "policies";
 
 const TABS: Array<{ id: PeopleTab; href: string; label: string; feature: FeatureKey }> = [
   { id: "employees", href: "/app/employees", label: "Employees", feature: "staff_profiles" },
   { id: "onboarding", href: "/app/onboarding", label: "Onboarding", feature: "onboarding" },
   { id: "leave", href: "/app/leave", label: "Leave", feature: "leave" },
   { id: "exits", href: "/app/exits", label: "Exits", feature: "exit" },
+  { id: "policies", href: "/app/policies", label: "Policies", feature: "policies" },
   { id: "vault", href: "/app/vault", label: "Document vault", feature: "document_vault" },
 ];
 

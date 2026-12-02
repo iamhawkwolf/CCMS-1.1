@@ -29,6 +29,10 @@ export function renderInApp(template: string, payload: unknown): InAppView {
       return { title: `${str(p.consultancy)}: ask for leave and see your balance`, body: `Use your private link. It works until ${str(p.expires)}.`, href };
     case "leave_decision":
       return { title: `Your ${str(p.type)} request was ${str(p.outcome)}`, body: [str(p.dates), str(p.note)].filter(Boolean).join(" · "), href };
+    case "policy_ack":
+      return { title: `Please read and confirm: ${str(p.title)}`, body: `${str(p.consultancy)} has shared it with you. The link works until ${str(p.expires)}.`, href };
+    case "policy_ack_reminder":
+      return { title: `Reminder: please read and confirm ${str(p.title)}`, body: `The link works until ${str(p.expires)}.`, href };
     case "hr_reminder":
       return { title: str(p.title), body: str(p.body), href };
     default:

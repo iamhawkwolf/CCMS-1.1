@@ -4,6 +4,7 @@ import type { Ctx } from "@/lib/auth/context";
 import { can } from "@/lib/auth/permissions";
 import { moduleOn } from "@/lib/hr/gate";
 import { upcomingHrDates } from "@/lib/hr/dates";
+import { waitingAcks } from "@/lib/hr/policy-service";
 import { employeeScope, headcountByClient } from "@/lib/hr/service";
 import { istToday } from "@/lib/time";
 import { staffDocWhere } from "@/lib/vault/service";
@@ -31,6 +32,8 @@ export async function HrSummary({ ctx }: { ctx: Ctx }) {
   const leaveWaiting = leaveOn ? await db.leaveRequest.count({ where: { status: "PENDING", employee: employeeScope(ctx) } }) : 0;
   const exitOn = await moduleOn(ctx, "exit");
   const leavingSoon = exitOn ? await db.exitCase.count({ where: { state: "OPEN", lastWorkingOn: { lte: new Date(today.getTime() + 14 * 86_400_000) }, employee: employeeScope(ctx) } }) : 0;
+  const policiesOn = await moduleOn(ctx, "policies");
+  const ackWaiting = policiesOn ? await waitingAcks(db, ctx, new Date()) : 0;
   const awaiting = onboardingOn ? await db.docRequest.count({ where: { consultancyId: ctx.consultancyId, employee: employeeScope(ctx), completedAt: null, revokedAt: null, expiresAt: { gt: new Date() } } }) : 0;
   const expiring = vaultOn ? await db.vaultDoc.count({ where: staffDocWhere(ctx, { deletedAt: null, expiresOn: { not: null, lte: new Date(today.getTime() + 30 * 86_400_000) } }) }) : 0;
 
@@ -38,7 +41,7 @@ export async function HrSummary({ ctx }: { ctx: Ctx }) {
     <Card className="mb-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <h2 className="h-section">People</h2>
-        <div className="flex items-center gap-2">{starting > 0 && <Link href="/app/onboarding"><Badge tone="blue">{starting} joining this week</Badge></Link>}{awaiting > 0 && <Link href="/app/onboarding"><Badge tone="dim">{awaiting} waiting on documents</Badge></Link>}{leavingSoon > 0 && <Link href="/app/exits"><Badge tone="dim">{leavingSoon} leaving within 2 weeks</Badge></Link>}{leaveWaiting > 0 && <Link href="/app/leave"><Badge tone="blue">{leaveWaiting} leave request{leaveWaiting === 1 ? "" : "s"} waiting</Badge></Link>}{expiring > 0 && <Link href="/app/vault?expiring=1"><Badge tone="red">{expiring} document{expiring === 1 ? "" : "s"} expiring or expired</Badge></Link>}<Link href="/app/employees" className="btn btn-sm">All employees</Link></div>
+        <div className="flex items-center gap-2">{starting > 0 && <Link href="/app/onboarding"><Badge tone="blue">{starting} joining this week</Badge></Link>}{awaiting > 0 && <Link href="/app/onboarding"><Badge tone="dim">{awaiting} waiting on documents</Badge></Link>}{ackWaiting > 0 && <Link href="/app/policies"><Badge tone="dim">{ackWaiting} acknowledgement{ackWaiting === 1 ? "" : "s"} waiting</Badge></Link>}{leavingSoon > 0 && <Link href="/app/exits"><Badge tone="dim">{leavingSoon} leaving within 2 weeks</Badge></Link>}{leaveWaiting > 0 && <Link href="/app/leave"><Badge tone="blue">{leaveWaiting} leave request{leaveWaiting === 1 ? "" : "s"} waiting</Badge></Link>}{expiring > 0 && <Link href="/app/vault?expiring=1"><Badge tone="red">{expiring} document{expiring === 1 ? "" : "s"} expiring or expired</Badge></Link>}<Link href="/app/employees" className="btn btn-sm">All employees</Link></div>
       </div>
       {people.length === 0 ? (
         <p className="dim text-sm">No employees yet. <Link href="/app/employees/new" className="underline">Add one</Link> or <Link href="/app/employees/import" className="underline">import a file</Link>.</p>

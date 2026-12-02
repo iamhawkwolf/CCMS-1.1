@@ -284,6 +284,11 @@ model Client {
   leaveSettings     LeaveSettings?
   holidays          Holiday[]
   leaveTypes        LeaveType[]
+  policies          Policy[]
+  handbooks         Handbook[]
+  policyIssues      PolicyIssue[]
+  poshCommittee     PoshCommittee?
+  poshReports       PoshReport[]
   tasks          Task[]
   requisitions   Requisition[]
   invoices       Invoice[]
@@ -369,6 +374,7 @@ model Employee {
   leaveLedger     LeaveLedger[]
   leaveLinks      LeaveLink[]
   exits           ExitCase[]
+  policyAcks      PolicyAck[]
 
   @@unique([clientId, empCode])
   @@index([clientId, status])
@@ -1239,4 +1245,157 @@ model FnfSheet {
   createdAt    DateTime  @default(now())
 
   exit         ExitCase  @relation(fields: [exitId], references: [id], onDelete: Cascade)
+}
+
+// ── T18: policies and handbook ───────────────────────────────────────────────
+
+// One policy for one client, made from a starter template (templateKey) or written from scratch ("custom"). Every change is a new version.
+model Policy {
+  id             String    @id @default(cuid())
+  clientId       String
+  templateKey    String
+  title          String
+  currentVersion Int       @default(1)
+  archivedAt     DateTime?
+  createdById    String?
+  createdAt      DateTime  @default(now())
+
+  client         Client          @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  versions       PolicyVersion[]
+
+  @@index([clientId, archivedAt])
+}
+
+// The text and the PDF of one version, with the date it takes effect. reviewedOn is the date a lawyer checked this wording (empty means not checked).
+model PolicyVersion {
+  id            String    @id @default(cuid())
+  policyId      String
+  version       Int
+  title         String
+  body          String
+  values        Json      @default("{}")
+  effectiveFrom DateTime
+  note          String?
+  reviewedOn    DateTime?
+  fileKey       String
+  fileName      String
+  size          Int
+  createdById   String?
+  createdAt     DateTime  @default(now())
+
+  policy        Policy        @relation(fields: [policyId], references: [id], onDelete: Cascade)
+  issues        PolicyIssue[]
+
+  @@unique([policyId, version])
+}
+
+// A handbook gathers chosen policies into one document with a contents page.
+model Handbook {
+  id             String    @id @default(cuid())
+  clientId       String
+  title          String
+  currentVersion Int       @default(1)
+  archivedAt     DateTime?
+  createdById    String?
+  createdAt      DateTime  @default(now())
+
+  client         Client            @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  versions       HandbookVersion[]
+
+  @@index([clientId, archivedAt])
+}
+
+// items is [{ policyId, versionId, title, version, effectiveFrom }]: the policy versions this edition was made from.
+model HandbookVersion {
+  id            String   @id @default(cuid())
+  handbookId    String
+  version       Int
+  title         String
+  intro         String?
+  items         Json
+  effectiveFrom DateTime
+  note          String?
+  allReviewed   Boolean  @default(false)
+  fileKey       String
+  fileName      String
+  size          Int
+  createdById   String?
+  createdAt     DateTime @default(now())
+
+  handbook      Handbook      @relation(fields: [handbookId], references: [id], onDelete: Cascade)
+  issues        PolicyIssue[]
+
+  @@unique([handbookId, version])
+}
+
+// A policy version or a handbook version sent to the people of a client to acknowledge. Exactly one of the two version ids is set.
+model PolicyIssue {
+  id                String    @id @default(cuid())
+  clientId          String
+  policyVersionId   String?
+  handbookVersionId String?
+  title             String
+  expiresAt         DateTime
+  note              String?
+  closedAt          DateTime?
+  createdById       String?
+  createdAt         DateTime  @default(now())
+
+  client            Client           @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  policyVersion     PolicyVersion?   @relation(fields: [policyVersionId], references: [id], onDelete: Cascade)
+  handbookVersion   HandbookVersion? @relation(fields: [handbookVersionId], references: [id], onDelete: Cascade)
+  acks              PolicyAck[]
+
+  @@index([clientId, createdAt])
+  @@index([policyVersionId])
+  @@index([handbookVersionId])
+}
+
+// One person's copy of an issue. The link token is stored only as a hash (tokenEnc is an encrypted copy used for reminders, when a key is set).
+model PolicyAck {
+  id             String    @id @default(cuid())
+  issueId        String
+  employeeId     String
+  tokenHash      String    @unique
+  tokenEnc       String?
+  sentAt         DateTime?
+  lastRemindedAt DateTime?
+  remindCount    Int       @default(0)
+  openedAt       DateTime?
+  acknowledgedAt DateTime?
+  ackName        String?
+  createdAt      DateTime  @default(now())
+
+  issue          PolicyIssue @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  employee       Employee    @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@unique([issueId, employeeId])
+  @@index([employeeId])
+}
+
+// The POSH Internal Committee of a client: members is [{ name, role, woman, contact, termEndsOn }].
+model PoshCommittee {
+  id          String    @id @default(cuid())
+  clientId    String    @unique
+  members     Json      @default("[]")
+  formedOn    DateTime?
+  updatedById String?
+  updatedAt   DateTime  @updatedAt
+
+  client      Client    @relation(fields: [clientId], references: [id], onDelete: Cascade)
+}
+
+// A record that the annual report for a calendar year was filed.
+model PoshReport {
+  id        String   @id @default(cuid())
+  clientId  String
+  year      Int
+  filedOn   DateTime
+  note      String?
+  filedById String?
+  createdAt DateTime @default(now())
+
+  client    Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@unique([clientId, year])
 }

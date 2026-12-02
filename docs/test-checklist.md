@@ -488,3 +488,48 @@ Apply the new migration first (`npm run db:deploy`), then `npm run demo:reset`. 
 **Not built:** the retention rule for archived records (T28), report pages (T23), a PDF of the full and final statement, tax calculation, and notice-period buy-out rules other than the waived-days and company-pays-days inputs.
 
 **Done when:** an exit runs from resignation to relieving letter, and the F&F sheet matches a hand calculation.
+
+## T18. Policies and handbook
+Apply the new migration first (`npm run db:deploy`), then `npm run demo:reset`. The demo then has, for Acme: a Leave policy (version 1, not checked by a lawyer), a Code of conduct (version 2, checked), the POSH policy and a handbook of the three. The leave policy has been sent to everyone at Acme: some have acknowledged, some opened it, and Mohan Das waits on a demo link at `/p/demo-policy-ack-token`. Acme's POSH committee has no external member and the 2025 annual report is not filed. Nothing is ever sent from the demo account. (PDFs need file storage; if it is not set up, the demo skips the policies.)
+
+**Templates and legal review (T18.1, T18.7)**
+- [ ] People > **Policies** lists seven starter templates: Leave, Code of conduct, POSH, Anti-harassment and discrimination, Work from home, Expense and travel, Disciplinary. Every one shows a red "Legal review needed before client use". Read two of them through for plain, sensible wording.
+- [ ] "Make this policy" (pick a client) opens a form of that template's details with sensible starting values and the same warning at the top.
+
+**Making a policy (T18.2, T18.4)**
+- [ ] Make a Work from home policy for Zenith with the starting values and today as the effective date: you land on the policy page, "Open the PDF" shows your letterhead, the client name, the heading "Work From Home Policy", the numbered sections, and a centred line "DRAFT: this wording has not been checked by a lawyer" at the top. The footer says Version 1.
+- [ ] Making the same policy for the same client again is refused ("already has one"). A blank required detail, or text in a number box, is refused naming the field.
+- [ ] Type `**bold** | x` or `{{company}}` into a text detail: the PDF shows it as typed, not as bold or a table or a filled field.
+- [ ] "Make a new version" > Change the details: change days from 2 to 3, set a new effective date, tick nothing else, add a note. Version 2 is saved, the PDF shows 3 days, "Version 2" in its footer and the new date in its first line. Version 1's PDF is unchanged in the history.
+- [ ] "Edit the wording": change a sentence and save: a new version. Saving with no change is refused. Typing `{{oops}}` is refused. `{{company}}`, `{{effective}}` and `{{version}}` still fill in.
+- [ ] Set "Checked by a lawyer on" to a date: the draft line disappears from that version's PDF and the policy shows a green or blue "checked" state. A future date is refused.
+- [ ] Policies list shows the version, effective date and checked state. "Archive this policy" removes it from the list; "Restore" brings it back.
+
+**Handbook (T18.3)**
+- [ ] Handbooks > choose Acme: its three policies are ticked. Make "Acme Textiles employee handbook": the PDF opens with the welcome note, a Contents list numbered 1 to 3 with each policy's version and date, then each policy on its own page starting with its numbered title.
+- [ ] Make a new version of the leave policy, then open the handbook: it says the leave policy "has a newer version". Make a new edition: the PDF now has the newer text. Earlier editions stay in the history.
+- [ ] A handbook with no policy ticked, or a name under 3 letters, is refused. A handbook including any unchecked policy shows "Legal review needed before client use".
+
+**Acknowledgements (T18.5)**
+- [ ] Open Acme's leave policy > "Send to employees": without ticking the box about the missing legal check it is refused; with it ticked it sends to every ACTIVE, on-notice or onboarding person at Acme who has not already acknowledged this version (the server log shows the WhatsApp text and the email). The result says how many were sent and how many have no phone or email.
+- [ ] Policies > "Who has and has not" (or the policy page's list) shows each person: Acknowledged, Opened not acknowledged, Sent not opened, or Could not be sent, with the date and the name they signed.
+- [ ] Open `/p/demo-policy-ack-token` in a private window (not signed in): it shows only Mohan's first name, the title and effective date, a "Read the policy (PDF)" button that opens the PDF, and a form. Submit without ticking the box or with a one-letter name: refused. Submit properly: "Thank you", and the page now shows "Confirmed on ... as <name>". Refreshing, or submitting again, changes nothing. The consultant's list shows Mohan as Acknowledged.
+- [ ] A wrong address, an expired or closed link shows "not valid / expired / no longer active". Nothing else about the person or colleagues is shown.
+- [ ] "Remind N who have not acknowledged" queues a reminder to each waiting person who has a phone or email, and says how many were left out (reminded in the last 2 days, five already sent). Press it twice in a row: the second time reminds no one. Without `ENCRYPTION_KEY` it says those people cannot be reminded and to make a new link.
+- [ ] "Make a new link" for one person shows the address once; the old link then stops working. "Close these links" ends the issue: the links say "no longer active".
+- [ ] Sending a newer version closes the earlier open send so each person holds one live link. A person who left (Exited) is not sent anything.
+- [ ] The dashboard People card shows "N acknowledgements waiting".
+
+**POSH (T18.6)**
+- [ ] POSH tab: a row for each client: people, committee, and the annual report ("Overdue" for Acme: the 2025 report was due 31 January 2026).
+- [ ] Open Acme: it lists the committee and says there is no external member. Edit the committee: add `Asha Trust | external | woman | 9845000002`: the note goes away and "Looks complete" shows. Try a line with a made-up role, or without a gender, or a bad term date: refused naming the line. A man as Presiding Officer, fewer than half women, or a term that has ended are each called out.
+- [ ] "Record a filed report" for 2025 with a filing date: the Overdue badge changes to the 2026 report ("Not yet due" until 45 days before 31 January). A future filing date or a year far back is refused. "Remove" undoes it.
+- [ ] A client with fewer than 10 people and no committee says an Internal Committee is not required below 10.
+- [ ] `npm run jobs:run -- --force` runs "posh-reminders": it queues an inbox note for the admin and assigned consultants 30 days before, 7 days before, on, and 7 days after the due date while the report is unfiled. Running it again queues nothing new.
+
+**Access and switches**
+- [ ] A consultant sees policies, handbooks, sends and POSH only for assigned clients; the PDF address for another client's version says not found. A client user in the portal sees none of it. Switching "Policies and handbook" off hides the tab and pages.
+
+**Not built:** the contents page has no page numbers (each policy starts on a new page, and the PDF footer numbers pages), policies written from scratch with no template, client sign-off or a portal view of the handbook, e-signatures beyond a typed name, translations, and automatic reminders for unacknowledged policies (the "Remind" button is manual). The wording of every template is a starting point and has not been checked by a lawyer.
+
+**Done when:** a policy is generated for a client, sent to employees, and acknowledgements are tracked.

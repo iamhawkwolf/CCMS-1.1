@@ -240,7 +240,8 @@ The full and final sheet is always a worksheet the consultant reviews and approv
 
 **Done when:** an exit runs from resignation to relieving letter, and the F&F sheet matches a hand calculation.
 
-### T18. Policies and handbook (Status: Not started)
+### T18. Policies and handbook (Status: Built, not yet tested)
+Seven starter templates live in code (`src/lib/hr/policy-templates.ts`), each with `reviewedOn: null` so every page and PDF says "Legal review needed before client use" until the platform owner records a lawyer's review date there. A consultant can also record the date a lawyer checked a client's version; until then its PDF carries a "not checked by a lawyer" line and sending needs a tick. Acknowledgement uses a hashed, expiring link and a typed name; reminders are manual. Not built: page numbers in the handbook's contents list, policies with no template, client sign-off, automatic acknowledgement reminders.
 - T18.1 Policy templates: leave, code of conduct, POSH, anti-harassment, work from home, expense, disciplinary.
 - T18.2 Fill in a client's details and generate the policy as a PDF (T4).
 - T18.3 Handbook that assembles chosen policies into one document with a contents page.

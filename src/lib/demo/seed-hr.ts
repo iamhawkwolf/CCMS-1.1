@@ -2,7 +2,7 @@
 // Called from resetDemo(). It only ever writes rows that belong to the demo consultancy's clients.
 import type { Client, PrismaClient } from "@prisma/client";
 import { encryptSecret, hasEncryptionKey } from "@/lib/crypto/secret";
-import { addDaysUtc, addMonthsUtc, utcDate } from "@/lib/hr/dates";
+import { addDaysUtc, addMonthsUtc, isoDate, utcDate } from "@/lib/hr/dates";
 import { istToday } from "@/lib/time";
 import { hashToken } from "@/lib/team/invites";
 import { storeNewDoc } from "@/lib/vault/service";
@@ -11,6 +11,9 @@ import { DEFAULT_LEAVE_TYPES, fixedHolidays, leaveDays } from "@/lib/hr/leave";
 import { ensureEntitlements } from "@/lib/hr/leave-service";
 import { DEFAULT_ASSETS, DEFAULT_HANDOVER, noticeServed } from "@/lib/hr/exit";
 import { computeFnf, type FnfInputs } from "@/lib/hr/fnf";
+import { defaultValues } from "@/lib/hr/policy";
+import { templateByKey } from "@/lib/hr/policy-templates";
+import { addPolicyVersion, createHandbook, createPolicy } from "@/lib/hr/policy-service";
 import type { VaultCat } from "@/lib/vault/rules";
 
 export interface HrSeedInput {
@@ -74,7 +77,8 @@ export async function seedHr(db: PrismaClient, input: HrSeedInput): Promise<HrSe
   const onboarding = await seedOnboarding(db, input, ids, today);
   const leave = await seedLeave(db, input, ids, today);
   const exits = await seedExit(db, input, ids, today);
-  return { employees: ids, counts: { employees: ROWS.length, vaultDocuments: vault, onboarding, leaveRequests: leave, exits } };
+  const policies = await seedPolicies(db, input, ids, today);
+  return { employees: ids, counts: { employees: ROWS.length, vaultDocuments: vault, onboarding, leaveRequests: leave, exits, policies } };
 }
 
 /** A one-page PDF with a line of text, so the demo documents open for real. */
@@ -227,4 +231,56 @@ async function seedExit(db: PrismaClient, input: HrSeedInput, emp: Record<string
   const done = await db.exitCase.create({ data: { employeeId: nisha.id, clientId: acme.id, kind: "RESIGNATION", state: "COMPLETED", noticeGivenOn: addDaysUtc(left, -30), lastWorkingOn: left, noticeDays: 30, reason: "Better offer elsewhere", reasonCategory: "Better opportunity", interview: { mainReason: "Better opportunity", liked: "The team", improve: "Clearer growth path", managerRating: "4", recommend: "yes", rehire: "yes" }, interviewedOn: addDaysUtc(left, -2), interviewedById: input.staff.meera, createdById: input.staff.meera, createdAt: addDaysUtc(left, -30), completedAt: addDaysUtc(left, 1), completedById: input.staff.meera } });
   await db.fnfSheet.create({ data: { exitId: done.id, inputs: nIn as never, lines: nr.lines as never, net: nr.net, status: "APPROVED", approvedAt: addDaysUtc(left, 1), approvedById: input.staff.meera, updatedById: input.staff.meera } });
   return 2;
+}
+
+/**
+ * Policies for Acme through the real service (so the PDFs and versions are real): a leave policy not yet checked by a lawyer, a
+ * conduct policy at version 2 that has been, the POSH policy and a handbook. The leave policy has been sent to everyone at Acme:
+ * some have acknowledged, one is waiting on a demo link. Acme's POSH committee has no external member, and its 2025 report is not filed.
+ * Nothing is queued for sending.
+ */
+async function seedPolicies(db: PrismaClient, input: HrSeedInput, emp: Record<string, string>, today: Date): Promise<number> {
+  const acme = input.clients.acme;
+  const consultancy = await db.consultancy.findUniqueOrThrow({ where: { id: input.consultancyId }, select: { name: true, plan: true } });
+  const admin = await db.user.findUniqueOrThrow({ where: { id: input.adminId }, select: { name: true, email: true } });
+  const ctx = { userId: input.adminId, name: admin.name, email: admin.email, role: "ADMIN" as const, consultancyId: input.consultancyId, consultancyName: consultancy.name, plan: consultancy.plan, isDemo: true, clientId: null };
+  const iso = (n: number) => isoDate(addDaysUtc(today, n));
+  let made = 0;
+  try {
+    const leave = await createPolicy(db, ctx, acme.id, "leave", defaultValues(templateByKey("leave")!), { effectiveFrom: iso(-60) });
+    if (!leave.ok) throw new Error(leave.error);
+    const conduct = await createPolicy(db, ctx, acme.id, "conduct", defaultValues(templateByKey("conduct")!), { effectiveFrom: iso(-200), reviewedOn: iso(-210), note: "First version" });
+    if (!conduct.ok) throw new Error(conduct.error);
+    const v2 = await addPolicyVersion(db, ctx, conduct.id, "details", { values: { ...defaultValues(templateByKey("conduct")!), hours: "9:00 am to 5:30 pm, Monday to Saturday" } }, { effectiveFrom: iso(-20), reviewedOn: iso(-30), note: "Working hours changed to include Saturday" });
+    if (!v2.ok) throw new Error(v2.error);
+    const posh = await createPolicy(db, ctx, acme.id, "posh", { ...defaultValues(templateByKey("posh")!), presiding: "Lakshmi Bhat", contact: "icc@acme.example" }, { effectiveFrom: iso(-60) });
+    if (!posh.ok) throw new Error(posh.error);
+    const book = await createHandbook(db, ctx, acme.id, { title: "Acme Textiles employee handbook", intro: "Welcome to Acme Textiles. These are the rules that help us work well together.", policyIds: [conduct.id, leave.id, posh.id], effectiveFrom: iso(-10) });
+    if (!book.ok) throw new Error(book.error);
+    made = 4;
+  } catch (e) {
+    console.warn("[demo] policies skipped:", e instanceof Error ? e.message : e);
+    return 0;
+  }
+
+  // The leave policy, sent to the people at Acme (no messages are queued from the demo).
+  const leaveVersion = await db.policyVersion.findFirstOrThrow({ where: { policy: { clientId: acme.id, templateKey: "leave" }, version: 1 }, select: { id: true } });
+  const people = await db.employee.findMany({ where: { clientId: acme.id, status: { in: ["ACTIVE", "ON_NOTICE", "ONBOARDING"] } }, orderBy: { name: "asc" }, select: { id: true, name: true } });
+  const issue = await db.policyIssue.create({ data: { clientId: acme.id, policyVersionId: leaveVersion.id, title: "Leave Policy, version 1", expiresAt: addDaysUtc(today, 21), note: "Please read before the new leave year", createdById: input.staff.meera, createdAt: addDaysUtc(today, -9) } });
+  const when = (n: number) => new Date(input.now.getTime() - n * 86_400_000);
+  let n = 0;
+  for (const p of people) {
+    const demo = p.id === emp.mohan;
+    const state = demo ? "sent" : n % 3 === 0 ? "opened" : n % 3 === 1 ? "done" : "sent";
+    n++;
+    await db.policyAck.create({ data: { issueId: issue.id, employeeId: p.id, tokenHash: hashToken(demo ? "demo-policy-ack-token" : `demo-ack-${p.id}`), sentAt: when(9), openedAt: state === "sent" ? null : when(8), acknowledgedAt: state === "done" ? when(7) : null, ackName: state === "done" ? p.name : null, createdAt: when(9) } });
+  }
+
+  // POSH: a committee with no external member, and no report filed for last year.
+  await db.poshCommittee.create({ data: { clientId: acme.id, formedOn: addDaysUtc(today, -400), updatedById: input.staff.meera, members: [
+    { name: "Lakshmi Bhat", role: "PRESIDING", woman: true, contact: "lakshmi.b@acme.example", termEndsOn: isoDate(addDaysUtc(today, 700)) },
+    { name: "Deepa Hegde", role: "MEMBER", woman: true, contact: "deepa.h@acme.example", termEndsOn: null },
+    { name: "Suresh Kamath", role: "MEMBER", woman: false, contact: "suresh.k@acme.example", termEndsOn: null },
+  ] as never } });
+  return made;
 }

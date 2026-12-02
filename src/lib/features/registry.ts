@@ -20,7 +20,8 @@ export type FeatureKey =
   | "document_vault"
   | "onboarding"
   | "leave"
-  | "exit";
+  | "exit"
+  | "policies";
 
 export interface FeatureDef {
   key: FeatureKey;
@@ -134,6 +135,14 @@ export const FEATURES: readonly FeatureDef[] = [
     key: "exit",
     label: "Exit and full and final",
     description: "Log a resignation or termination, track handover and assets, an exit interview, a full and final worksheet, relieving and experience letters, and attrition numbers.",
+    minPlan: "STARTER",
+    defaultOn: true,
+    parent: "staff_profiles",
+  },
+  {
+    key: "policies",
+    label: "Policies and handbook",
+    description: "Make a client's HR policies from starter templates as PDFs with versions, gather them into a handbook, send them to employees to acknowledge, and keep POSH committee and annual report records.",
     minPlan: "STARTER",
     defaultOn: true,
     parent: "staff_profiles",
