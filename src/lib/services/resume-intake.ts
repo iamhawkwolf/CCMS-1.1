@@ -9,8 +9,9 @@ import { decryptSecretStrict, encryptSecret, encryptionKey } from "@/lib/crypto/
 import { getStore } from "@/lib/storage";
 import { checkEndpoint, getResume, listResumes, type S3Config, type S3Object } from "@/lib/storage/s3";
 import { MAX_RESUME_BYTES, MIME, detectKind, extractText, type ResumeKind } from "@/lib/resume/file";
-import { looksScanned, ocrConfig, ocrPdf } from "@/lib/resume/ocr";
+import { OCR_MAX_BYTES, looksScanned, ocrConfig, ocrPdf } from "@/lib/resume/ocr";
 import { readResume } from "@/lib/resume/parse";
+import { aiReadResume, type AiResume } from "@/lib/resume/ai-read";
 import type { Ctx } from "@/lib/auth/context";
 
 export const sha256 = (buf: Buffer): string => createHash("sha256").update(buf).digest("hex");
@@ -29,6 +30,26 @@ interface ReadOutcome {
   scanned: boolean;
   name: string | null;
   unsure: number;
+}
+
+/** The AI reading wins where it found a value; the rule-based reading fills what it left empty. */
+function fromAi(ai: AiResume, r: ReturnType<typeof readResume>, scanned: boolean): ReadOutcome {
+  const f = r.fields;
+  const employers = (ai.employers.length ? ai.employers : r.employers).filter((e) => !ai.currentCompany || e.toLowerCase() !== ai.currentCompany.toLowerCase());
+  return {
+    extracted: {
+      name: ai.name ?? f.name, email: ai.email ?? f.email, phone: ai.phone ?? f.phone, location: ai.location ?? r.location,
+      currentCompany: ai.currentCompany ?? f.currentCompany, experienceYears: ai.experienceYears ?? f.experienceYears,
+      currentCtc: ai.currentCtc ?? f.currentCtc, expectedCtc: ai.expectedCtc ?? f.expectedCtc, noticeDays: ai.noticeDays ?? f.noticeDays,
+      currentTitle: ai.currentTitle, summary: ai.summary, experience: ai.experience, certifications: ai.certifications,
+      skills: ai.skills.length ? ai.skills : r.skills, education: ai.education.length ? ai.education : r.education, employers,
+    },
+    confidence: { unsure: [], scanned: false, ocrNote: null, readerVersion: r.readerVersion, reader: "ai", hadText: true },
+    ocr: scanned,
+    scanned: false,
+    name: ai.name ?? f.name,
+    unsure: 0,
+  };
 }
 
 /** Text from the file (by OCR if it is a scan and OCR is on), then the reader. Never throws on an unreadable file. */
@@ -53,8 +74,20 @@ export async function readFile(buf: Buffer, kind: ResumeKind, allowOcr: boolean,
     }
   }
   const r = readResume(text);
+  // The whole-resume reader (Claude) goes first when it is switched on: it sees every page and fills what the rules cannot (location, title, history).
+  if (allowOcr) {
+    const cfg = ocrConfig();
+    if (cfg) {
+      const input = kind === "pdf" && buf.length <= OCR_MAX_BYTES ? { pdf: buf } : text.trim() ? { text } : null;
+      if (input) {
+        const ai = await aiReadResume(input, cfg, ocrFetch);
+        if (ai.ok) return fromAi(ai.resume, r, scanned);
+        ocrNote = ocrNote ?? ai.error;
+      }
+    }
+  }
   return {
-    extracted: { ...r.fields, skills: r.skills, education: r.education, employers: r.employers },
+    extracted: { ...r.fields, location: r.location, skills: r.skills, education: r.education, employers: r.employers },
     confidence: { unsure: r.unsure, scanned: scanned && !ocr, ocrNote, readerVersion: r.readerVersion, hadText: !looksScanned(text) },
     ocr,
     scanned: scanned && !ocr,

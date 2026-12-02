@@ -4,7 +4,7 @@ import { maskContactDetails } from "@/lib/jd/mask";
 import { extractEducation, extractEmployers, extractSkills } from "./sections";
 
 /** Bump when the rules change, so a stored reading can be told from a newer one (and corrections say which reader made them). */
-export const READER_VERSION = 2;
+export const READER_VERSION = 3;
 
 export interface ParsedResume {
   name: string | null;
@@ -74,6 +74,8 @@ export interface ReadResume {
   fields: ParsedResume;
   /** Fields that have a value but were a weak guess: show them marked "check this". */
   unsure: ParsedField[];
+  /** From a "Location:" or "Current location:" line, when there is one. */
+  location: string | null;
   skills: string[];
   education: string[];
   employers: string[];
@@ -124,7 +126,9 @@ export function readResume(text: string): ReadResume {
   if (fields.currentCompany && !company.sure) unsure.push("currentCompany");
   if (fields.experienceYears !== null && fields.experienceYears > 40) unsure.push("experienceYears");
 
-  return { fields, unsure, skills: extractSkills(lines), education: extractEducation(lines), employers: extractEmployers(lines, fields.currentCompany), readerVersion: READER_VERSION };
+  const loc = labelled(clean, /(?:current |present |preferred )?location|current city|city/);
+  const location = loc ? loc.replace(/s*[|;].*$/, "").replace(/[.,]+$/, "").slice(0, 60) || null : null;
+  return { fields, unsure, location, skills: extractSkills(lines), education: extractEducation(lines), employers: extractEmployers(lines, fields.currentCompany), readerVersion: READER_VERSION };
 }
 
 export function parseResume(text: string): ParsedResume {

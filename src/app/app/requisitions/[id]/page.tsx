@@ -299,6 +299,15 @@ export default async function RequisitionPage({ params, searchParams }: { params
               </div>
             )}
             {draft && <Notice>Read from {draft.fileName}{(draft.confidence as { scanned?: boolean } | null)?.scanned ? ". It looks like a scan and no text could be read: fill the details in by hand, the file is still attached." : draft.ocr ? ". It was a scan, read by the scan reader." : "."} Check every field below: these are guesses.{unsure.size ? " Fields marked \"check this\" were the weakest." : ""}</Notice>}
+            {draft && (typeof pre.summary === "string" || list("experience").length > 0 || list("certifications").length > 0) && (
+              <div className="glass-flat mb-4 grid gap-2 p-4 text-sm">
+                <div className="faint text-xs">Also read from the resume (for you; only the fields below go on the profile)</div>
+                {typeof pre.currentTitle === "string" && pre.currentTitle && <div><span className="faint">Current role: </span>{pre.currentTitle}</div>}
+                {typeof pre.summary === "string" && pre.summary && <p>{pre.summary}</p>}
+                {list("experience").length > 0 && <div><div className="faint text-xs">Work history</div><ul className="list-disc pl-5">{list("experience").map((x) => <li key={x}>{x}</li>)}</ul></div>}
+                {list("certifications").length > 0 && <div><div className="faint text-xs">Certifications</div><p>{list("certifications").join(" · ")}</p></div>}
+              </div>
+            )}
             <form key={draft?.id ?? "blank"} action={submitProfile.bind(null, id)} className="grid gap-4 sm:grid-cols-2">
               <fieldset disabled={req.status !== "OPEN"} className="contents">
               {draft && <input type="hidden" name="uploadId" value={draft.id} />}
@@ -306,7 +315,7 @@ export default async function RequisitionPage({ params, searchParams }: { params
               <Field label="Current company" hint={chk("currentCompany")}><input className="input" name="currentCompany" defaultValue={dv("currentCompany")} /></Field>
               <Field label="Phone" hint={chk("phone")}><input className="input" name="phone" inputMode="tel" defaultValue={dv("phone")} /></Field>
               <Field label="Email" hint={chk("email")}><input className="input" name="email" type="email" defaultValue={dv("email")} /></Field>
-              <Field label="Location"><input className="input" name="location" /></Field>
+              <Field label="Location"><input className="input" name="location" defaultValue={dv("location")} /></Field>
               <Field label="Skills" hint="Separate with commas."><input className="input" name="skills" defaultValue={list("skills").join(", ")} /></Field>
               <Field label="Experience (years)" hint={chk("experienceYears")}><input className="input" name="experienceYears" type="number" step="0.5" min={0} defaultValue={dv("experienceYears")} /></Field>
               <Field label="Notice period (days)"><input className="input" name="noticeDays" type="number" min={0} defaultValue={dv("noticeDays")} /></Field>
