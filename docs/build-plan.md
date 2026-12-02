@@ -161,7 +161,7 @@ Built notes: the calendar file is a link (the candidate's page and `/api/intervi
 
 **Done when:** an interview is booked through a link, both sides get reminders, and the client's feedback appears on the profile.
 
-### T11. Offer and joining (Status: Not started)
+### T11. Offer and joining (Status: Built, not yet tested)
 - T11.1 Offer record: designation, CTC breakup, joining date, location, validity.
 - T11.2 Offer letter generated from a template (T4); the client approves it first.
 - T11.3 Candidate accepts or declines from a link; counter-offer note.
@@ -170,6 +170,8 @@ Built notes: the calendar file is a link (the candidate's page and `/api/intervi
 - T11.6 Replacement guarantee period stored per placement; an early exit inside it opens a replacement requisition.
 - T11.7 Marking "Joined" counts toward openings and closes the requisition when full (exists).
 - T11.8 Offer pipeline view across clients.
+
+Built notes: the client sees the offer's numbers, not the letter (it carries the candidate's address). The guarantee days are set on each offer (default 90); T12 will default them from the client's fee terms. The WhatsApp template `ccms_offer_sent` needs Meta approval. A candidate who declines is moved to Rejected; one who accepts but does not join is moved to Rejected with the reason.
 
 **Done when:** an offer goes out, the candidate accepts by link, and marking joined closes the opening.
 

@@ -48,6 +48,13 @@ What was checked and built in for requisitions (T5), the candidate pool (T6) and
 - Panel and video links are validated (emails; https only). The calendar file removes line breaks from anything a person typed, so a title cannot add lines to it.
 - Reminder messages carry the signed link in the outbox until sent; the cleanup job wipes it.
 
+## T11: offers
+- The candidate's offer page and letter use a signed token for that offer only. An offer that is still a draft, with the client, or approved but not sent cannot be opened by its link. The letter opens only once the offer has been sent.
+- The status moves only along the paths in `offer/rules.ts` and each move is claimed with a "still in the status I read" condition, so the client's approval and the candidate's answer cannot both win. A candidate cannot answer after the last day.
+- Approval is the client's: a client user can only approve or ask for changes on an offer for their own client's candidate that is waiting on them. Staff cannot send an offer that is not approved.
+- The client is shown the offer's figures, not the letter (it holds the candidate's address).
+- Joining and leaving are recorded once each (claimed with a condition), and a replacement requisition is opened only for a departure inside the guarantee.
+
 ## Open items (not done)
 - A link visitor can act without being identified (the optional name they type is not verified). Anyone who has the link can shortlist or reject until it is withdrawn.
 - **No Content-Security-Policy yet.** A strict one needs nonces for Next.js's inline scripts and should be tried on a staging copy first.

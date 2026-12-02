@@ -12,7 +12,9 @@ import { StageBadge } from "@/components/stage";
 import { Badge, Card, Empty, ErrorLine, Notice, PageHeader, fmtDate } from "@/components/ui";
 import { InterviewDetailsFields, SlotFields } from "@/components/interview-fields";
 import { MODE_LABEL, RECOMMENDATIONS, STATUS_LABEL as IV_STATUS, fmtIst, type Mode } from "@/lib/interview/rules";
-import { addClientComment, bulkReview, interviewFeedbackAsClient, offerTimesAsClient, reviewProfile } from "../../actions";
+import { componentsOf, fmtDay } from "@/lib/services/offer";
+import { STATUS_LABEL as OFFER_STATUS } from "@/lib/offer/rules";
+import { addClientComment, bulkReview, decideOffer, interviewFeedbackAsClient, offerTimesAsClient, reviewProfile } from "../../actions";
 
 export const metadata: Metadata = { title: "Candidates" };
 
@@ -33,6 +35,7 @@ export default async function PortalRequisition({ params, searchParams }: { para
   const focus = sp.profile ? rows.find((r) => r.profileId === sp.profile) ?? null : null;
   // Internal notes never leave the consultancy: they are filtered out in the query, not on the page.
   const ivs = focus ? await db.interview.findMany({ where: { profileId: focus.profileId }, orderBy: { round: "asc" }, include: { feedbacks: { select: { id: true, rating: true, authorName: true, recommendation: true }, orderBy: { createdAt: "asc" } } } }) : [];
+  const offers = focus ? await db.offer.findMany({ where: { profileId: focus.profileId, status: { notIn: ["DRAFT", "WITHDRAWN"] } }, orderBy: { createdAt: "desc" }, take: 5 }) : [];
   const thread = focus ? await db.profileComment.findMany({ where: { profileId: focus.profileId, internal: false }, orderBy: { createdAt: "asc" }, take: 100 }) : [];
   const q = (extra: Record<string, string | null>) => {
     const p = new URLSearchParams();
@@ -108,6 +111,28 @@ export default async function PortalRequisition({ params, searchParams }: { para
                       <button className="btn btn-sm btn-danger" name="to" value="REJECTED" type="submit">Reject</button>
                     </div>
                   </form>
+                )}
+                {offers.length > 0 && (
+                  <div>
+                    <h3 className="h-section mb-2">Offer</h3>
+                    <ul className="grid gap-2">
+                      {offers.map((o) => (
+                        <li key={o.id} className="glass-flat p-3 text-sm">
+                          <div className="flex flex-wrap items-center justify-between gap-2"><span className="font-medium">{o.designation}: ₹{o.ctc.toLocaleString("en-IN")} a year</span><Badge tone={o.status === "PENDING_APPROVAL" ? "blue" : o.status === "ACCEPTED" ? "green" : "dim"}>{o.status === "PENDING_APPROVAL" ? "Waiting for you" : OFFER_STATUS[o.status]}</Badge></div>
+                          <p className="faint text-xs">Joining {fmtDay(o.joiningDate)} · open until {fmtDay(o.validUntil)}{o.location ? ` · ${o.location}` : ""}</p>
+                          <p className="faint text-xs">{componentsOf(o).map((c) => `${c.name} ₹${c.annual.toLocaleString("en-IN")}`).join(" · ")}</p>
+                          {o.approvalNote && <p className="dim mt-1 text-xs">Your note: {o.approvalNote}</p>}
+                          {o.status === "PENDING_APPROVAL" && (
+                            <form action={decideOffer.bind(null, id, focus.profileId, o.id)} className="mt-2 grid gap-2">
+                              <input className="input" name="note" maxLength={500} placeholder="A note (needed if you ask for changes)" aria-label="Note" />
+                              <div className="flex flex-wrap gap-2"><button className="btn btn-sm btn-primary" name="decision" value="approve" type="submit">Approve this offer</button><button className="btn btn-sm" name="decision" value="changes" type="submit">Ask for changes</button></div>
+                              <p className="faint text-xs">Nothing reaches the candidate until you approve.</p>
+                            </form>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 )}
                 {(ivs.length > 0 || ["SUBMITTED", "SHORTLISTED", "INTERVIEW_SCHEDULED"].includes(focus.stage)) && (
                   <div>

@@ -176,6 +176,7 @@ model Consultancy {
   candidateImports CandidateImport[]
   storageConnections StorageConnection[]
   sharePacks       SharePack[]
+  offers           Offer[]
   resumeCorrections ResumeCorrection[]
   // T7.7: keep the consultant's corrections to the resume reader as examples (never names, phones or emails). Off until an admin agrees.
   keepCorrections  Boolean  @default(false)
@@ -601,6 +602,7 @@ model Profile {
   interviews       Interview[]
   packItems        SharePackItem[]
   comments         ProfileComment[]
+  offers           Offer[]
   candidate        Candidate?   @relation(fields: [candidateId], references: [id], onDelete: SetNull)
 
   @@index([requisitionId, stage])
@@ -994,6 +996,75 @@ model ProfileComment {
   profile    Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
 
   @@index([profileId, createdAt])
+}
+
+enum OfferStatus {
+  DRAFT
+  PENDING_APPROVAL // with the client, who approves before the candidate sees it
+  CHANGES_REQUESTED
+  APPROVED
+  SENT // with the candidate
+  ACCEPTED
+  DECLINED
+  LAPSED // nobody answered before the offer's last day
+  WITHDRAWN
+}
+
+enum JoiningStatus {
+  PENDING
+  CONFIRMED
+  JOINED
+  DID_NOT_JOIN
+}
+
+// T11: an offer to a candidate, and (after they accept) their joining and the replacement guarantee. A joined offer is a placement.
+model Offer {
+  id                       String        @id @default(cuid())
+  consultancyId            String
+  profileId                String
+  status                   OfferStatus   @default(DRAFT)
+  designation              String
+  department               String?
+  location                 String?
+  reportingTo              String?
+  probationMonths          Int?
+  noticeDays               Int?
+  candidateAddress         String?
+  // Annual CTC in rupees and its parts, [{ name, annual }], which add up to it exactly.
+  ctc                      Int
+  breakup                  Json
+  joiningDate              DateTime // the calendar date, stored as UTC midnight
+  validUntil               DateTime // last day the candidate can say yes
+  // The generated letter (a GeneratedDoc id), kept as text so the offer outlives the file.
+  docId                    String?
+  // What the client said when approving or asking for changes.
+  approvalNote             String?
+  approvedAt               DateTime?
+  approvedById             String?
+  sentAt                   DateTime?
+  respondedAt              DateTime?
+  counterNote              String?
+  declineReason            String?
+  // T11.5 joining
+  joining                  JoiningStatus @default(PENDING)
+  confirmedOn              DateTime?
+  joinedOn                 DateTime?
+  didNotJoinReason         String?
+  // T11.6 replacement guarantee
+  guaranteeDays            Int           @default(90)
+  guaranteeEndsOn          DateTime?
+  earlyExitOn              DateTime?
+  earlyExitReason          String?
+  replacementRequisitionId String?
+  createdById              String?
+  createdAt                DateTime      @default(now())
+  updatedAt                DateTime      @updatedAt
+
+  consultancy              Consultancy   @relation(fields: [consultancyId], references: [id], onDelete: Cascade)
+  profile                  Profile       @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@index([consultancyId, status])
+  @@index([profileId])
 }
 
 // T3: password reset links. Only a hash of the token is stored, like invitations.

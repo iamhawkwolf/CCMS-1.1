@@ -9,6 +9,7 @@ import { runCleanup } from "./cleanup";
 import { runComplianceAlerts } from "./compliance-alerts";
 import { runInvoiceReminders } from "./invoice-reminders";
 import { runInterviewReminders } from "./interview-reminders";
+import { runOfferJobs } from "./offer-jobs";
 import { runRequisitionAlerts } from "./requisition-alerts";
 import { runReviewReminders } from "./review-reminders";
 
@@ -22,6 +23,7 @@ export const JOBS: readonly JobDef[] = [
   { name: "review-reminders", everyMinutes: 60, run: runReviewReminders },
   { name: "requisition-alerts", everyMinutes: 60, run: runRequisitionAlerts },
   { name: "interview-reminders", everyMinutes: 30, run: runInterviewReminders },
+  { name: "offers", everyMinutes: 60, run: runOfferJobs },
   { name: "invoice-reminders", everyMinutes: 60, run: runInvoiceReminders },
   {
     name: "deliver",

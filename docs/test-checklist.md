@@ -591,3 +591,47 @@ Apply the new migration first (`npm run db:deploy`), then `npm run demo:reset`. 
 - [ ] A consultant sees only interviews at assigned clients.
 
 **Done when:** an interview is booked through a link, both sides get reminders, and the client's feedback appears on the profile.
+
+## T11. Offer and joining
+Apply the new migration first (`npm run db:deploy`), then `npm run demo:reset`. You need the starter letter templates (Documents, Templates, "Add the starter set"; the demo has them) and, for the letter, your letterhead details. In the demo: Divya Menon (Acme, Senior Accountant) has an offer waiting for the client's approval (the demo client can approve it), Vikram Joshi (Zenith) has an offer out with the candidate, and Anand Raman (Bluewave) is a placement inside its guarantee. Messages and jobs: `npm run jobs:run -- --force`; nothing real is sent for the demo.
+
+**Drafting and the letter (T11.1, T11.2)**
+- [ ] On a candidate who has been interviewed (Interview scheduled or Offered), "Offer" has "Make an offer": designation, annual CTC, joining date, offer open until, department, location, reports to, probation, notice period, replacement guarantee (days), the candidate's address, and a CTC breakup.
+- [ ] Leave the breakup empty: a standard split is made (basic 40%, house rent half of basic, special allowance for the rest) and adds up to the CTC. Type your own parts that do not add up: refused, saying by how much.
+- [ ] Refused with a message: a joining date that has passed, a joining date before the last day to accept, an offer open until a day that has passed, a CTC that is not a number, a breakup that is over or short.
+- [ ] Saving moves a candidate who was at Interview scheduled to Offered. A second offer for the same candidate is refused while the first is live.
+- [ ] "Make the letter" with an offer-letter template: a branded PDF with the candidate's name, designation, CTC (with the amount in words), joining date and validity. "Open the offer letter" shows it. Editing the offer afterwards clears the letter, so it has to be made again.
+- [ ] "Send to the client for approval" is disabled until the letter exists.
+
+**The client approves first (T11.2)**
+- [ ] As the client (`client@demo.test`), open Senior Accountant and click Divya Menon: an "Offer" block shows the designation, CTC, the breakup, joining date and validity, with "Approve this offer" and "Ask for changes". The client sees the numbers, not the letter.
+- [ ] "Ask for changes" needs a note; the consultant's inbox says the client needs changes and the offer shows the note. Edit it and send it again. "Approve" tells the consultant, and the offer becomes "Approved by the client".
+- [ ] The client of another consultancy or another client cannot approve it (a changed address is "not found").
+- [ ] The offer cannot be sent to the candidate until it is approved.
+
+**The candidate answers (T11.3)**
+- [ ] "Send the offer to the candidate" (after approval) queues an email and a WhatsApp message with a link, and shows the link on the offer. Open it in a private window: the consultancy, role, CTC, breakup, joining date, "Open until" and "Read your offer letter (PDF)". An offer still in draft or with the client says not found at the same address.
+- [ ] "Accept the offer" works once; the offer becomes Accepted and the consultant has an inbox note.
+- [ ] "Decline" needs a reason: the offer becomes Declined, the candidate is moved to Rejected, and the consultant is told why.
+- [ ] "I would like to discuss something" needs a note; the offer stays open, shows the candidate's note to staff, and the consultant is told.
+- [ ] After the last day, the page says the time has passed and the answer buttons are gone. Changing the link by one character is "not found". The letter link works only for an offer that has been sent.
+
+**Lapsing and reminders (T11.4)**
+- [ ] Run the jobs with an offer whose last day is within two days: the candidate gets an email "closes tomorrow" and the recruiter an inbox note; running again repeats nothing.
+- [ ] Set an offer's last day to yesterday (via the database or a demo date) and run the jobs: it becomes Lapsed by itself and the recruiter is told. A lapsed offer can be edited and sent again.
+
+**Joining (T11.5, T11.7)**
+- [ ] On an Accepted offer: "Candidate confirmed the joining date" marks it confirmed. "Mark as joined" with a date moves the candidate to Joined; when every opening is filled the requisition closes by itself (see Activity).
+- [ ] "Did not join" needs a reason: the candidate becomes Rejected, the opening stays open, and the offer says why.
+- [ ] A week before and the day before the joining date, the candidate gets an email and the recruiter an inbox note; once the date has passed without an outcome, the recruiter is nudged once.
+- [ ] A joining date in the future cannot be marked as joined.
+
+**Replacement guarantee (T11.6)**
+- [ ] After "Mark as joined", the offer shows "Guarantee until <date>" (the joining date plus the guarantee days). Anand Raman in the demo is inside his.
+- [ ] "Record that they left" with a date inside the guarantee: a new Open requisition is created from the original, one opening, marked as a free replacement, and the page jumps to it. The original's Activity says it was copied.
+- [ ] A date after the guarantee only records the exit, with a message that no replacement was opened. A leaving date before the joining date is refused. It cannot be recorded twice.
+
+**The pipeline (T11.8)**
+- [ ] A new top tab, "Offers", shows every offer across your clients with candidate, role and client, offer, status, joining date, days left to accept and recruiter. Filters: In progress, Accepted not joined, Joined, Declined or lapsed, each with a count. A consultant sees only assigned clients.
+
+**Done when:** an offer goes out, the candidate accepts by link, and marking joined closes the opening.

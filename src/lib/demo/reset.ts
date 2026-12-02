@@ -9,7 +9,7 @@ import { resetDemo, type DemoResult } from "./seed";
 export async function resetDemoWithAlerts(): Promise<DemoResult> {
   const result = await resetDemo(db);
   try {
-    await runDueJobs({ force: true, only: ["compliance-alerts", "review-reminders", "requisition-alerts", "interview-reminders", "invoice-reminders", "deliver"] });
+    await runDueJobs({ force: true, only: ["compliance-alerts", "review-reminders", "requisition-alerts", "interview-reminders", "offers", "invoice-reminders", "deliver"] });
   } catch (e) {
     console.error("[demo] reminder pass failed:", e instanceof Error ? e.message : e);
   }

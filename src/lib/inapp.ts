@@ -32,6 +32,16 @@ export function renderInApp(template: string, payload: unknown): InAppView {
       return { title: `${str(p.candidate)} booked an interview`, body: `${str(p.requisition)} · ${str(p.at)}`, href };
     case "interview_feedback":
       return { title: `Interview feedback on ${str(p.candidate)}: ${str(p.rating)}/5`, body: `${str(p.requisition)} · ${str(p.recommendation).toLowerCase()}`, href };
+    case "offer_update":
+      return { title: `Offer for ${str(p.candidate)} ${str(p.what)}`, body: str(p.requisition), href };
+    case "offer_approval":
+      return { title: `An offer for ${str(p.role)} needs your approval`, body: `Open the portal to review the offer for ${str(p.requisition)}.`, href };
+    case "offer_sent":
+      return { title: `Your offer for ${str(p.role)}`, body: `From ${str(p.consultancy)}. Please read it and answer by ${str(p.until)}.`, href };
+    case "offer_expiring":
+      return { title: `Your offer for ${str(p.role)} closes ${str(p.when)}`, body: `From ${str(p.consultancy)}. Open the link to accept or decline.`, href };
+    case "joining_reminder":
+      return { title: `Your joining date for ${str(p.role)}: ${str(p.when)}`, body: `From ${str(p.consultancy)}. Open the link for your offer and the details.`, href };
     case "profile_pack":
       return { title: `${str(p.count)} candidate profile${Number(p.count) === 1 ? "" : "s"} for ${str(p.requisition)}`, body: `Shared by ${str(p.consultancy)}. Open the secure link to review them.`, href };
     case "requisition_assigned":

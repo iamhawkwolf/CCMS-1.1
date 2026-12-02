@@ -122,7 +122,7 @@ export async function resetDemo(db: PrismaClient, now = new Date()): Promise<Dem
     [
       { name: "Priya Nair", phone: "9845012345", email: "priya.nair@mail.example", company: "Sundaram Fabrics", years: 7, ctc: 720000, expected: 850000, notice: 30, stage: "SUBMITTED", daysAgo: 5 },
       { name: "Arjun Rao", phone: "9845012346", email: "arjun.rao@mail.example", company: "Kaveri Mills", years: 5.5, ctc: 640000, expected: 780000, notice: 45, stage: "SUBMITTED", daysAgo: 1 },
-      { name: "Divya Menon", phone: "9845012347", email: "divya.m@mail.example", company: "Lotus Textiles", years: 8, ctc: 800000, expected: 900000, notice: 60, stage: "SHORTLISTED", daysAgo: 4 },
+      { name: "Divya Menon", phone: "9845012347", email: "divya.m@mail.example", company: "Lotus Textiles", years: 8, ctc: 800000, expected: 900000, notice: 60, stage: "OFFERED", daysAgo: 4 },
       { name: "Karthik S", phone: "9845012348", email: "karthik.s@mail.example", company: "Brigade Garments", years: 6, ctc: 700000, expected: 820000, notice: 30, stage: "INTERVIEW_SCHEDULED", daysAgo: 6 },
       { name: "Sneha Pillai", phone: "9845012349", email: "sneha.p@mail.example", company: "Orchid Exports", years: 4, ctc: 520000, expected: 640000, notice: 15, stage: "REJECTED", daysAgo: 9 },
     ],
@@ -245,6 +245,16 @@ export async function resetDemo(db: PrismaClient, now = new Date()): Promise<Dem
     { profileId: first[0]!.id, authorId: clientUser.id, authorName: clientUser.name, side: "CLIENT", internal: false, body: "Can she join the Hosur plant for the first month?", createdAt: at(-2) },
     { profileId: first[0]!.id, authorId: meera.id, authorName: meera.name, side: "STAFF", internal: false, body: "Yes, she confirmed on the call. I will send the dates.", createdAt: at(-2) },
     { profileId: first[0]!.id, authorId: meera.id, authorName: meera.name, side: "STAFF", internal: true, body: "She is also talking to Kaveri Mills. Push for a quick decision.", createdAt: at(-1) },
+  ] });
+
+  // Offers in three states: waiting for the client's approval (the demo client can approve it), out with a candidate, and a placement inside its guarantee.
+  const bk = (ctc: number) => { const basic = Math.round(ctc * 0.4); const hra = Math.round(basic / 2); return [{ name: "Basic", annual: basic }, { name: "House rent allowance", annual: hra }, { name: "Special allowance", annual: ctc - basic - hra }]; };
+  const day = (n: number) => { const d = at(n); return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())); };
+  const pid = (name: string) => profileIds.find((x) => x.name === name)!.id;
+  await db.offer.createMany({ data: [
+    { consultancyId: c.id, profileId: pid("Divya Menon"), status: "PENDING_APPROVAL", designation: "Senior Accountant", department: "Finance", location: "Bengaluru", reportingTo: "Finance Controller", probationMonths: 6, noticeDays: 60, ctc: 900000, breakup: bk(900000), joiningDate: day(35), validUntil: day(10), guaranteeDays: 90, createdById: meera.id },
+    { consultancyId: c.id, profileId: pid("Vikram Joshi"), status: "SENT", designation: "Fleet Operations Manager", department: "Operations", location: "Pune", ctc: 1700000, breakup: bk(1700000), joiningDate: day(40), validUntil: day(4), sentAt: at(-2), approvedAt: at(-3), guaranteeDays: 90, createdById: karan.id },
+    { consultancyId: c.id, profileId: pid("Anand Raman"), status: "ACCEPTED", designation: "QA Analyst", department: "Quality", location: "Chennai", ctc: 600000, breakup: bk(600000), joiningDate: day(-20), validUntil: day(-30), sentAt: at(-32), approvedAt: at(-33), respondedAt: at(-31), joining: "JOINED", joinedOn: day(-20), guaranteeDays: 90, guaranteeEndsOn: day(70), createdById: karan.id },
   ] });
 
   const jdText = "We are hiring a Senior Accountant for our Bengaluru plant.\nCTC 6 to 9 LPA. Send CVs to hr@acme.example or call Ravi on +91 98000 00001.";

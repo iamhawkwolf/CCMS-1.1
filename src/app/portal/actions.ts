@@ -9,6 +9,7 @@ import { addProfileComment, reviewAsClient } from "@/lib/services/client-review"
 import { checkClientReview, checkThreadComment } from "@/lib/requisition/review";
 import { checkFeedback, parseDetails, readSlots } from "@/lib/interview/rules";
 import { offerSlots, submitFeedback } from "@/lib/services/interview";
+import { clientDecision } from "@/lib/services/offer";
 import { notifyTeam } from "@/lib/services/team-notify";
 import { recordEvent } from "@/lib/services/requisition-admin";
 
@@ -90,6 +91,18 @@ export async function interviewFeedbackAsClient(requisitionId: string, profileId
   const iv = await db.interview.findFirst({ where: { id: interviewId, profileId, profile: { requisitionId, requisition: { clientId: ctx.clientId, consultancyId: ctx.consultancyId } } }, select: { id: true } });
   if (!iv) return here(requisitionId, `error=${encodeURIComponent("That interview was not found.")}`);
   const res = await submitFeedback({ consultancyId: ctx.consultancyId, plan: ctx.plan, userId: ctx.userId, name: ctx.name }, interviewId, f.value, "CLIENT", ctx.clientId);
+  revalidatePath(`/portal/requisitions/${requisitionId}`);
+  here(requisitionId, `profile=${encodeURIComponent(profileId)}&${res.ok ? "done=1" : "error=" + encodeURIComponent(res.error)}`);
+}
+
+/** T11.2: the client approves an offer, or asks for changes, before the candidate sees it. */
+export async function decideOffer(requisitionId: string, profileId: string, offerId: string, form: FormData): Promise<void> {
+  const ctx = await portalGuard();
+  const decision = String(form.get("decision") ?? "");
+  if (decision !== "approve" && decision !== "changes") return here(requisitionId, `profile=${encodeURIComponent(profileId)}&error=${encodeURIComponent("Choose approve or ask for changes.")}`);
+  const onIt = await db.offer.findFirst({ where: { id: offerId, profileId, profile: { requisitionId, requisition: { clientId: ctx.clientId, consultancyId: ctx.consultancyId } } }, select: { id: true } });
+  if (!onIt) return here(requisitionId, `error=${encodeURIComponent("That offer was not found.")}`);
+  const res = await clientDecision({ consultancyId: ctx.consultancyId, plan: ctx.plan, userId: ctx.userId, name: ctx.name }, ctx.clientId, offerId, decision, String(form.get("note") ?? "") || null);
   revalidatePath(`/portal/requisitions/${requisitionId}`);
   here(requisitionId, `profile=${encodeURIComponent(profileId)}&${res.ok ? "done=1" : "error=" + encodeURIComponent(res.error)}`);
 }

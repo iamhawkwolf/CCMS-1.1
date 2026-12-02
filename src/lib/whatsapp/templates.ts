@@ -85,6 +85,16 @@ export const TEMPLATES = {
       { key: "link", example: "https://app.example.com/i/abc123" },
     ],
   },
+  offer_sent: {
+    metaName: "ccms_offer_sent",
+    body: "Hello from {{1}}: your offer for {{2}} is ready. Please read it and answer by {{3}}: {{4}}",
+    params: [
+      { key: "consultancy", example: "Acme HR Advisors" },
+      { key: "role", example: "Senior Accountant" },
+      { key: "until", example: "20 Dec 2026" },
+      { key: "link", example: "https://app.example.com/o/abc123" },
+    ],
+  },
   compliance_alert: {
     metaName: "ccms_compliance_alert",
     body: "{{1}} reminder: {{2}} for {{3}} is due on {{4}} ({{5}}).",

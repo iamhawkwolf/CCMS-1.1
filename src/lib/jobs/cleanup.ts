@@ -29,6 +29,6 @@ export async function runCleanup(now: Date): Promise<Record<string, number>> {
     }
   }
   // A shared-pack link travels in the outbox row until it is sent. Once sent (or given up on) the link is wiped from the row.
-  const links = (await db.notification.updateMany({ where: { template: { in: ["profile_pack", "profile_pack_shared", "interview_update"] }, status: { in: ["SENT", "FAILED", "SKIPPED"] }, createdAt: { lt: new Date(now.getTime() - 3 * 24 * 60 * 60_000) }, NOT: { payload: { equals: { redacted: true } } } }, data: { payload: { redacted: true } } })).count;
+  const links = (await db.notification.updateMany({ where: { template: { in: ["profile_pack", "profile_pack_shared", "interview_update", "offer_sent", "offer_expiring", "joining_reminder"] }, status: { in: ["SENT", "FAILED", "SKIPPED"] }, createdAt: { lt: new Date(now.getTime() - 3 * 24 * 60 * 60_000) }, NOT: { payload: { equals: { redacted: true } } } }, data: { payload: { redacted: true } } })).count;
   return { limits, resets, emails, imports, resumes, links };
 }
