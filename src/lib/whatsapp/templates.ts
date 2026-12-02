@@ -64,6 +64,17 @@ export const TEMPLATES = {
       { key: "link", example: "https://app.example.com/p/abc123" },
     ],
   },
+  client_action: {
+    metaName: "ccms_client_action",
+    body: "Update from {{1}}: {{2}} has {{3}} {{4}} candidate(s) for {{5}}. Open the app for details.",
+    params: [
+      { key: "consultancy", example: "Acme HR Advisors" },
+      { key: "client", example: "Acme Textiles" },
+      { key: "action", example: "shortlisted" },
+      { key: "count", example: "2" },
+      { key: "requisition", example: "Senior Accountant" },
+    ],
+  },
   compliance_alert: {
     metaName: "ccms_compliance_alert",
     body: "{{1}} reminder: {{2}} for {{3}} is due on {{4}} ({{5}}).",

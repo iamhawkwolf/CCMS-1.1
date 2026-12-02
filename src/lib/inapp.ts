@@ -14,11 +14,16 @@ export function renderInApp(template: string, payload: unknown): InAppView {
     case "profile_stage_changed":
     case "client_reviewed_profile": {
       const stage = STAGE_LABEL[p.stage as Stage] ?? str(p.stage);
-      const who = template === "client_reviewed_profile" ? "Client reviewed a profile" : `${str(p.candidate)} moved`;
-      return { title: `${who}: ${stage}`, body: [str(p.requisition), p.comment ? `"${str(p.comment)}"` : ""].filter(Boolean).join(" · "), href };
+      const many = Number(p.count) > 1;
+      const who = template === "client_reviewed_profile" ? (many ? `Client reviewed ${str(p.count)} profiles` : p.candidate ? `Client reviewed ${str(p.candidate)}` : "Client reviewed a profile") : `${str(p.candidate)} moved`;
+      return { title: `${who}: ${stage}`, body: [str(p.requisition), p.reason ? str(p.reason) : "", p.comment ? `"${str(p.comment)}"` : ""].filter(Boolean).join(" · "), href };
     }
     case "requisition_raised":
       return { title: `New requisition: ${str(p.title)}`, body: `${str(p.openings)} opening(s) raised in the client portal`, href };
+    case "client_commented":
+      return { title: `Client comment on ${str(p.candidate)}`, body: [str(p.requisition), p.comment ? `"${str(p.comment)}"` : ""].filter(Boolean).join(" · "), href };
+    case "review_escalation":
+      return { title: `Waiting on ${str(p.client)}: ${str(p.count)} profile${Number(p.count) === 1 ? "" : "s"} for ${str(p.requisition)}`, body: `Not reviewed for ${str(p.days)} days. Two reminders have gone out already.`, href };
     case "profile_pack":
       return { title: `${str(p.count)} candidate profile${Number(p.count) === 1 ? "" : "s"} for ${str(p.requisition)}`, body: `Shared by ${str(p.consultancy)}. Open the secure link to review them.`, href };
     case "requisition_assigned":

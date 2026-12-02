@@ -17,6 +17,8 @@ import { diffCorrections } from "@/lib/resume/corrections";
 import { parseLines } from "@/lib/resume/sections";
 import { getStore } from "@/lib/storage";
 import { importFromStorage, registerUploaded, rereadUpload } from "@/lib/services/resume-intake";
+import { addProfileComment } from "@/lib/services/client-review";
+import { checkThreadComment } from "@/lib/requisition/review";
 
 const num = z.preprocess((v) => (v === "" || v == null ? null : Number(v)), z.number().nonnegative().nullable());
 const str = z.string().trim().transform((v) => (v === "" ? null : v)).nullable().optional();
@@ -334,4 +336,17 @@ export async function addFromPool(requisitionId: string, candidateId: string): P
   await audit(ctx.consultancyId, ctx.userId, "candidate.submit_from_pool", "Candidate", c.id, { requisitionId });
   revalidatePath(`/app/requisitions/${requisitionId}`);
   back(requisitionId, "notice", res.warning ? `${c.name} was added. ${res.warning}` : `${c.name} was added from the pool and shows to the client now.`);
+}
+
+/** T9.8: a comment on a candidate. Ticked "internal", only staff ever see it; otherwise the client sees it in the portal. */
+export async function addStaffComment(requisitionId: string, profileId: string, form: FormData): Promise<void> {
+  const ctx = await requireCan("requisitions.manage");
+  const req = await loadReq(ctx, requisitionId);
+  if (!req) redirect("/app/requisitions");
+  const body = checkThreadComment(String(form.get("body") ?? ""));
+  if (!body.ok) return back(requisitionId, "error", body.error);
+  const res = await addProfileComment({ consultancyId: ctx.consultancyId, plan: ctx.plan, profileId, requisitionId, side: "STAFF", internal: form.get("internal") === "yes", authorId: ctx.userId, authorName: ctx.name, body: body.value });
+  if (!res.ok) return back(requisitionId, "error", res.error);
+  revalidatePath(`/app/requisitions/${requisitionId}`);
+  redirect(`/app/requisitions/${requisitionId}`);
 }

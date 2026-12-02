@@ -9,7 +9,7 @@ import { resolveAll } from "@/lib/features/resolve";
 import { FeatureSwitches } from "@/components/feature-switches";
 import { Badge, Card, DueBadge, Empty, PageHeader, fmtDate } from "@/components/ui";
 import { InviteForm } from "@/components/invite-form";
-import { assignConsultant, regenerateCompliance } from "../actions";
+import { assignConsultant, regenerateCompliance, setReviewReminderDays } from "../actions";
 import { createInvite, unassignClient } from "../../team/actions";
 import { STATUS_LABEL } from "@/lib/requisition/rules";
 import { completeTask } from "../../tasks/actions";
@@ -87,6 +87,11 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
                   ))}
                 </ul>
               )}
+              <form action={setReviewReminderDays.bind(null, id)} className="mt-4 flex flex-wrap items-end gap-2 border-t pt-3" style={{ borderColor: "var(--line)" }}>
+                <label className="field"><span>Remind this client about unreviewed candidates after (days)</span><input className="input !w-24" name="days" type="number" min={1} max={30} defaultValue={client.reviewReminderDays} required /></label>
+                <button className="btn btn-sm" type="submit">Save</button>
+                <span className="faint text-xs">A second reminder goes at twice that, and the admins are told at three times.</span>
+              </form>
             </Card>
           )}
         </div>

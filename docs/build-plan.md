@@ -130,7 +130,7 @@ Built notes: the sheet is a page (print-friendly), not a PDF. Links are signed t
 
 **Done when:** you pick three profiles, share one masked pack by WhatsApp, see that the client opened it, and the client cannot reach any contact detail or original file.
 
-### T9. Client review and tracking (Status: Exists, to extend)
+### T9. Client review and tracking (Status: Built, not yet tested)
 Exists: stage moves, shortlist and reject comments, interview request, review reminders.
 - T9.1 Client portal profile list as a table with filters and a side panel for each candidate.
 - T9.2 Rejection reasons (picklist plus note) reported back to the consultant.
@@ -140,6 +140,8 @@ Exists: stage moves, shortlist and reject comments, interview request, review re
 - T9.6 One page "Waiting on client" across all clients, sorted by days waiting.
 - T9.7 Instant notification to the consultant on every client action, in the inbox and optionally on WhatsApp.
 - T9.8 Comment thread per profile visible to both sides, with an internal-only note type for the consultant.
+
+Built notes: chasers go at N, 2N and 3N days (N set per client) and the third step tells the recruiter and admins instead of the client. The client is not notified of staff comments (they see them when they next open the portal). The WhatsApp template `ccms_client_action` needs Meta approval like the others.
 
 **Done when:** the client rejects with a reason, the consultant is notified at once, and the "Waiting on client" page shows what is stuck and for how long.
 

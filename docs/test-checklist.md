@@ -500,3 +500,45 @@ Apply the new migration first (`npm run db:deploy`), then `npm run demo:reset`: 
 - [ ] `npm run jobs:run -- --force cleanup` reports `links`: the links in sent notifications older than three days are wiped from the outbox.
 
 **Done when:** you pick three profiles, share one masked pack by WhatsApp, see that the client opened it, and the client cannot reach any contact detail or original file.
+
+## T9. Client review and tracking
+Apply the new migration first (`npm run db:deploy`), then `npm run demo:reset`. In the demo, Priya Nair (Acme, Senior Accountant) has a short conversation with an internal note, two rejected candidates carry reasons, and several candidates have been waiting a while. Reminders and escalations appear after the jobs have run: `npm run jobs:run -- --force`.
+
+**The portal table and side panel (T9.1)**
+- [ ] As the client (`client@demo.test`), open Senior Accountant. Candidates are a table: name, experience, expected CTC, notice period, stage, and how many days a candidate has been waiting for review (red from a week).
+- [ ] The stage chips above filter the table ("To review", Shortlisted, ...) with counts; the filter survives clicking a candidate.
+- [ ] Click a name: a side panel opens with the full masked sheet, the review buttons and the conversation. "Close" shuts it.
+- [ ] No phone, email or resume link appears anywhere (see T8); with blind mode on for the client the names are initials.
+
+**Rejection reasons (T9.2)**
+- [ ] Reject from the panel without choosing a reason: refused ("Choose a reason..."). With a reason, the candidate becomes Rejected and the panel says "Rejected: Expects more than we can pay".
+- [ ] "Another reason" needs a few words in the comment box.
+- [ ] As staff, the requisition shows the reason under the candidate and in Activity ("Rejected: reason: comment"). The consultant's inbox says what was rejected and why.
+- [ ] Shortlist and "Request interview" need no reason.
+
+**Bulk shortlist or reject (T9.3)**
+- [ ] Tick three candidates in the table and press Shortlist: all three move and a note says "3 candidates updated". Tick two others, choose a reason, Reject: both are rejected with that reason.
+- [ ] Reject with no reason ticked: refused and nothing changes. Candidates already past review (Interview, Offered...) have no checkbox.
+- [ ] The consultant gets one inbox note for the batch, not one per candidate.
+
+**Notifying the consultant at once (T9.7)**
+- [ ] Every client action (single, bulk or from a shared link) produces an inbox note for the requisition's recruiter (or, with no recruiter, everyone assigned to the client), naming the requisition, the action, the reason and the comment.
+- [ ] If the recruiter has a WhatsApp number saved and WhatsApp reminders are on for the client, a "client_action" message is also queued (printed by the console provider, never sent for the demo). Switch WhatsApp reminders off for the client and none is queued.
+
+**Comments on a candidate (T9.8)**
+- [ ] In the portal panel, send a comment. As staff, open the requisition: under that candidate "Conversation (n)" shows it, marked Client. The recruiter has a "Client comment" note.
+- [ ] As staff, add a comment without ticking Internal: the client sees it in the panel, signed with your name and the consultancy. Tick Internal: the client never sees it (check the portal), and staff see "Internal: the client cannot see this".
+- [ ] The demo candidate Priya Nair already has a client question, a staff answer and an internal note.
+
+**Chasing (T9.4)**
+- [ ] On a client page (Requisitions card), "Remind this client about unreviewed candidates after (days)" can be set from 1 to 30; 0 or 31 is refused.
+- [ ] With the limit at 3 days, run the jobs: candidates waiting 3 or more days produce one reminder per requisition (WhatsApp, printed), and the candidate's chaser count goes to 1. Running the jobs again the same day does nothing more.
+- [ ] After the client has waited twice as long, the next run sends a second reminder; after three times as long the recruiter and the admins get an inbox note and an email "Waiting on <client>: N profiles ...", and the count shows "Admins told" on the Waiting page.
+- [ ] A client without a WhatsApp contact still reaches the escalation step.
+- [ ] A candidate that has been reviewed stops being chased; a requisition that is on hold is not chased.
+
+**The tracker and the Waiting page (T9.5, T9.6)**
+- [ ] A requisition shows "Where the candidates are": a count for each stage and, in red from a week, how long the oldest candidate has been waiting, with names and days.
+- [ ] A new top tab, "Waiting on client", lists every unreviewed candidate across your clients, longest wait first, with role, client, recruiter, days, and how many chasers went out. "Only my requisitions" narrows it. A consultant sees only assigned clients.
+
+**Done when:** the client rejects with a reason, the consultant is notified at once, and the "Waiting on client" page shows what is stuck and for how long.

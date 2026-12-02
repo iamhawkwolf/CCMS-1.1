@@ -10,6 +10,7 @@ import { BrandMark } from "@/components/brand-mark";
 import { SheetView } from "@/components/sheet-view";
 import { StageBadge } from "@/components/stage";
 import { Empty, ErrorLine, Notice } from "@/components/ui";
+import { REJECTION_REASONS } from "@/lib/requisition/review";
 import { packReview } from "./actions";
 
 export const metadata: Metadata = { title: "Candidate profiles", robots: { index: false, follow: false }, referrer: "no-referrer" };
@@ -56,6 +57,7 @@ export default async function SharedPack({ params, searchParams }: { params: Pro
             <form action={packReview.bind(null, token, one.profileId)} className="glass mt-4 grid gap-3 p-4">
               <label className="field"><span>Your name (optional)</span><input className="input" name="who" maxLength={60} autoComplete="name" /></label>
               <label className="field"><span>Comment (optional)</span><input className="input" name="comment" maxLength={500} /></label>
+              <label className="field"><span>If rejecting: the reason</span><select className="input" name="reason" defaultValue=""><option value="">Choose a reason</option>{REJECTION_REASONS.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}</select></label>
               <div className="flex flex-wrap gap-2">
                 {allowedNextStages(one.stage).includes("SHORTLISTED") && <button className="btn btn-primary" name="to" value="SHORTLISTED" type="submit">Shortlist</button>}
                 {allowedNextStages(one.stage).includes("INTERVIEW_SCHEDULED") && <button className="btn" name="to" value="INTERVIEW_SCHEDULED" type="submit">Request interview</button>}

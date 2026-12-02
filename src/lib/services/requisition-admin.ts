@@ -87,7 +87,7 @@ export async function loadTimeline(ctx: Ctx, requisitionId: string): Promise<Tim
   const people = new Map<string, Person>(users.map((u) => [u.id, { name: u.name, isClient: u.role === "CLIENT_USER" }]));
   return buildTimeline(
     reqEvents.map((e) => ({ id: e.id, kind: e.kind, actorId: e.actorId, reason: e.reason, data: e.data, at: e.at })),
-    profileEvents.map((e) => ({ id: e.id, profileName: e.profile.name, fromStage: e.fromStage, toStage: e.toStage, comment: e.comment, actorId: e.actorId, at: e.at })),
+    profileEvents.map((e) => ({ id: e.id, profileName: e.profile.name, fromStage: e.fromStage, toStage: e.toStage, comment: e.comment, reason: e.reason, actorId: e.actorId, at: e.at })),
     people,
   );
 }

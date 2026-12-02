@@ -63,3 +63,16 @@ export async function assignConsultant(clientId: string, form: FormData): Promis
   await audit(ctx.consultancyId, ctx.userId, "client.assign", "Client", clientId, { userId });
   revalidatePath(`/app/clients/${clientId}`);
 }
+
+/** T9.4: how many days a candidate may sit unreviewed before the client is reminded (then a second reminder at twice that, and the admins are told at three times). */
+export async function setReviewReminderDays(clientId: string, form: FormData): Promise<void> {
+  const ctx = await requireCan("requisitions.manage");
+  const client = await getClientFor(ctx, clientId);
+  if (!client) redirect("/app/clients");
+  const days = Number(form.get("days"));
+  if (!Number.isInteger(days) || days < 1 || days > 30) redirect(`/app/clients/${clientId}?error=${encodeURIComponent("Enter a whole number of days from 1 to 30.")}`);
+  await db.client.update({ where: { id: clientId }, data: { reviewReminderDays: days } });
+  await audit(ctx.consultancyId, ctx.userId, "client.review_reminder_days", "Client", clientId, { days });
+  revalidatePath(`/app/clients/${clientId}`);
+  redirect(`/app/clients/${clientId}`);
+}

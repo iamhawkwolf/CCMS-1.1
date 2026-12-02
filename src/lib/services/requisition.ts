@@ -86,14 +86,16 @@ export async function addProfile(req: { id: string; clientId: string; consultanc
   return { ok: true, profileId: profile.id, warning };
 }
 
-export async function moveProfile(profileId: string, to: Stage, opts: { comment?: string | null; actorId: string | null; interviewAt?: Date | null; notifyUserId?: string | null; consultancyId: string; plan: Plan; clientId: string }): Promise<{ ok: boolean; error?: string }> {
+export async function moveProfile(profileId: string, to: Stage, opts: { comment?: string | null; reason?: string | null; actorId: string | null; interviewAt?: Date | null; notifyUserId?: string | null; consultancyId: string; plan: Plan; clientId: string }): Promise<{ ok: boolean; error?: string }> {
   const profile = await db.profile.findUnique({ where: { id: profileId }, include: { requisition: true } });
   if (!profile || profile.requisition.consultancyId !== opts.consultancyId || profile.requisition.clientId !== opts.clientId) return { ok: false, error: "Profile not found" };
   if (!canMove(profile.stage, to)) return { ok: false, error: `Cannot move from ${STAGE_LABEL[profile.stage]} to ${STAGE_LABEL[to]}` };
 
-  await db.$transaction(async (tx) => {
-    await tx.profile.update({ where: { id: profileId }, data: { stage: to, stageChangedAt: new Date(), clientComment: opts.comment ?? profile.clientComment } });
-    await tx.profileEvent.create({ data: { profileId, fromStage: profile.stage, toStage: to, comment: opts.comment, actorId: opts.actorId } });
+  const moved = await db.$transaction(async (tx) => {
+    // The stage in the where clause stops two people moving the same candidate at once from both succeeding.
+    const claim = await tx.profile.updateMany({ where: { id: profileId, stage: profile.stage }, data: { stage: to, stageChangedAt: new Date(), clientComment: opts.comment ?? profile.clientComment, rejectionReason: to === "REJECTED" ? (opts.reason ?? null) : null } });
+    if (claim.count !== 1) return false;
+    await tx.profileEvent.create({ data: { profileId, fromStage: profile.stage, toStage: to, comment: opts.comment, reason: opts.reason ?? null, actorId: opts.actorId } });
     if (to === "INTERVIEW_SCHEDULED" && opts.interviewAt) await tx.interview.create({ data: { profileId, scheduledAt: opts.interviewAt } });
 
     // Close the requisition automatically once every opening is filled.
@@ -105,7 +107,9 @@ export async function moveProfile(profileId: string, to: Stage, opts: { comment?
         await tx.requisitionEvent.create({ data: { requisitionId: profile.requisitionId, kind: "CLOSED", actorId: null, data: { joined, openings: profile.requisition.openings } } });
       }
     }
+    return true;
   });
+  if (!moved) return { ok: false, error: "Someone else just changed this candidate. Refresh and try again." };
 
   if (opts.notifyUserId) {
     await queueSafely({ consultancyId: opts.consultancyId, plan: opts.plan, clientId: opts.clientId, channel: "IN_APP", to: opts.notifyUserId, template: "profile_stage_changed", payload: { candidate: profile.name, requisition: profile.requisition.title, stage: to, comment: opts.comment ?? null } });

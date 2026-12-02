@@ -36,6 +36,11 @@ What was checked and built in for requisitions (T5), the candidate pool (T6) and
 - A client acting from a link can only shortlist, reject or ask for an interview, on a candidate in that pack, with a comment of up to 500 characters. The action is recorded as "Client (shared link)".
 - The signed link sits in the outbox row until the message is sent; the cleanup job then wipes it from rows older than three days.
 
+## T9: client review
+- One function (`reviewAsClient`) handles every client decision, from the portal, in bulk, or from a link. It only touches profiles of that client in that consultancy (and that requisition), so a forged id changes nothing. A reject needs a reason from a fixed list.
+- A candidate's stage is changed with a "still in the stage I read" condition, so two clicks at once cannot both succeed.
+- Comments: internal notes are refused when the author is a client, and are removed from the portal's query itself (not hidden on the page). Comment text is shown as plain text.
+
 ## Open items (not done)
 - A link visitor can act without being identified (the optional name they type is not verified). Anyone who has the link can shortlist or reject until it is withdrawn.
 - **No Content-Security-Policy yet.** A strict one needs nonces for Next.js's inline scripts and should be tried on a staging copy first.

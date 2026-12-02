@@ -5,13 +5,10 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireClientUser } from "@/lib/auth/context";
 import { isFeatureOn } from "@/lib/features/server";
-import { moveProfile } from "@/lib/services/requisition";
+import { addProfileComment, reviewAsClient } from "@/lib/services/client-review";
+import { checkClientReview, checkThreadComment } from "@/lib/requisition/review";
 import { notifyTeam } from "@/lib/services/team-notify";
 import { recordEvent } from "@/lib/services/requisition-admin";
-import type { Stage } from "@/lib/requisition/stages";
-
-// Clients may shortlist, reject or ask for an interview. Offers and joining are the consultant's call.
-const CLIENT_STAGES: Stage[] = ["SHORTLISTED", "REJECTED", "INTERVIEW_SCHEDULED"];
 
 export async function raiseRequisition(form: FormData): Promise<void> {
   const ctx = await requireClientUser();
@@ -24,15 +21,45 @@ export async function raiseRequisition(form: FormData): Promise<void> {
   revalidatePath("/portal");
 }
 
-export async function reviewProfile(requisitionId: string, profileId: string, form: FormData): Promise<void> {
+async function portalGuard() {
   const ctx = await requireClientUser();
   if (!(await isFeatureOn("client_portal", ctx.consultancyId, ctx.plan, ctx.clientId))) redirect("/portal");
-  const to = String(form.get("to")) as Stage;
-  if (!CLIENT_STAGES.includes(to)) return;
-  const req = await db.requisition.findFirst({ where: { id: requisitionId, clientId: ctx.clientId, consultancyId: ctx.consultancyId } });
-  if (!req) return;
-  const comment = String(form.get("comment") ?? "").trim() || null;
-  const res = await moveProfile(profileId, to, { comment, actorId: ctx.userId, consultancyId: ctx.consultancyId, plan: ctx.plan, clientId: ctx.clientId });
-  if (res.ok) await notifyTeam(ctx.consultancyId, ctx.plan, ctx.clientId, "client_reviewed_profile", { requisition: req.title, stage: to, comment });
+  return ctx;
+}
+
+const here = (requisitionId: string, q: string): never => redirect(`/portal/requisitions/${requisitionId}?${q}`);
+
+/** One candidate: shortlist, reject (with a reason) or ask for an interview. */
+export async function reviewProfile(requisitionId: string, profileId: string, form: FormData): Promise<void> {
+  const ctx = await portalGuard();
+  const checked = checkClientReview({ to: String(form.get("to") ?? ""), reason: String(form.get("reason") ?? "") || null, comment: String(form.get("comment") ?? "") || null });
+  if (!checked.ok) return here(requisitionId, `profile=${encodeURIComponent(profileId)}&error=${encodeURIComponent(checked.error)}`);
+  const res = await reviewAsClient({ consultancyId: ctx.consultancyId, plan: ctx.plan, clientId: ctx.clientId, requisitionId, profileIds: [profileId], review: checked.value, actorId: ctx.userId });
   revalidatePath(`/portal/requisitions/${requisitionId}`);
+  here(requisitionId, `profile=${encodeURIComponent(profileId)}&${res.ok ? "done=1" : `error=${encodeURIComponent(res.error)}`}`);
+}
+
+/** T9.3: several candidates at once. Interview requests are one by one, since each needs its own arrangements. */
+export async function bulkReview(requisitionId: string, form: FormData): Promise<void> {
+  const ctx = await portalGuard();
+  const to = String(form.get("to") ?? "");
+  const ids = form.getAll("id").map(String).slice(0, 50);
+  if (to !== "SHORTLISTED" && to !== "REJECTED") return here(requisitionId, `error=${encodeURIComponent("Choose shortlist or reject.")}`);
+  if (ids.length === 0) return here(requisitionId, `error=${encodeURIComponent("Tick the candidates first.")}`);
+  const checked = checkClientReview({ to, reason: String(form.get("reason") ?? "") || null, comment: String(form.get("comment") ?? "") || null });
+  if (!checked.ok) return here(requisitionId, `error=${encodeURIComponent(checked.error)}`);
+  const res = await reviewAsClient({ consultancyId: ctx.consultancyId, plan: ctx.plan, clientId: ctx.clientId, requisitionId, profileIds: ids, review: checked.value, actorId: ctx.userId });
+  revalidatePath(`/portal/requisitions/${requisitionId}`);
+  if (!res.ok) return here(requisitionId, `error=${encodeURIComponent(res.error)}`);
+  here(requisitionId, `notice=${encodeURIComponent(`${res.done} candidate${res.done === 1 ? "" : "s"} updated.${res.failed.length ? ` Not changed: ${res.failed.join("; ")}` : ""}`.slice(0, 400))}`);
+}
+
+/** T9.8: a comment on one candidate that the consultancy's staff can read. */
+export async function addClientComment(requisitionId: string, profileId: string, form: FormData): Promise<void> {
+  const ctx = await portalGuard();
+  const body = checkThreadComment(String(form.get("body") ?? ""));
+  if (!body.ok) return here(requisitionId, `profile=${encodeURIComponent(profileId)}&error=${encodeURIComponent(body.error)}`);
+  const res = await addProfileComment({ consultancyId: ctx.consultancyId, plan: ctx.plan, profileId, requisitionId, clientId: ctx.clientId, side: "CLIENT", internal: false, authorId: ctx.userId, authorName: ctx.name, body: body.value });
+  revalidatePath(`/portal/requisitions/${requisitionId}`);
+  here(requisitionId, `profile=${encodeURIComponent(profileId)}${res.ok ? "" : `&error=${encodeURIComponent(res.error)}`}`);
 }

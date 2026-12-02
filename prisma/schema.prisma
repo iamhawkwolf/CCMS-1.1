@@ -585,6 +585,9 @@ model Profile {
   // T8.5 what the consultant tells the client, and why the candidate is looking. Both are cleaned of contact details on the sheet.
   pitch            String?
   reasonForChange  String?
+  // T9.2 why the client turned this candidate down (a picklist value; see lib/requisition/review.ts), and T9.4 how many chasers went out.
+  rejectionReason  String?
+  reminderCount    Int          @default(0)
   stage            ProfileStage @default(SUBMITTED)
   clientComment    String?
   submittedAt      DateTime     @default(now())
@@ -597,6 +600,7 @@ model Profile {
   events           ProfileEvent[]
   interviews       Interview[]
   packItems        SharePackItem[]
+  comments         ProfileComment[]
   candidate        Candidate?   @relation(fields: [candidateId], references: [id], onDelete: SetNull)
 
   @@index([requisitionId, stage])
@@ -611,6 +615,7 @@ model ProfileEvent {
   fromStage ProfileStage?
   toStage   ProfileStage
   comment   String?
+  reason    String?
   actorId   String?
   at        DateTime      @default(now())
 
@@ -903,6 +908,23 @@ model SharePackView {
   pack      SharePack @relation(fields: [packId], references: [id], onDelete: Cascade)
 
   @@index([packId, viewedAt])
+}
+
+// T9.8: the conversation about one candidate. The client sees everything except internal notes, which only staff can read.
+model ProfileComment {
+  id         String   @id @default(cuid())
+  profileId  String
+  // The user who wrote it (staff or client user). Kept as text too, so the thread still reads right after someone leaves.
+  authorId   String?
+  authorName String
+  side       String // "CLIENT" or "STAFF"
+  internal   Boolean  @default(false)
+  body       String
+  createdAt  DateTime @default(now())
+
+  profile    Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@index([profileId, createdAt])
 }
 
 // T3: password reset links. Only a hash of the token is stored, like invitations.

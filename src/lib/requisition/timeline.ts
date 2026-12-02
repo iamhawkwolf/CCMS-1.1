@@ -1,10 +1,11 @@
 // T5.5: one history for a requisition, merging what happened to the requisition itself with each profile's stage changes.
 import type { ProfileStage, RequisitionEventKind } from "@prisma/client";
 import { SOURCE_LABEL } from "./rules";
+import { reasonLabel } from "./review";
 import { STAGE_LABEL } from "./stages";
 
 export interface ReqEventRow { id: string; kind: RequisitionEventKind; actorId: string | null; reason: string | null; data: unknown; at: Date }
-export interface ProfileEventRow { id: string; profileName: string; fromStage: ProfileStage | null; toStage: ProfileStage; comment: string | null; actorId: string | null; at: Date }
+export interface ProfileEventRow { id: string; profileName: string; fromStage: ProfileStage | null; toStage: ProfileStage; comment: string | null; reason?: string | null; actorId: string | null; at: Date }
 export interface Person { name: string; isClient: boolean }
 
 export interface TimelineItem {
@@ -71,7 +72,7 @@ function whoIs(actorId: string | null, people: Map<string, Person>): string {
 export function buildTimeline(reqEvents: ReqEventRow[], profileEvents: ProfileEventRow[], people: Map<string, Person>): TimelineItem[] {
   const items: Array<TimelineItem & { rank: number }> = [
     ...reqEvents.map((e) => ({ id: `r-${e.id}`, at: e.at, who: whoIs(e.actorId, people), ...describeEvent(e), note: e.reason, rank: 0 })),
-    ...profileEvents.map((e) => ({ id: `p-${e.id}`, at: e.at, who: whoIs(e.actorId, people), ...describeProfileEvent(e), note: e.comment && e.comment !== "Profile submitted" ? e.comment : null, rank: 1 })),
+    ...profileEvents.map((e) => ({ id: `p-${e.id}`, at: e.at, who: whoIs(e.actorId, people), ...describeProfileEvent(e), note: [reasonLabel(e.reason), e.comment && e.comment !== "Profile submitted" ? e.comment : null].filter(Boolean).join(": ") || null, rank: 1 })),
   ];
   return items.sort((a, b) => b.at.getTime() - a.at.getTime() || a.rank - b.rank || a.id.localeCompare(b.id)).map(({ rank: _r, ...rest }) => rest);
 }

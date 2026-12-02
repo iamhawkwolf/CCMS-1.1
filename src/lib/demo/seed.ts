@@ -188,12 +188,12 @@ export async function resetDemo(db: PrismaClient, now = new Date()): Promise<Dem
         candByPhone.set(phoneKey(p.phone)!, candId);
       }
       const profile = await db.profile.create({
-        data: { requisitionId: req.id, candidateId: candId, name: p.name, phone: p.phone, email: p.email, phoneKey: phoneKey(p.phone), emailKey: emailKey(p.email), currentCompany: p.company, experienceYears: p.years, currentCtc: p.ctc, expectedCtc: p.expected, noticeDays: p.notice, stage: p.stage, submittedAt: submitted, stageChangedAt: p.stage === "SUBMITTED" ? submitted : at(-Math.max(1, p.daysAgo - 2)) },
+        data: { requisitionId: req.id, candidateId: candId, name: p.name, phone: p.phone, email: p.email, phoneKey: phoneKey(p.phone), emailKey: emailKey(p.email), currentCompany: p.company, experienceYears: p.years, currentCtc: p.ctc, expectedCtc: p.expected, noticeDays: p.notice, stage: p.stage, rejectionReason: p.stage === "REJECTED" ? (p.name === "Sneha Pillai" ? "SALARY" : "SKILLS") : null, submittedAt: submitted, stageChangedAt: p.stage === "SUBMITTED" ? submitted : at(-Math.max(1, p.daysAgo - 2)) },
       });
       // Event history: submitted, then each step up to the current stage (rejections branch off the previous step).
       const steps: ProfileStage[] = p.stage === "REJECTED" ? ["SUBMITTED", "SHORTLISTED", "REJECTED"] : PATH.slice(0, PATH.indexOf(p.stage) + 1);
       await db.profileEvent.createMany({
-        data: steps.map((to, k) => ({ profileId: profile.id, fromStage: k === 0 ? null : steps[k - 1]!, toStage: to, comment: k === 0 ? "Profile submitted" : null, actorId: r.by.id, at: new Date(submitted.getTime() + k * DAY) })),
+        data: steps.map((to, k) => ({ profileId: profile.id, fromStage: k === 0 ? null : steps[k - 1]!, toStage: to, comment: k === 0 ? "Profile submitted" : null, reason: to === "REJECTED" ? (p.name === "Sneha Pillai" ? "SALARY" : "SKILLS") : null, actorId: r.by.id, at: new Date(submitted.getTime() + k * DAY) })),
       });
       if (p.stage === "INTERVIEW_SCHEDULED") await db.interview.create({ data: { profileId: profile.id, scheduledAt: at(2), mode: "VIDEO", location: "Google Meet" } });
       profileIds.push({ req: i, id: profile.id, name: p.name });
@@ -228,6 +228,13 @@ export async function resetDemo(db: PrismaClient, now = new Date()): Promise<Dem
   await db.profile.update({ where: { id: first[0]!.id }, data: { pitch: "Seven years in textile accounts, strong on GST filing and month-end close. Based in Bengaluru.", reasonForChange: "Wants a larger accounts team" } });
   const pack = await db.sharePack.create({ data: { consultancyId: c.id, requisitionId: reqRows[0]!.id, note: "Three profiles for the Senior Accountant role.", expiresAt: at(10), createdById: meera.id, createdAt: at(-3), items: { create: first.map((x) => ({ profileId: x.id })) } } });
   await db.sharePackView.createMany({ data: [{ packId: pack.id, profileId: null, viewedAt: at(-2), ipTag: "demo-a", userAgent: "Chrome on Windows" }, { packId: pack.id, profileId: first[0]!.id, viewedAt: at(-2), ipTag: "demo-a", userAgent: "Chrome on Windows" }, { packId: pack.id, profileId: null, viewedAt: at(-1), ipTag: "demo-b", userAgent: "Safari on iPhone" }] });
+
+  // A short conversation on one candidate, with a note the client cannot see.
+  await db.profileComment.createMany({ data: [
+    { profileId: first[0]!.id, authorId: clientUser.id, authorName: clientUser.name, side: "CLIENT", internal: false, body: "Can she join the Hosur plant for the first month?", createdAt: at(-2) },
+    { profileId: first[0]!.id, authorId: meera.id, authorName: meera.name, side: "STAFF", internal: false, body: "Yes, she confirmed on the call. I will send the dates.", createdAt: at(-2) },
+    { profileId: first[0]!.id, authorId: meera.id, authorName: meera.name, side: "STAFF", internal: true, body: "She is also talking to Kaveri Mills. Push for a quick decision.", createdAt: at(-1) },
+  ] });
 
   const jdText = "We are hiring a Senior Accountant for our Bengaluru plant.\nCTC 6 to 9 LPA. Send CVs to hr@acme.example or call Ravi on +91 98000 00001.";
   const jd = await db.jobDescription.create({

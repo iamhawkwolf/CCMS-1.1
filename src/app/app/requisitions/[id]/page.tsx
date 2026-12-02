@@ -12,6 +12,7 @@ import { eligibleOwners, loadTimeline } from "@/lib/services/requisition-admin";
 import { suggestFromPool } from "@/lib/services/candidate";
 import { listNewFiles } from "@/lib/services/resume-intake";
 import { listPacks, packLink } from "@/lib/services/share-pack";
+import { reasonLabel, trackerSummary } from "@/lib/requisition/review";
 import { emailBaseUrl } from "@/lib/email/base-url";
 import { revokeSharedPack } from "../share-actions";
 import { ResumeUploader } from "@/components/resume-uploader";
@@ -20,7 +21,7 @@ import { ResumeUploader } from "@/components/resume-uploader";
 export const maxDuration = 60;
 import { StageBadge } from "@/components/stage";
 import { Badge, Card, Empty, Field, Notice, PageHeader, fmtDate } from "@/components/ui";
-import { addJd, approveAndShare, assignRecruiter, changeRequisitionStatus, addFromPool, changeStage, duplicateRequisition, revokeLink, submitProfile, updateRequisition, rereadResume, discardResume, importFromClientStorage } from "../actions";
+import { addJd, approveAndShare, assignRecruiter, changeRequisitionStatus, addFromPool, changeStage, duplicateRequisition, revokeLink, submitProfile, updateRequisition, rereadResume, discardResume, importFromClientStorage, addStaffComment } from "../actions";
 import { RequisitionFields } from "../fields";
 
 const ACTION_BUTTON: Record<StatusAction, { label: string; danger?: boolean; hint: string }> = {
@@ -60,6 +61,10 @@ export default async function RequisitionPage({ params, searchParams }: { params
       ])
     : [[], []];
   const [packs, packBase] = manageResumes ? await Promise.all([listPacks(ctx, id), emailBaseUrl()]) : [[], null];
+  const tracker = trackerSummary(req.profiles.map((p) => ({ id: p.id, name: p.name, stage: p.stage, submittedAt: p.submittedAt })), new Date());
+  const commentRows = await db.profileComment.findMany({ where: { profile: { requisitionId: id } }, orderBy: { createdAt: "asc" }, take: 500 });
+  const threads = new Map<string, typeof commentRows>();
+  for (const c of commentRows) threads.set(c.profileId, [...(threads.get(c.profileId) ?? []), c]);
   let storageFiles: Awaited<ReturnType<typeof listNewFiles>> | null = null;
   let storageError: string | null = null;
   const chosen = storage ? connections.find((c) => c.id === storage) : undefined;
@@ -99,6 +104,17 @@ export default async function RequisitionPage({ params, searchParams }: { params
         <div className="mb-4"><Notice tone="blue">{STATUS_LABEL[req.status]}{req.statusChangedAt ? ` on ${fmtDate(req.statusChangedAt)}` : ""}{req.statusReason ? `: ${req.statusReason}` : "."}</Notice></div>
       )}
 
+      <Card className="mb-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="h-section">Where the candidates are</h2>
+          {tracker.oldestAwaitingDays !== null ? <Badge tone={tracker.oldestAwaitingDays >= 7 ? "red" : "blue"}>{tracker.awaiting.length} waiting on the client, longest {tracker.oldestAwaitingDays} day{tracker.oldestAwaitingDays === 1 ? "" : "s"}</Badge> : <Badge tone="green">Nothing waiting on the client</Badge>}
+        </div>
+        <ol className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6" aria-label="Candidates per stage">
+          {tracker.counts.map((c) => <li key={c.stage} className="glass-flat px-3 py-2 text-center"><div className="num text-[1.6rem] leading-none">{c.n}</div><div className="faint mt-1 text-xs">{c.stage === "SUBMITTED" ? "Awaiting review" : c.label}</div></li>)}
+        </ol>
+        {tracker.awaiting.length > 0 && <p className="faint mt-3 text-xs">Waiting: {tracker.awaiting.map((a) => `${a.name} (${a.days}d)`).join(", ")}</p>}
+      </Card>
+
       <div className="grid gap-5 xl:grid-cols-[2fr_1fr]">
         <div className="grid content-start gap-5">
           <Card>
@@ -121,6 +137,25 @@ export default async function RequisitionPage({ params, searchParams }: { params
                       {p.clientComment && <p className="dim mt-2 text-sm">Client: {p.clientComment}</p>}
                       {p.interviews[0] && <p className="faint mt-1 text-xs">Interview {fmtDate(p.interviews[0].scheduledAt)}</p>}
                       {last && <p className="faint mt-1 text-xs">Last update {fmtDate(last.at)}</p>}
+                      {p.rejectionReason && <p className="dim mt-1 text-xs">Rejected: {reasonLabel(p.rejectionReason) ?? p.rejectionReason}</p>}
+                      <details className="mt-2">
+                        <summary className="cursor-pointer text-xs font-medium">Conversation ({(threads.get(p.id) ?? []).length})</summary>
+                        <ul className="mt-2 grid gap-2">
+                          {(threads.get(p.id) ?? []).map((c) => (
+                            <li key={c.id} className="rounded-lg border p-2 text-sm" style={{ borderColor: "var(--line)" }}>
+                              <p className="whitespace-pre-line">{c.body}</p>
+                              <p className="faint mt-1 text-xs">{c.side === "CLIENT" ? "Client" : "Staff"}: {c.authorName} · {fmtDate(c.createdAt)} {c.internal && <Badge tone="blue">Internal: the client cannot see this</Badge>}</p>
+                            </li>
+                          ))}
+                        </ul>
+                        {manage && (
+                          <form action={addStaffComment.bind(null, id, p.id)} className="mt-2 grid gap-2">
+                            <textarea className="input" name="body" rows={2} maxLength={1000} aria-label="Comment" placeholder="Write a comment" required />
+                            <label className="flex items-center gap-2 text-xs"><input type="checkbox" name="internal" value="yes" /> Internal note: only staff can see it</label>
+                            <div><button className="btn btn-sm" type="submit">Add comment</button></div>
+                          </form>
+                        )}
+                      </details>
                       {next.length > 0 && (
                         <form action={bound(p.id)} className="mt-3 flex flex-wrap items-center gap-2">
                           <input className="input !w-48" name="comment" placeholder="Comment (optional)" aria-label="Comment" />

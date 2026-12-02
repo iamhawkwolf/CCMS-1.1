@@ -9,21 +9,20 @@ import { isFeatureOn } from "@/lib/features/server";
 import { emailBaseUrl } from "@/lib/email/base-url";
 import { queueSafely } from "@/lib/notify";
 import { buildSheet, cleanText, type Sheet } from "@/lib/sheet/sheet";
-import { moveProfile } from "@/lib/services/requisition";
-import { notifyTeam } from "@/lib/services/team-notify";
-import type { Stage } from "@/lib/requisition/stages";
+import { reviewAsClient } from "@/lib/services/client-review";
+import { checkClientReview, type ReviewInput } from "@/lib/requisition/review";
 
 export const PACK_MAX_PROFILES = 25;
 /** What a client may do to a profile, from the portal or a link. Offers and joining stay with the consultant. */
-export const CLIENT_STAGES: readonly Stage[] = ["SHORTLISTED", "REJECTED", "INTERVIEW_SCHEDULED"];
+export const CLIENT_STAGES: readonly string[] = ["SHORTLISTED", "REJECTED", "INTERVIEW_SCHEDULED"];
 
 export type PackState = "live" | "expired" | "revoked";
 export const packState = (p: { expiresAt: Date | null; revokedAt: Date | null }, now = new Date()): PackState => (p.revokedAt ? "revoked" : p.expiresAt && p.expiresAt <= now ? "expired" : "live");
 
-export interface SheetRow { profileId: string; stage: ProfileStage; submittedAt: Date; stageChangedAt: Date; clientComment: string | null; sheet: Sheet }
+export interface SheetRow { profileId: string; stage: ProfileStage; submittedAt: Date; stageChangedAt: Date; clientComment: string | null; rejectionReason: string | null; sheet: Sheet }
 
 const profileSelect = {
-  id: true, name: true, stage: true, submittedAt: true, stageChangedAt: true, clientComment: true, currentCompany: true, experienceYears: true, expectedCtc: true, noticeDays: true, pitch: true, reasonForChange: true,
+  id: true, name: true, stage: true, submittedAt: true, stageChangedAt: true, clientComment: true, rejectionReason: true, currentCompany: true, experienceYears: true, expectedCtc: true, noticeDays: true, pitch: true, reasonForChange: true,
   candidate: { select: { skills: true, education: true, employers: true, location: true } },
 } satisfies Prisma.ProfileSelect;
 
@@ -38,7 +37,7 @@ export async function loadSheets(req: { id: string; consultancyId: string; clien
     isFeatureOn("blind_mode", req.consultancyId, plan, req.clientId),
     db.profile.findMany({ where: { requisitionId: req.id, ...(profileIds ? { id: { in: profileIds } } : {}) }, select: profileSelect, orderBy: { submittedAt: "desc" } }),
   ]);
-  return rows.map((p) => ({ profileId: p.id, stage: p.stage, submittedAt: p.submittedAt, stageChangedAt: p.stageChangedAt, clientComment: p.clientComment, sheet: toSheet(p, blind) }));
+  return rows.map((p) => ({ profileId: p.id, stage: p.stage, submittedAt: p.submittedAt, stageChangedAt: p.stageChangedAt, clientComment: p.clientComment, rejectionReason: p.rejectionReason, sheet: toSheet(p, blind) }));
 }
 
 // ---- Creating and sending a pack (T8.4, T8.6) ----------------------------------------------------------------
@@ -163,16 +162,13 @@ export async function recordPackView(packId: string, profileId: string | null, i
 }
 
 /** A client acting from the link: shortlist, reject or ask for an interview, on a profile that is in this pack. */
-export async function reviewFromPack(token: string, profileId: string, to: string, comment: string | null, who: string | null): Promise<{ ok: true } | { ok: false; error: string }> {
+export async function reviewFromPack(token: string, profileId: string, input: ReviewInput, who: string | null): Promise<{ ok: true } | { ok: false; error: string }> {
   const loaded = await loadPackForToken(token);
   if (!loaded) return { ok: false, error: "This link is no longer available." };
   const { pack, consultancy } = loaded;
   if (!pack.items.some((i) => i.profileId === profileId)) return { ok: false, error: "That candidate is not in this pack." };
-  if (!(CLIENT_STAGES as readonly string[]).includes(to)) return { ok: false, error: "That action is not available." };
-  const name = who?.trim().slice(0, 60) || null;
-  const text = [name ? `(${name})` : null, comment?.trim().slice(0, 500) || null].filter(Boolean).join(" ") || null;
-  const res = await moveProfile(profileId, to as Stage, { comment: text, actorId: `link:${pack.id}`, consultancyId: pack.consultancyId, plan: consultancy.plan, clientId: pack.requisition.clientId });
-  if (!res.ok) return { ok: false, error: res.error ?? "Could not record that." };
-  await notifyTeam(pack.consultancyId, consultancy.plan, pack.requisition.clientId, "client_reviewed_profile", { requisition: pack.requisition.title, stage: to, comment: text, href: `/app/requisitions/${pack.requisitionId}` }, { ownerId: pack.requisition.ownerId });
-  return { ok: true };
+  const checked = checkClientReview(input);
+  if (!checked.ok) return checked;
+  const res = await reviewAsClient({ consultancyId: pack.consultancyId, plan: consultancy.plan, clientId: pack.requisition.clientId, requisitionId: pack.requisitionId, profileIds: [profileId], review: checked.value, actorId: `link:${pack.id}`, signedAs: who });
+  return res.ok ? { ok: true } : res;
 }
