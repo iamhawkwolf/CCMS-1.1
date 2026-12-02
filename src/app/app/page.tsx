@@ -11,6 +11,7 @@ import { loadSetup } from "@/lib/account/server";
 import { SetupChecklist } from "@/components/setup-checklist";
 import { dismissSetup } from "./settings/account/actions";
 import { loadOverdueRequisitions } from "@/lib/services/requisition-admin";
+import { HrSummary } from "@/components/hr-summary";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -144,6 +145,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           {overdueReqs.total > overdueReqs.rows.length && <p className="faint mt-2 text-xs">Showing the {overdueReqs.rows.length} longest overdue of {overdueReqs.total}.</p>}
         </Card>
       )}
+      <HrSummary ctx={ctx} />
 
       {clients.length === 0 ? (
         <Empty title="No clients yet" hint="Add a client company to start tracking its compliance deadlines, requisitions and invoices." action={<ButtonLink href="/app/clients/new" primary>Add your first client</ButtonLink>} />

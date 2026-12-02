@@ -17,7 +17,13 @@ export type FeatureKey =
   | "whatsapp_reminders"
   | "invoicing"
   | "time_tracking"
-  | "analytics";
+  | "analytics"
+  | "staff_profiles"
+  | "document_vault"
+  | "onboarding"
+  | "leave"
+  | "exit"
+  | "policies";
 
 export interface FeatureDef {
   key: FeatureKey;
@@ -112,6 +118,52 @@ export const FEATURES: readonly FeatureDef[] = [
     description: "Per-client HR reports and the consultant business view.",
     minPlan: "PRO",
     defaultOn: true,
+  },
+  {
+    key: "staff_profiles",
+    label: "Staff profiles",
+    description: "Each client's employees: details, job history, IDs (encrypted) and reminders for birthdays and probation.",
+    minPlan: "STARTER",
+    defaultOn: true,
+  },
+  {
+    key: "document_vault",
+    label: "Document vault",
+    description: "Contracts, policies, ID proofs and statutory papers per client and employee, with versions, expiring links and expiry reminders.",
+    minPlan: "STARTER",
+    defaultOn: true,
+  },
+  {
+    key: "onboarding",
+    label: "Onboarding",
+    description: "From a joined candidate to a staff record: joining checklist, a link for new joiners to upload their papers, background checks and a welcome message.",
+    minPlan: "STARTER",
+    defaultOn: true,
+    parent: "staff_profiles",
+  },
+  {
+    key: "leave",
+    label: "Leave and holidays",
+    description: "Holiday calendar, leave types and balances, requests by employee link or entered by HR, a team calendar and monthly summary.",
+    minPlan: "STARTER",
+    defaultOn: true,
+    parent: "staff_profiles",
+  },
+  {
+    key: "exit",
+    label: "Exit and full and final",
+    description: "Log a resignation or termination, track handover and assets, an exit interview, a full and final worksheet, relieving and experience letters, and attrition numbers.",
+    minPlan: "STARTER",
+    defaultOn: true,
+    parent: "staff_profiles",
+  },
+  {
+    key: "policies",
+    label: "Policies and handbook",
+    description: "Make a client's HR policies from starter templates as PDFs with versions, gather them into a handbook, send them to employees to acknowledge, and keep POSH committee and annual report records.",
+    minPlan: "STARTER",
+    defaultOn: true,
+    parent: "staff_profiles",
   },
 ];
 

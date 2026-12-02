@@ -7,6 +7,12 @@ import { deliverPending } from "@/lib/notify";
 import { runCalendarRollover } from "./calendar-rollover";
 import { runCleanup } from "./cleanup";
 import { runComplianceAlerts } from "./compliance-alerts";
+import { runHrReminders } from "./hr-reminders";
+import { runVaultExpiry } from "./vault-expiry";
+import { runOnboardingReminders } from "./onboarding-reminders";
+import { runLeaveAccrual } from "./leave-accrual";
+import { runExitReminders } from "./exit-reminders";
+import { runPoshReminders } from "./posh-reminders";
 import { runInvoiceReminders } from "./invoice-reminders";
 import { runInterviewReminders } from "./interview-reminders";
 import { runOfferJobs } from "./offer-jobs";
@@ -25,6 +31,12 @@ export const JOBS: readonly JobDef[] = [
   { name: "interview-reminders", everyMinutes: 30, run: runInterviewReminders },
   { name: "offers", everyMinutes: 60, run: runOfferJobs },
   { name: "invoice-reminders", everyMinutes: 60, run: runInvoiceReminders },
+  { name: "hr-reminders", everyMinutes: 60, run: runHrReminders },
+  { name: "vault-expiry", everyMinutes: 60, run: runVaultExpiry },
+  { name: "onboarding-reminders", everyMinutes: 60, run: runOnboardingReminders },
+  { name: "leave-accrual", everyMinutes: 6 * 60, run: runLeaveAccrual },
+  { name: "exit-reminders", everyMinutes: 60, run: runExitReminders },
+  { name: "posh-reminders", everyMinutes: 60, run: runPoshReminders },
   {
     name: "deliver",
     everyMinutes: 1,

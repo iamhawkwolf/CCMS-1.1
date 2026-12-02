@@ -52,6 +52,22 @@ export function renderInApp(template: string, payload: unknown): InAppView {
     }
     case "requisition_alert":
       return { title: `${str(p.title)}: ${str(p.what)}`, body: [str(p.client), str(p.detail)].filter(Boolean).join(" · "), href };
+    case "doc_request":
+      return { title: `Documents needed for your joining at ${str(p.client)}`, body: `Please upload them with the secure link. It works until ${str(p.expires)}.`, href };
+    case "doc_request_reminder":
+      return { title: "Reminder: your joining documents", body: `${str(p.missing)} still to upload.`, href };
+    case "welcome_day_one":
+      return { title: `Welcome to ${str(p.client)}`, body: `Hello ${str(p.name)}. Your joining date is ${str(p.date)}. ${str(p.details)}`, href };
+    case "leave_link":
+      return { title: `${str(p.consultancy)}: ask for leave and see your balance`, body: `Use your private link. It works until ${str(p.expires)}.`, href };
+    case "leave_decision":
+      return { title: `Your ${str(p.type)} request was ${str(p.outcome)}`, body: [str(p.dates), str(p.note)].filter(Boolean).join(" · "), href };
+    case "policy_ack":
+      return { title: `Please read and confirm: ${str(p.title)}`, body: `${str(p.consultancy)} has shared it with you. The link works until ${str(p.expires)}.`, href };
+    case "policy_ack_reminder":
+      return { title: `Reminder: please read and confirm ${str(p.title)}`, body: `The link works until ${str(p.expires)}.`, href };
+    case "hr_reminder":
+      return { title: str(p.title), body: str(p.body), href };
     default:
       return { title: template.replace(/_/g, " "), body: "", href };
   }

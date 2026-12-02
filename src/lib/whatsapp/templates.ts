@@ -95,6 +95,78 @@ export const TEMPLATES = {
       { key: "link", example: "https://app.example.com/o/abc123" },
     ],
   },
+  doc_request: {
+    metaName: "ccms_doc_request",
+    body: "Hello from {{1}}: {{2}}, please upload the documents {{3}} needs for your joining using this secure link: {{4}} The link works until {{5}}.",
+    params: [
+      { key: "consultancy", example: "Acme HR Advisors" },
+      { key: "name", example: "Priya" },
+      { key: "client", example: "Acme Textiles" },
+      { key: "link", example: "https://app.example.in/u/abc123" },
+      { key: "expires", example: "28 Dec 2026" },
+    ],
+  },
+  doc_request_reminder: {
+    metaName: "ccms_doc_request_reminder",
+    body: "Reminder from {{1}}: {{2}}, we are still waiting for {{3}} of your joining documents. You can upload them here: {{4}} Thank you.",
+    params: [
+      { key: "consultancy", example: "Acme HR Advisors" },
+      { key: "name", example: "Priya" },
+      { key: "missing", example: "2 documents" },
+      { key: "link", example: "https://app.example.in/u/abc123" },
+    ],
+  },
+  welcome_day_one: {
+    metaName: "ccms_welcome_day_one",
+    body: "Hello {{1}}, welcome to {{2}}! Your joining date is {{3}}. Day one details: {{4}} We are glad to have you on board.",
+    params: [
+      { key: "name", example: "Priya" },
+      { key: "client", example: "Acme Textiles" },
+      { key: "date", example: "04 Jan 2027" },
+      { key: "details", example: "Report to the front desk at 9:30 am with your original ID." },
+    ],
+  },
+  leave_link: {
+    metaName: "ccms_leave_link",
+    body: "Hello {{1}}, {{2}} has set up a private link for you to ask for leave and see your balance: {{3}} It works until {{4}}.",
+    params: [
+      { key: "name", example: "Priya" },
+      { key: "consultancy", example: "Acme HR Advisors" },
+      { key: "link", example: "https://app.example.in/l/abc123" },
+      { key: "expires", example: "28 Feb 2027" },
+    ],
+  },
+  leave_decision: {
+    metaName: "ccms_leave_decision",
+    body: "Hello {{1}}, your {{2}} request for {{3}} was {{4}}. Contact your HR team if you have questions.",
+    params: [
+      { key: "name", example: "Priya" },
+      { key: "type", example: "Casual leave" },
+      { key: "dates", example: "12 Jan 2027" },
+      { key: "outcome", example: "approved" },
+    ],
+  },
+  policy_ack: {
+    metaName: "ccms_policy_ack",
+    body: "Hello {{1}}, {{2}} has shared \"{{3}}\" with you. Please read it and confirm here: {{4}} The link works until {{5}}.",
+    params: [
+      { key: "name", example: "Priya" },
+      { key: "consultancy", example: "Acme HR Advisors" },
+      { key: "title", example: "Leave Policy, version 2" },
+      { key: "link", example: "https://app.example.in/ack/abc123" },
+      { key: "expires", example: "28 Feb 2027" },
+    ],
+  },
+  policy_ack_reminder: {
+    metaName: "ccms_policy_ack_reminder",
+    body: "Hello {{1}}, a reminder to read and confirm \"{{2}}\": {{3}} The link works until {{4}}.",
+    params: [
+      { key: "name", example: "Priya" },
+      { key: "title", example: "Leave Policy, version 2" },
+      { key: "link", example: "https://app.example.in/ack/abc123" },
+      { key: "expires", example: "28 Feb 2027" },
+    ],
+  },
   compliance_alert: {
     metaName: "ccms_compliance_alert",
     body: "{{1}} reminder: {{2}} for {{3}} is due on {{4}} ({{5}}).",

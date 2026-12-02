@@ -664,3 +664,264 @@ Apply the new migration first (`npm run db:deploy`), then `npm run demo:reset`. 
 - [ ] A consultant sees only placements at assigned clients; a placement with no invoice yet shows "Make the invoice".
 
 **Done when:** a joined candidate produces a correct GST draft invoice in one click, and a credit note can be raised later.
+
+## T15. Staff profiles
+Apply the new migration first (`npm run db:deploy`), then `npm run demo:reset` so the demo has 16 employees across the four clients. Set `ENCRYPTION_KEY` (see `.env.example`) before saving PAN, Aadhaar or bank numbers; without it those saves say so and nothing is stored. Sign in as admin unless a step says otherwise; the consultant (`consultant@demo.test`) sees only Acme and Greenfield.
+
+**List, search and filters (T15.1)**
+- [ ] The top bar has a **People** tab. It opens Employees with a card per client showing its headcount (people who have not exited).
+- [ ] Search finds by name, employee code, email or phone. The client, status, department and location filters narrow the list; "Clear" resets them. Acme's "Kavya Rao" shows as Onboarding.
+- [ ] By default people who have exited are hidden; choosing the status "Exited" shows them (none yet before T17).
+- [ ] As the consultant, Zenith and Bluewave employees never appear, and pasting one of their employee addresses says "not found".
+
+**Add and edit (T15.2, T15.5)**
+- [ ] "Add employee": pick a client, fill the form, save. You land on the new employee's page. A second person with the same employee code at the same client is refused ("already used"); the same code at another client is fine.
+- [ ] A bad email, a phone with 8 digits, a date of birth in the future, or probation ending before joining each show a plain message and keep what you typed.
+- [ ] The Details form saves changes. Designation, department, manager and pay are not in it: they change through Job history.
+- [ ] Status can be switched between Onboarding and Active. On notice and Exited are read-only here.
+
+**Job history and pay (T15.4, T15.7)**
+- [ ] Record a change starting today with a new designation: the Details line and the list update at once and the old designation stays in the history table.
+- [ ] A change starting in the future does not change the current designation until that date.
+- [ ] Recording only a pay rise keeps the designation. As admin the table shows CTC with the percentage change; as the consultant there is no CTC column, no Pay card and no CTC box anywhere on the page.
+- [ ] A manager must come from the same client; the person cannot be their own manager.
+
+**ID numbers, encrypted (T15.2, T15.7)**
+- [ ] The ID numbers card shows PAN, Aadhaar and bank account as dots with only the last four characters. Save a PAN `ABCDE1234F`: it shows `••••••234F`. A PAN like `ABCDE12345` is refused.
+- [ ] Aadhaar accepts 12 digits or just the last 4; bank 6 to 18 digits; UAN 12 digits; ESI 10 or 17 digits; IFSC like `HDFC0001234`. Each wrong shape gives its own message.
+- [ ] Leaving a box empty keeps the stored value. The "Remove a stored value" tick boxes clear it.
+- [ ] With `ENCRYPTION_KEY` unset, saving a PAN says it is not set up and stores nothing; saving only UAN still works.
+- [ ] In the database the PAN column holds text starting `v1.` (not the number). (Optional, needs a database console.)
+- [ ] As admin each number has a "Show" button that reveals the full value; as the consultant there is no such button. Every Show, and every opening of the page, is written to the audit log (Settings has no screen for it yet: check the `AuditLog` table for `employee.reveal` and `employee.view_sensitive`).
+
+**Notes**
+- [ ] Add a note: it appears with your name and date. Delete removes it.
+
+**Import (T15.3)**
+- [ ] "Import from a file" explains the format. "Download an example file" gives a CSV with one example row.
+- [ ] Upload the example with "Check only" ticked: it says 1 row is ready and nothing was saved. Untick and import: one employee is created.
+- [ ] A file with a bad date, a repeated employee code, and a row with no name reports each row number and reason; the good rows are still imported.
+- [ ] Headings such as `Employee Name`, `DOJ`, `Mobile` and `CTC` are understood. A column it does not know is listed as ignored. As the consultant, a CTC column is ignored and the page says so.
+- [ ] A file with no `name` column is refused with a clear message. An Excel `.xlsx` file is not supported yet: save it as CSV first.
+
+**Headcount and dates (T15.6, T15.8)**
+- [ ] The Dashboard shows a **People** card: total headcount, a line per client, and the next 14 days of birthdays, work anniversaries and probation ends (the demo has one of each within days).
+- [ ] After `npm run jobs:run -- --force`, the inbox has "Birthday today", "Work anniversary today" and "Probation ends in N days" entries on the right days; running the jobs again adds nothing (no duplicates). Only admins and the client's assigned consultants get them.
+- [ ] Switch "Staff profiles" Off in Settings: the People tab, the dashboard card and the reminders disappear; switching it On brings everything back.
+
+**Done when:** a client's employees are imported, searched, and one shows a full history with salary hidden from a lower role.
+
+## T14. Document vault
+Apply the new migration first (`npm run db:deploy`), then `npm run demo:reset` so the demo has 8 sample documents with real PDFs (this needs file storage: the local `uploads/` folder, or the Vercel Blob store on a hosted copy; if storage is missing the demo vault is simply empty). Uploads are limited to 4 MB.
+
+**Folders and upload (T14.1)**
+- [ ] The People tab has a **Document vault** sub-tab. It lists documents with client, who it is for (company or one employee), category, expiry, version and last update. Category chips, the client chips and "Search titles" narrow the list.
+- [ ] With "All clients" selected there is no upload box ("Choose a client above"). Choose Acme: "Upload to Acme Textiles" opens a form with file, title, category, expiry, employee (optional) and "Show to the client".
+- [ ] Upload a PDF with no title: the title becomes the category and file name. Upload a `.exe`, a `.zip`, or a PDF renamed `.docx`: each is refused with the list of accepted types. A file over 4 MB is refused.
+- [ ] A document uploaded "For employee" appears on that employee's page under Documents (and the employee page has its own upload box).
+- [ ] Tick "Show to the client" on a document with category ID proof: it is stored as not visible (personal papers never go to the client). On the document page the same tick for an ID, education, bank or background paper is refused with a message.
+
+**Versions, bin and restore (T14.2)**
+- [ ] Open a document, "Replace with a new version": the list shows v2 as Current and v1 is still there; "Open" and "Download" work for both.
+- [ ] "Move to bin": it leaves the list; the Bin chip shows it with Restore. Restore puts it back with its versions.
+- [ ] As the consultant there is no "Delete for good". As admin it is there only in the bin, and afterwards the document and its files are gone.
+- [ ] A document in the bin cannot be opened from `/api/vault/<id>` and its share links stop working until it is restored.
+
+**Share by link, and the log (T14.3, T14.7)**
+- [ ] "Make a link" (1, 7 or 30 days, optional label) shows the address once. Open it in a private window (not signed in): the PDF opens (a Word or Excel file downloads instead). The link list shows "1 open".
+- [ ] "Withdraw" makes the link say "This link is not available". A wrong address says the same.
+- [ ] "Who opened it" lists each open and download with time and name; opens by link say "Someone with a link". The demo's Master services agreement already has three entries and a live link `/v/demo-vault-link-token`.
+- [ ] Downloading a document that belongs to an employee also writes `vault.download` to the audit log.
+
+**Expiry reminders (T14.4)**
+- [ ] The demo has a contract expiring in 20 days, a licence expired 5 days ago and a registration far off. Dates and a red "Soon" or "Expired" badge show in the list. "Expiring in 30 days" shows only the first two.
+- [ ] After `npm run jobs:run -- --force` the inbox of the client's consultants and the admins has "... expires in N days" and "... has expired". Running it again adds nothing. The Dashboard People card shows "2 documents expiring or expired".
+- [ ] Changing an expiry date on a document and running the jobs reminds again for the new date.
+
+**Who can see what (T14.5)**
+- [ ] As the consultant (Acme and Greenfield only), Zenith's documents never appear, and the address of one (`/app/vault/<id>`, `/api/vault/<id>`) says not found.
+- [ ] As the client user (`client@demo.test`) the portal header shows **Documents** with only the documents marked "Client can see" for Acme: the agreement and the leave policy, not the registration or Suresh's letter and PAN card. Opening one works; a made-up or other company's address says not found.
+- [ ] Un-tick "Show to the client" on a document: it disappears from the portal list at once. Switching "Document vault" Off in Settings hides the tab and the portal page; nothing is deleted.
+
+**Not built:** storing a client's files in their own bucket (T14.6) needs the S3 connection from T7.4.
+
+**Done when:** a contract is uploaded, shared by an expiring link, and an expiry reminder fires.
+
+## T13. Onboarding
+Apply the new migration first (`npm run db:deploy`), then `npm run demo:reset`. The demo then has **Kavya Rao** (Acme, joining in 3 days) part-way through onboarding, and **Anand Raman** (BlueWave, marked Joined in hiring) waiting for "Start onboarding". Sending needs `ENCRYPTION_KEY` (the link is kept encrypted so reminders can resend it) and `APP_URL`. Nothing is ever sent from the demo account.
+
+**From a joined candidate (T13.1)**
+- [ ] People has an **Onboarding** sub-tab. "Joined, not yet onboarded" lists Anand Raman with his role and client. As a consultant not assigned to BlueWave, he is not listed.
+- [ ] "Start onboarding" opens his onboarding page. His staff record exists (People > Employees) with name, phone, email, designation (the role he was hired for), joining date (the day he was marked Joined), status Onboarding, probation end 6 months later, and a first job-history line. Going back to the list, he is no longer under "Joined".
+- [ ] Clicking "Start onboarding" twice (second tab) does not create a second employee.
+
+**Checklist (T13.2)**
+- [ ] The page shows the standard checklist by category with owner and due dates counted from the joining date. Tick a task: it is struck out with the date; tick again to undo. Overdue tasks show a red badge and the progress bar turns red.
+- [ ] "Add a task" adds one with an owner and due date; "Remove" deletes a task.
+- [ ] "Checklists by client": change Acme's list (one line `category | task | who | days from joining`), save. A bad line (unknown category, text in the days) is refused with its line number. Start onboarding for a new Acme joiner: they get the new list; Kavya keeps hers. Clearing the box goes back to the standard list.
+- [ ] "Finish onboarding" sets the person to Active and removes them from the "In onboarding" table.
+
+**Document request link (T13.3)**
+- [ ] On Kavya's page, "Ask for documents" shows an open request: ID proof received, PAN and bank statement missing. The demo link is `/u/demo-joiner-upload-token`: open it in a private window (not signed in). It shows her first name, the consultancy's name and logo, and the three items; ID proof says "1 received".
+- [ ] Upload a PDF or JPG for PAN. It says Received and the item shows "1 received". Upload for the bank item: the page says everything required is in. The staff page now shows all three received, and the files are in the vault (People > Document vault) as "Employee upload link", category ID or bank, never visible to the client.
+- [ ] A `.exe`, a file over 4 MB, or a fourth file for one item is refused with a plain message. The page never shows what was uploaded earlier.
+- [ ] A wrong address, a withdrawn link and an expired link each show a plain "not valid / no longer active / expired" page. "Withdraw the link" on the staff page kills it at once. "Make a new link" replaces an open one, and the old link stops working.
+- [ ] The link is not in the page source of any staff list, and the database holds only its hash (plus an encrypted copy).
+
+**Reminders (T13.4)**
+- [ ] Make a request for a person with a phone and email with "Send it now" ticked: the Inbox/outbox shows a WhatsApp (`doc_request`) and an email queued. With the console WhatsApp provider the text appears in the server log with the link.
+- [ ] `npm run jobs:run -- --force` straight away sends no reminder (the first is due after 2 days). Two days later it queues "Reminder: your joining documents" saying how many are missing, up to 5 times, and stops when everything required is in, the link is withdrawn or it expires. Running it twice in one round adds nothing.
+- [ ] A link that was only copied (not sent from the app) gets no automatic reminders. "Send the link again" sends it by hand.
+- [ ] The consultants and admin get an inbox note when the last required paper arrives.
+
+**ID numbers (T13.5)**
+- [ ] The ID numbers box on the staff record (T15) holds PAN, Aadhaar, bank, UAN and ESI; they show masked and the full number is admin-only and logged. Nothing new here beyond a link from onboarding.
+
+**Background checks (T13.6)**
+- [ ] Kavya has Identity (Clear) and Previous employment (In progress, vendor VerifyFast). "Add a check" with a PDF report: the check shows "Open report", which opens the vault page. Update a check to Clear: the finished date fills in. A Discrepancy shows red and the summary line says to speak to the client. The report is in the vault under Background check and is never client-visible.
+
+**Welcome message (T13.7)**
+- [ ] Write day-one details (at least 5 characters, under 600) and "Send welcome": confirmation names WhatsApp and/or email; it is refused when the person has no phone or email, or no joining date. The details are kept in the box for next time.
+
+**Dashboard and probation (T13.8, T13.9)**
+- [ ] The Dashboard People card shows "1 joining this week" and "1 waiting on documents" badges linking to Onboarding. The "In onboarding" table shows checklist progress, document status and background-check status, with "this week" next to Kavya.
+- [ ] Two days before a joining date, with open tasks, the jobs queue "X joins in 2 days: N onboarding tasks are still open" to the admin and the client's consultants (once per day-count).
+- [ ] Starting onboarding sets the probation end date 6 months after joining; the existing T15 reminder flags it in the next 14 days on the Dashboard. Switching **Onboarding** Off in Settings hides the tab and pages; nothing is deleted, and the public link stops working only when it expires or is withdrawn.
+
+**Done when:** a joined candidate gets a document link, uploads files from a phone, and the checklist shows what is still missing.
+
+## T16. Leave and holidays
+Apply the new migration first (`npm run db:deploy`), then `npm run demo:reset`. The demo then has leave types, holidays and balances for all four clients, three approved requests and two waiting (Imran's casual leave and Lakshmi's earned leave, asked by link), and an employee link for Mohan Das at `/l/demo-leave-link-token`. Nothing is ever sent from the demo account.
+
+**Policy and holidays (T16.1, T16.2)**
+- [ ] People > **Leave** has five tabs: Requests, Team calendar, Monthly summary, Policy and holidays, Attendance files. Under Policy, choose Acme: casual 12, sick 7, earned 15 (a twelfth a month, carry 30, cap 45) and unpaid leave are listed.
+- [ ] Change Acme's leave year to April and weekly offs to Saturday and Sunday: it saves. Choose zero or four weekly offs: refused. Switch back to January and Sunday.
+- [ ] "Add a leave type" with code `PL`, 6 days: it appears. A repeated code, a code with spaces, or 12.3 days a year is refused. "Edit" changes it; "Remove" deletes a type nobody has used and only switches off one that has requests.
+- [ ] Holidays: Acme shows the fixed-date holidays for this year (Republic Day, May Day, Independence Day, Gandhi Jayanti, Christmas, plus its state's day). Paste `2027-03-10 | Holi` plus a bad line like `tomorrow | x`: the bad line is reported with its line number and nothing is added. Without the bad line it is added; pasting it again says "already there". "Add fixed-date holidays" for next year adds those. "Copy from another client" copies that year. "Remove" deletes one.
+- [ ] A new client with no leave types shows "Start with casual 12, sick 7, earned 15 and unpaid".
+
+**Balances and ledger (T16.4)**
+- [ ] Open an employee, then **Leave**. The balances show for each paid type, "taken this year" and anything waiting. For a long-serving employee at Acme: casual 12, sick 7; earned is a twelfth of 15 for each month of this year so far. A person who joined this year gets casual and sick pro-rated by months (joining month counts).
+- [ ] The Ledger lists each change: yearly grant, monthly credits, leave taken, with dates. Mohan has one casual day taken: casual 11.
+- [ ] "Change a balance": add 3 days with a reason; a line "Adjustment" with the reason appears and the balance goes up. Empty reason, 0 days or 400 days are refused. Nothing in the ledger can be edited or deleted.
+- [ ] Opening the page again, or running the jobs again, does not credit twice.
+
+**Requests: enter, approve, reject (T16.3)**
+- [ ] Leave > Requests lists Imran's and Lakshmi's requests under "Waiting for a decision", Lakshmi's marked "asked by link". Approve Imran's: it moves to "Recently decided" as Approved, and his casual balance drops by the days. Reject Lakshmi's with a reason: Rejected, balance unchanged.
+- [ ] "Enter leave for someone" (pick Acme, an employee, a type, dates) with "Approve straight away" ticked: Approved and the balance drops. Untick it: it stays waiting. Dates that overlap existing leave are refused naming the dates. A start more than a year back, a last day before the first, or a half day over two dates are refused. More days than the balance is refused saying how many are left; unpaid leave has no limit.
+- [ ] A request over a weekly off or holiday counts only the working days: Friday to Monday with Sunday off counts 3; a request that falls only on off days says no leave is needed. A half day counts 0.5.
+- [ ] On an approved request "Cancel and return days" puts the days back (a "Leave returned" line appears). Approving a request after its balance was reduced below the days asked is refused with the balance shown.
+- [ ] Two people approving the same request at once: one succeeds, the other is told someone else just decided.
+
+**Employee link (T16.3)**
+- [ ] On Mohan's Leave page "Make the link" (90 days, "send now" ticked) shows the address once and queues WhatsApp and email (the server log shows the console WhatsApp text). A second link replaces the first; "Withdraw the link" kills it.
+- [ ] Open `/l/demo-leave-link-token` in a private window (not signed in): it shows only Mohan's first name, his balances and his requests. Ask for 2 days of casual leave: "Sent". It appears in Leave > Requests as "asked by link" and the consultants and admin get an inbox note. Withdraw it from the page: it is cancelled. Asking for more than the balance, overlapping dates, or more than 14 days back is refused with a plain message. A sixth waiting request is refused.
+- [ ] After a decision the employee gets a message "Your Casual leave request was approved" by WhatsApp and email (log only for the demo).
+- [ ] A wrong address, an expired or withdrawn link shows "not valid / expired / no longer active". The link never shows pay, ID numbers or other people's leave.
+
+**Calendar and summary (T16.5)**
+- [ ] Team calendar for Acme shows this month with holidays named, weekly offs greyed, and names of people on leave on each day (a question mark for waiting). Earlier / Later change the month; another client shows its own calendar.
+- [ ] Monthly summary for Acme, this month: a row for each employee with Taken and Balance for each leave type; the total row equals the sum of the column. Check one by hand: working days of approved leave inside the month, minus weekly offs and holidays. A request that spans two months is split between them (check the month either side). Waiting and rejected requests are not counted.
+- [ ] "Download CSV" gives the same numbers as a spreadsheet, with a name like `leave-acme-textiles-2026-12.csv`. A consultant sees only their assigned clients; a made-up client in the address says not found.
+
+**Attendance files (T16.6)**
+- [ ] Attendance files shows the last six months for each client. Upload a PDF or sheet for Acme for this month: the cell shows "Uploaded" and links to the vault document (category Attendance, period set). Upload for the same month again: it becomes v2 and the first file is kept. The vault shows both.
+- [ ] A `.exe`, a file over 4 MB, a missing month or a month a year ahead are refused.
+
+**Access and switches**
+- [ ] A consultant sees leave only for assigned clients (calendar, summary, requests, employees' leave pages, the CSV). A client user in the portal sees none of it.
+- [ ] Dashboard People card shows "N leave requests waiting". Switching **Leave and holidays** Off in Settings hides the Leave tab and pages and the employee link page says it is off; nothing is deleted.
+- [ ] `npm run jobs:run -- --force` runs "leave-accrual" and adds nothing the second time. In a new leave year it carries balances over up to each type's cap and writes a "Lapsed" line for the rest.
+
+**Not built:** reading the numbers inside attendance files, half-day on the first or last day of a range, leave encashment (comes with T17), public holidays by state beyond the fixed dates, and anything payroll.
+
+**Done when:** a leave request is approved, the balance drops, and the monthly summary is correct.
+
+## T17. Exit and full and final
+Apply the new migration first (`npm run db:deploy`), then `npm run demo:reset`. The demo then has Vinod Kulkarni (Acme) serving notice with his last day in 10 days, a part-done handover list and a draft full and final worksheet, and Nisha Verma (Acme) who left 40 days ago with an approved sheet. Nothing is ever sent from the demo account.
+
+**Logging an exit (T17.1, T17.2, T17.6)**
+- [ ] People > **Exits** lists Vinod under "Leaving now" with "10 days to go" and full and final "Draft", and Nisha under "Recently left". The attrition card shows 1 left in the last 12 months, 1 by choice.
+- [ ] Open a different employee > **Log an exit** (or use the form on the Exits page). Choose Resignation, today as the notice date, leave the last day blank, give a reason: the last day is today plus the person's notice period, the status becomes "On notice", and a handover list (8 items) and a property list (6 items) appear with due dates counted back from the last day.
+- [ ] A blank reason, a last day before the notice date, a notice date two years back, or a notice period of -5 are refused with a plain message. Logging a second exit for the same person is refused.
+- [ ] "Change dates or reason" moves the last day: open items' due dates move by the same number of days and a draft worksheet is recalculated.
+- [ ] Tick and untick handover and property items; add one ("Parking pass"); remove one. The progress bar follows.
+- [ ] "The person is staying: withdraw" puts the person back to Active and removes the lists. Do this on your test person, not Vinod.
+
+**Exit interview (T17.3)**
+- [ ] Fill a few answers (a reason, ratings, "recommend") and save: "Saved", and the answers show again on reopening. A rating of 9 or saving it empty is refused. The main reason chosen here sets the reason group if none was set.
+
+**Full and final worksheet (T17.4)**
+- [ ] Open Vinod > Full and final. A note at the top says this is a worksheet and rules vary by company policy. Every line has a short "how" under it (days × a day's pay).
+- [ ] Hand check with these inputs: joined 2019-04-01, last day 2026-12-31, gross 80,000, basic 40,000, 10 unpaid days, 12 leave days, notice 60 required and 45 served, advance 5,000, tax 10,000, gratuity covered. Expected: unpaid salary 26,667; encashment 18,462; gratuity 184,615 (8 years: 7 years 9 months counted as 8); notice shortfall 40,000 (15 days); net 174,744.
+- [ ] Gratuity says "Not payable" with the reason for someone with under five years of service, unless "death or disablement" is ticked. A termination has no notice shortfall line. A person who owes more than they are owed shows "The person owes".
+- [ ] Saving with letters in a number, a negative number or basic above gross is refused. Saving a worksheet with pay left at 0 while days of pay are entered is refused, asking for the monthly pay.
+- [ ] "Approve this worksheet" locks the inputs ("This sheet is approved"). "Reopen" makes it editable again. Changing the last day while it is approved is refused until reopened.
+- [ ] The monthly pay is not filled from the employee's CTC (salary is admin-only); a consultant who is not admin sees the same blank starting figures.
+
+**Letters (T17.5)**
+- [ ] "Make relieving letter" and "Make experience letter" (with an optional reference number) create a PDF from the consultancy's templates with the name, designation, joining date, last day and today's date filled in. They appear in the list and open under Documents. With the vault on, a copy is filed under the person as category Letter.
+- [ ] A person with no joining date or no designation: the letter says which fields are missing.
+
+**Completing and archiving (T17.7)**
+- [ ] "Complete the exit" before the last day says it is available from that day. On or after it, without an approved sheet it asks you to approve or tick "complete without". On success the person is Exited with the exit date set, archived, open leave requests are cancelled and their links and document requests are closed. Their documents, leave history and vault files are still there.
+- [ ] Completing the same exit twice (two tabs) works once; the other says it just changed.
+
+**Reminders and dashboard**
+- [ ] The dashboard People card shows "N leaving within 2 weeks" linking to Exits.
+- [ ] `npm run jobs:run -- --force` runs "exit-reminders": it queues an inbox note for the admin and assigned consultants a week before the last day, on the day, and three days after if still open. Running it again queues nothing new.
+
+**Attrition (T17.8)**
+- [ ] Exits page: headcount-based rate for the last 12 months (exits ÷ average of opening and closing headcount), a month-by-month list of joiners and leavers, reasons, and a by-client list when you have more than one client. Check one number by hand against the staff list.
+
+**Access and switches**
+- [ ] A consultant sees exits only for assigned clients. A client user in the portal sees none of it. Switching the "Exit and full and final" feature off hides the tab and the pages.
+
+**Not built:** the retention rule for archived records (T28), report pages (T23), a PDF of the full and final statement, tax calculation, and notice-period buy-out rules other than the waived-days and company-pays-days inputs.
+
+**Done when:** an exit runs from resignation to relieving letter, and the F&F sheet matches a hand calculation.
+
+## T18. Policies and handbook
+Apply the new migration first (`npm run db:deploy`), then `npm run demo:reset`. The demo then has, for Acme: a Leave policy (version 1, not checked by a lawyer), a Code of conduct (version 2, checked), the POSH policy and a handbook of the three. The leave policy has been sent to everyone at Acme: some have acknowledged, some opened it, and Mohan Das waits on a demo link at `/ack/demo-policy-ack-token`. Acme's POSH committee has no external member and the 2025 annual report is not filed. Nothing is ever sent from the demo account. (PDFs need file storage; if it is not set up, the demo skips the policies.)
+
+**Templates and legal review (T18.1, T18.7)**
+- [ ] People > **Policies** lists seven starter templates: Leave, Code of conduct, POSH, Anti-harassment and discrimination, Work from home, Expense and travel, Disciplinary. Every one shows a red "Legal review needed before client use". Read two of them through for plain, sensible wording.
+- [ ] "Make this policy" (pick a client) opens a form of that template's details with sensible starting values and the same warning at the top.
+
+**Making a policy (T18.2, T18.4)**
+- [ ] Make a Work from home policy for Zenith with the starting values and today as the effective date: you land on the policy page, "Open the PDF" shows your letterhead, the client name, the heading "Work From Home Policy", the numbered sections, and a centred line "DRAFT: this wording has not been checked by a lawyer" at the top. The footer says Version 1.
+- [ ] Making the same policy for the same client again is refused ("already has one"). A blank required detail, or text in a number box, is refused naming the field.
+- [ ] Type `**bold** | x` or `{{company}}` into a text detail: the PDF shows it as typed, not as bold or a table or a filled field.
+- [ ] "Make a new version" > Change the details: change days from 2 to 3, set a new effective date, tick nothing else, add a note. Version 2 is saved, the PDF shows 3 days, "Version 2" in its footer and the new date in its first line. Version 1's PDF is unchanged in the history.
+- [ ] "Edit the wording": change a sentence and save: a new version. Saving with no change is refused. Typing `{{oops}}` is refused. `{{company}}`, `{{effective}}` and `{{version}}` still fill in.
+- [ ] Set "Checked by a lawyer on" to a date: the draft line disappears from that version's PDF and the policy shows a green or blue "checked" state. A future date is refused.
+- [ ] Policies list shows the version, effective date and checked state. "Archive this policy" removes it from the list; "Restore" brings it back.
+
+**Handbook (T18.3)**
+- [ ] Handbooks > choose Acme: its three policies are ticked. Make "Acme Textiles employee handbook": the PDF opens with the welcome note, a Contents list numbered 1 to 3 with each policy's version and date, then each policy on its own page starting with its numbered title.
+- [ ] Make a new version of the leave policy, then open the handbook: it says the leave policy "has a newer version". Make a new edition: the PDF now has the newer text. Earlier editions stay in the history.
+- [ ] A handbook with no policy ticked, or a name under 3 letters, is refused. A handbook including any unchecked policy shows "Legal review needed before client use".
+
+**Acknowledgements (T18.5)**
+- [ ] Open Acme's leave policy > "Send to employees": without ticking the box about the missing legal check it is refused; with it ticked it sends to every ACTIVE, on-notice or onboarding person at Acme who has not already acknowledged this version (the server log shows the WhatsApp text and the email). The result says how many were sent and how many have no phone or email.
+- [ ] Policies > "Who has and has not" (or the policy page's list) shows each person: Acknowledged, Opened not acknowledged, Sent not opened, or Could not be sent, with the date and the name they signed.
+- [ ] Open `/ack/demo-policy-ack-token` in a private window (not signed in): it shows only Mohan's first name, the title and effective date, a "Read the policy (PDF)" button that opens the PDF, and a form. Submit without ticking the box or with a one-letter name: refused. Submit properly: "Thank you", and the page now shows "Confirmed on ... as <name>". Refreshing, or submitting again, changes nothing. The consultant's list shows Mohan as Acknowledged.
+- [ ] A wrong address, an expired or closed link shows "not valid / expired / no longer active". Nothing else about the person or colleagues is shown.
+- [ ] "Remind N who have not acknowledged" queues a reminder to each waiting person who has a phone or email, and says how many were left out (reminded in the last 2 days, five already sent). Press it twice in a row: the second time reminds no one. Without `ENCRYPTION_KEY` it says those people cannot be reminded and to make a new link.
+- [ ] "Make a new link" for one person shows the address once; the old link then stops working. "Close these links" ends the issue: the links say "no longer active".
+- [ ] Sending a newer version closes the earlier open send so each person holds one live link. A person who left (Exited) is not sent anything.
+- [ ] The dashboard People card shows "N acknowledgements waiting".
+
+**POSH (T18.6)**
+- [ ] POSH tab: a row for each client: people, committee, and the annual report ("Overdue" for Acme: the 2025 report was due 31 January 2026).
+- [ ] Open Acme: it lists the committee and says there is no external member. Edit the committee: add `Asha Trust | external | woman | 9845000002`: the note goes away and "Looks complete" shows. Try a line with a made-up role, or without a gender, or a bad term date: refused naming the line. A man as Presiding Officer, fewer than half women, or a term that has ended are each called out.
+- [ ] "Record a filed report" for 2025 with a filing date: the Overdue badge changes to the 2026 report ("Not yet due" until 45 days before 31 January). A future filing date or a year far back is refused. "Remove" undoes it.
+- [ ] A client with fewer than 10 people and no committee says an Internal Committee is not required below 10.
+- [ ] `npm run jobs:run -- --force` runs "posh-reminders": it queues an inbox note for the admin and assigned consultants 30 days before, 7 days before, on, and 7 days after the due date while the report is unfiled. Running it again queues nothing new.
+
+**Access and switches**
+- [ ] A consultant sees policies, handbooks, sends and POSH only for assigned clients; the PDF address for another client's version says not found. A client user in the portal sees none of it. Switching "Policies and handbook" off hides the tab and pages.
+
+**Not built:** the contents page has no page numbers (each policy starts on a new page, and the PDF footer numbers pages), policies written from scratch with no template, client sign-off or a portal view of the handbook, e-signatures beyond a typed name, translations, and automatic reminders for unacknowledged policies (the "Remind" button is manual). The wording of every template is a starting point and has not been checked by a lawyer.
+
+**Done when:** a policy is generated for a client, sent to employees, and acknowledgements are tracked.

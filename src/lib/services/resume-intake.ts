@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/audit";
-import { decryptSecret, encryptSecret, encryptionKey } from "@/lib/crypto/secret";
+import { decryptSecretStrict, encryptSecret, encryptionKey } from "@/lib/crypto/secret";
 import { getStore } from "@/lib/storage";
 import { checkEndpoint, getResume, listResumes, type S3Config, type S3Object } from "@/lib/storage/s3";
 import { MAX_RESUME_BYTES, MIME, detectKind, extractText, type ResumeKind } from "@/lib/resume/file";
@@ -112,7 +112,7 @@ export async function rereadUpload(ctx: Pick<Ctx, "consultancyId" | "userId">, u
 type ConnRow = { id: string; consultancyId: string; endpoint: string; region: string; bucket: string; prefix: string; accessKeyEnc: string; secretKeyEnc: string };
 
 export function s3Config(c: ConnRow): S3Config {
-  return { endpoint: c.endpoint, region: c.region, bucket: c.bucket, prefix: c.prefix, accessKey: decryptSecret(c.accessKeyEnc), secretKey: decryptSecret(c.secretKeyEnc) };
+  return { endpoint: c.endpoint, region: c.region, bucket: c.bucket, prefix: c.prefix, accessKey: decryptSecretStrict(c.accessKeyEnc), secretKey: decryptSecretStrict(c.secretKeyEnc) };
 }
 
 export interface ConnectionInput { name: string; endpoint: string; region: string; bucket: string; prefix: string; accessKey: string; secretKey: string; clientId: string | null }

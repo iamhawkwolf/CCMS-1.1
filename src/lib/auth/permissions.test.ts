@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { ACTION_ROLES, PERMISSION_TABLE, can, type Action } from "./permissions";
 
 describe("permissions", () => {
-  // Consultants may do their own work (making letters, logging and running requisitions); everything that changes the account stays with admins.
-  const CONSULTANT_ACTIONS: Action[] = ["documents.create", "requisitions.manage", "candidates.manage"];
+  // Consultants may do their own work (making letters, running requisitions, keeping staff records and the vault); everything that changes the account stays with admins.
+  const CONSULTANT_ACTIONS: Action[] = ["documents.create", "requisitions.manage", "candidates.manage", "employees.manage", "vault.manage"];
 
   it("only admins manage the team, clients, assignments, settings and templates", () => {
     for (const action of Object.keys(ACTION_ROLES) as Action[]) {

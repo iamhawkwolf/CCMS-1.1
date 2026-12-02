@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MissingKeyError, decryptSecret, deriveKey, encryptSecret } from "@/lib/crypto/secret";
+import { MissingKeyError, decryptSecretStrict as decryptSecret, deriveKey, encryptSecret } from "@/lib/crypto/secret";
 import { CORRECTABLE, diffCorrections } from "./corrections";
 import { looksScanned, ocrConfig, ocrPdf } from "./ocr";
 import { READER_VERSION, readResume } from "./parse";
@@ -17,9 +17,9 @@ describe("secrets", () => {
   });
   it("detects tampering and the wrong key", () => {
     const enc = encryptSecret("secret", key);
-    const parts = enc.split(":");
-    parts[3] = Buffer.from("tampered!").toString("base64");
-    expect(() => decryptSecret(parts.join(":"), key)).toThrow(/cannot be decrypted/);
+    const parts = enc.split(".");
+    parts[3] = Buffer.from("tampered!").toString("base64url");
+    expect(() => decryptSecret(parts.join("."), key)).toThrow(/cannot be decrypted/);
     expect(() => decryptSecret(enc, deriveKey("another different key, 16+ chars"))).toThrow(/ENCRYPTION_KEY/);
     expect(() => decryptSecret("nonsense", key)).toThrow(/format/);
   });

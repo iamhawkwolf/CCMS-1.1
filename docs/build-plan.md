@@ -190,7 +190,8 @@ Built notes: the draft invoice is made when a candidate is marked joined (and by
 
 ## M3. Onboarding and HR
 
-### T13. Onboarding (Status: Not started)
+### T13. Onboarding (Status: Built, not yet tested)
+Built on top of T15 (KYC fields, T13.5) and T14 (uploads land in the vault). Reminders go to the new joiner only for links sent from the app. The joined-candidate list is read in one function (`joinedCandidates` in `src/lib/hr/onboarding-service.ts`) so the hiring side can change underneath it.
 - T13.1 A joined candidate becomes an employee record at that client in one click (details carried over).
 - T13.2 Checklist templates per client (documents, forms, IT, asset, induction) with owners and due dates.
 - T13.3 Document request: a candidate-facing link (no login) to upload ID, education, previous employment and bank documents.
@@ -203,7 +204,8 @@ Built notes: the draft invoice is made when a candidate is marked joined (and by
 
 **Done when:** a joined candidate gets a document link, uploads files from a phone, and the checklist shows what is still missing.
 
-### T14. Document vault (Status: Not started)
+### T14. Document vault (Status: Built, not yet tested)
+Built except T14.6: storing a client's files in their own bucket waits for the S3 connection in T7.4 (M2). Everything is stored with us for now. Uploads are limited to 4 MB until direct-to-storage upload (T7.3).
 - T14.1 Folders per client and per employee with categories (contract, policy, ID, letter, statutory).
 - T14.2 Upload, replace with version history, delete to a bin, restore.
 - T14.3 Signed, expiring share links with view logging.
@@ -214,7 +216,7 @@ Built notes: the draft invoice is made when a candidate is marked joined (and by
 
 **Done when:** a contract is uploaded, shared by an expiring link, and an expiry reminder fires.
 
-### T15. Staff profiles (Status: Not started)
+### T15. Staff profiles (Status: Built, not yet tested)
 The `Employee` table exists with no screen.
 - T15.1 Employee list per client with search and filters (status, department, location).
 - T15.2 Employee detail: personal, job, statutory numbers, documents, history, notes.
@@ -227,7 +229,8 @@ The `Employee` table exists with no screen.
 
 **Done when:** a client's employees are imported, searched, and one shows a full history with salary hidden from a lower role.
 
-### T16. Leave and holidays, basic (Status: Not started)
+### T16. Leave and holidays, basic (Status: Built, not yet tested)
+Built without payroll, as agreed. Balances are a ledger (yearly grant or monthly credit, carry forward, leave taken, adjustments). Festival dates are not pre-filled: only fixed-date holidays are offered, the rest are pasted from the official list. T16.6 attendance files are stored in the document vault (category Attendance), one document per client per month, with versions; nothing reads the numbers yet.
 Kept small; full payroll is out of scope.
 - T16.1 Holiday calendar per client and state.
 - T16.2 Leave types and policy per client (casual, sick, earned; carry-forward and caps).
@@ -238,7 +241,8 @@ Kept small; full payroll is out of scope.
 
 **Done when:** a leave request is approved, the balance drops, and the monthly summary is correct.
 
-### T17. Exit and full and final (Status: Not started)
+### T17. Exit and full and final (Status: Built, not yet tested)
+The full and final sheet is always a worksheet the consultant reviews and approves, with an on-screen note that rules vary by company policy. Pay figures are typed in from the client's payroll, since salary is admin-only; leave days to encash start from the earned leave balance. Not built: T17.7 retention rule (waits for T28, so documents are simply kept) and T17.8 report pages (T23): the attrition numbers are on the Exits page and in `attritionOverview` for the reports to reuse. There is no PDF of the F&F statement yet.
 - T17.1 Log a resignation or termination with last working day and reason.
 - T17.2 Notice period and handover checklist with owners.
 - T17.3 Exit interview form.
@@ -250,7 +254,8 @@ Kept small; full payroll is out of scope.
 
 **Done when:** an exit runs from resignation to relieving letter, and the F&F sheet matches a hand calculation.
 
-### T18. Policies and handbook (Status: Not started)
+### T18. Policies and handbook (Status: Built, not yet tested)
+Seven starter templates live in code (`src/lib/hr/policy-templates.ts`), each with `reviewedOn: null` so every page and PDF says "Legal review needed before client use" until the platform owner records a lawyer's review date there. A consultant can also record the date a lawyer checked a client's version; until then its PDF carries a "not checked by a lawyer" line and sending needs a tick. Acknowledgement uses a hashed, expiring link and a typed name; reminders are manual. Not built: page numbers in the handbook's contents list, policies with no template, client sign-off, automatic acknowledgement reminders.
 - T18.1 Policy templates: leave, code of conduct, POSH, anti-harassment, work from home, expense, disciplinary.
 - T18.2 Fill in a client's details and generate the policy as a PDF (T4).
 - T18.3 Handbook that assembles chosen policies into one document with a contents page.

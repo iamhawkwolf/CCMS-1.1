@@ -2,7 +2,10 @@
 // requireCan(). Client users have no staff actions at all: they only use the portal (see src/app/portal).
 import type { Role } from "@prisma/client";
 
-export type Action = "team.manage" | "clients.create" | "clients.assign" | "settings.manage" | "templates.manage" | "documents.create" | "requisitions.manage" | "candidates.manage" | "fees.manage";
+export type Action = "team.manage" | "clients.create" | "clients.assign" | "settings.manage" | "templates.manage" | "documents.create" | "requisitions.manage" | "candidates.manage" | "fees.manage"
+  // M3: HR records. Pay and full ID numbers stay with admins; consultants do the day-to-day work on assigned clients.
+  | "employees.manage" | "employees.salary" | "employees.reveal"
+  | "vault.manage" | "vault.purge";
 
 export const ACTION_ROLES: Record<Action, readonly Role[]> = {
   "team.manage": ["ADMIN"],
@@ -14,6 +17,11 @@ export const ACTION_ROLES: Record<Action, readonly Role[]> = {
   "requisitions.manage": ["ADMIN", "CONSULTANT"],
   "candidates.manage": ["ADMIN", "CONSULTANT"],
   "fees.manage": ["ADMIN"],
+  "employees.manage": ["ADMIN", "CONSULTANT"],
+  "employees.salary": ["ADMIN"],
+  "employees.reveal": ["ADMIN"],
+  "vault.manage": ["ADMIN", "CONSULTANT"],
+  "vault.purge": ["ADMIN"],
 };
 
 export const can = (role: Role, action: Action): boolean => ACTION_ROLES[action].includes(role);
@@ -37,5 +45,9 @@ export const PERMISSION_TABLE: readonly PermissionRow[] = [
   { what: "Log, edit, assign, hold, cancel and copy requisitions", admin: "All clients", consultant: "Assigned clients", client: "no" },
   { what: "Candidate pool: search, add, import, merge, notes, consent and do-not-submit", admin: "All candidates", consultant: "All candidates (history only for assigned clients)", client: "no" },
   { what: "Placement fee terms per client, and credit notes", admin: "yes", consultant: "no", client: "no" },
+  { what: "Staff profiles: add, edit, import, job history, notes", admin: "All clients", consultant: "Assigned clients", client: "no" },
+  { what: "Staff salary, and full PAN, Aadhaar and bank numbers", admin: "yes (each view logged)", consultant: "Masked ID numbers only; no salary", client: "no" },
+  { what: "Document vault: upload, replace, share by link, move to bin", admin: "All clients", consultant: "Assigned clients", client: "Only documents marked visible, own company" },
+  { what: "Delete vault documents for good", admin: "yes", consultant: "no", client: "no" },
   { what: "Team: invite, deactivate, assign", admin: "yes", consultant: "no", client: "no" },
 ];
