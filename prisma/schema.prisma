@@ -368,6 +368,7 @@ model Employee {
   leaveRequests   LeaveRequest[]
   leaveLedger     LeaveLedger[]
   leaveLinks      LeaveLink[]
+  exits           ExitCase[]
 
   @@unique([clientId, empCode])
   @@index([clientId, status])
@@ -1170,4 +1171,72 @@ model LeaveLink {
   employee    Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
 
   @@index([employeeId])
+}
+
+// ── T17: exit and full and final ─────────────────────────────────────────────
+
+enum ExitKind {
+  RESIGNATION
+  TERMINATION
+  OTHER
+}
+
+enum ExitState {
+  OPEN
+  COMPLETED
+  WITHDRAWN
+}
+
+enum FnfStatus {
+  DRAFT
+  APPROVED
+}
+
+// One exit: logged with a notice date and last working day, closed when the person is archived. A withdrawn resignation
+// stays on record; only one OPEN case per person is allowed (checked in code).
+model ExitCase {
+  id             String    @id @default(cuid())
+  employeeId     String
+  clientId       String
+  kind           ExitKind
+  state          ExitState @default(OPEN)
+  noticeGivenOn  DateTime
+  lastWorkingOn  DateTime
+  noticeDays     Int
+  reason         String
+  reasonCategory String?
+  interview      Json?
+  interviewedOn  DateTime?
+  interviewedById String?
+  // Letters made from the templates: [{ kind, docId, vaultDocId, madeAt }].
+  letters        Json      @default("[]")
+  createdById    String?
+  createdAt      DateTime  @default(now())
+  completedAt    DateTime?
+  completedById  String?
+  withdrawnAt    DateTime?
+
+  employee       Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  fnf            FnfSheet?
+
+  @@index([employeeId, state])
+  @@index([clientId, state, lastWorkingOn])
+}
+
+// The full and final worksheet for one exit: the inputs the consultant entered, the lines worked out from them, and who approved.
+model FnfSheet {
+  id           String    @id @default(cuid())
+  exitId       String    @unique
+  inputs       Json
+  lines        Json
+  net          Int
+  status       FnfStatus @default(DRAFT)
+  note         String?
+  approvedAt   DateTime?
+  approvedById String?
+  updatedById  String?
+  updatedAt    DateTime  @default(now()) @updatedAt
+  createdAt    DateTime  @default(now())
+
+  exit         ExitCase  @relation(fields: [exitId], references: [id], onDelete: Cascade)
 }

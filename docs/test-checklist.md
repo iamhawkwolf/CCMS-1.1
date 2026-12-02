@@ -444,3 +444,47 @@ Apply the new migration first (`npm run db:deploy`), then `npm run demo:reset`. 
 **Not built:** reading the numbers inside attendance files, half-day on the first or last day of a range, leave encashment (comes with T17), public holidays by state beyond the fixed dates, and anything payroll.
 
 **Done when:** a leave request is approved, the balance drops, and the monthly summary is correct.
+
+## T17. Exit and full and final
+Apply the new migration first (`npm run db:deploy`), then `npm run demo:reset`. The demo then has Vinod Kulkarni (Acme) serving notice with his last day in 10 days, a part-done handover list and a draft full and final worksheet, and Nisha Verma (Acme) who left 40 days ago with an approved sheet. Nothing is ever sent from the demo account.
+
+**Logging an exit (T17.1, T17.2, T17.6)**
+- [ ] People > **Exits** lists Vinod under "Leaving now" with "10 days to go" and full and final "Draft", and Nisha under "Recently left". The attrition card shows 1 left in the last 12 months, 1 by choice.
+- [ ] Open a different employee > **Log an exit** (or use the form on the Exits page). Choose Resignation, today as the notice date, leave the last day blank, give a reason: the last day is today plus the person's notice period, the status becomes "On notice", and a handover list (8 items) and a property list (6 items) appear with due dates counted back from the last day.
+- [ ] A blank reason, a last day before the notice date, a notice date two years back, or a notice period of -5 are refused with a plain message. Logging a second exit for the same person is refused.
+- [ ] "Change dates or reason" moves the last day: open items' due dates move by the same number of days and a draft worksheet is recalculated.
+- [ ] Tick and untick handover and property items; add one ("Parking pass"); remove one. The progress bar follows.
+- [ ] "The person is staying: withdraw" puts the person back to Active and removes the lists. Do this on your test person, not Vinod.
+
+**Exit interview (T17.3)**
+- [ ] Fill a few answers (a reason, ratings, "recommend") and save: "Saved", and the answers show again on reopening. A rating of 9 or saving it empty is refused. The main reason chosen here sets the reason group if none was set.
+
+**Full and final worksheet (T17.4)**
+- [ ] Open Vinod > Full and final. A note at the top says this is a worksheet and rules vary by company policy. Every line has a short "how" under it (days × a day's pay).
+- [ ] Hand check with these inputs: joined 2019-04-01, last day 2026-12-31, gross 80,000, basic 40,000, 10 unpaid days, 12 leave days, notice 60 required and 45 served, advance 5,000, tax 10,000, gratuity covered. Expected: unpaid salary 26,667; encashment 18,462; gratuity 184,615 (8 years: 7 years 9 months counted as 8); notice shortfall 40,000 (15 days); net 174,744.
+- [ ] Gratuity says "Not payable" with the reason for someone with under five years of service, unless "death or disablement" is ticked. A termination has no notice shortfall line. A person who owes more than they are owed shows "The person owes".
+- [ ] Saving with letters in a number, a negative number or basic above gross is refused. Saving a worksheet with pay left at 0 while days of pay are entered is refused, asking for the monthly pay.
+- [ ] "Approve this worksheet" locks the inputs ("This sheet is approved"). "Reopen" makes it editable again. Changing the last day while it is approved is refused until reopened.
+- [ ] The monthly pay is not filled from the employee's CTC (salary is admin-only); a consultant who is not admin sees the same blank starting figures.
+
+**Letters (T17.5)**
+- [ ] "Make relieving letter" and "Make experience letter" (with an optional reference number) create a PDF from the consultancy's templates with the name, designation, joining date, last day and today's date filled in. They appear in the list and open under Documents. With the vault on, a copy is filed under the person as category Letter.
+- [ ] A person with no joining date or no designation: the letter says which fields are missing.
+
+**Completing and archiving (T17.7)**
+- [ ] "Complete the exit" before the last day says it is available from that day. On or after it, without an approved sheet it asks you to approve or tick "complete without". On success the person is Exited with the exit date set, archived, open leave requests are cancelled and their links and document requests are closed. Their documents, leave history and vault files are still there.
+- [ ] Completing the same exit twice (two tabs) works once; the other says it just changed.
+
+**Reminders and dashboard**
+- [ ] The dashboard People card shows "N leaving within 2 weeks" linking to Exits.
+- [ ] `npm run jobs:run -- --force` runs "exit-reminders": it queues an inbox note for the admin and assigned consultants a week before the last day, on the day, and three days after if still open. Running it again queues nothing new.
+
+**Attrition (T17.8)**
+- [ ] Exits page: headcount-based rate for the last 12 months (exits ÷ average of opening and closing headcount), a month-by-month list of joiners and leavers, reasons, and a by-client list when you have more than one client. Check one number by hand against the staff list.
+
+**Access and switches**
+- [ ] A consultant sees exits only for assigned clients. A client user in the portal sees none of it. Switching the "Exit and full and final" feature off hides the tab and the pages.
+
+**Not built:** the retention rule for archived records (T28), report pages (T23), a PDF of the full and final statement, tax calculation, and notice-period buy-out rules other than the waived-days and company-pays-days inputs.
+
+**Done when:** an exit runs from resignation to relieving letter, and the F&F sheet matches a hand calculation.

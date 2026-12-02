@@ -9,6 +9,8 @@ import { storeNewDoc } from "@/lib/vault/service";
 import { DEFAULT_CHECKLIST, REQUEST_CHOICES, dueFrom } from "@/lib/hr/onboarding";
 import { DEFAULT_LEAVE_TYPES, fixedHolidays, leaveDays } from "@/lib/hr/leave";
 import { ensureEntitlements } from "@/lib/hr/leave-service";
+import { DEFAULT_ASSETS, DEFAULT_HANDOVER, noticeServed } from "@/lib/hr/exit";
+import { computeFnf, type FnfInputs } from "@/lib/hr/fnf";
 import type { VaultCat } from "@/lib/vault/rules";
 
 export interface HrSeedInput {
@@ -71,7 +73,8 @@ export async function seedHr(db: PrismaClient, input: HrSeedInput): Promise<HrSe
   const vault = await seedVault(db, input, ids, today);
   const onboarding = await seedOnboarding(db, input, ids, today);
   const leave = await seedLeave(db, input, ids, today);
-  return { employees: ids, counts: { employees: ROWS.length, vaultDocuments: vault, onboarding, leaveRequests: leave } };
+  const exits = await seedExit(db, input, ids, today);
+  return { employees: ids, counts: { employees: ROWS.length, vaultDocuments: vault, onboarding, leaveRequests: leave, exits } };
 }
 
 /** A one-page PDF with a line of text, so the demo documents open for real. */
@@ -190,4 +193,38 @@ async function seedLeave(db: PrismaClient, input: HrSeedInput, emp: Record<strin
   }
   await db.leaveLink.create({ data: { employeeId: emp.mohan!, tokenHash: hashToken("demo-leave-link-token"), expiresAt: addDaysUtc(today, 90), createdById: input.staff.meera } });
   return specs.length;
+}
+
+/**
+ * Two exits at Acme: Vinod Kulkarni is serving notice (last day in 10 days) with part of the handover done and a draft full and
+ * final worksheet, and Nisha Verma left 40 days ago with an approved sheet, so the attrition numbers have something in them.
+ */
+async function seedExit(db: PrismaClient, input: HrSeedInput, emp: Record<string, string>, today: Date): Promise<number> {
+  const acme = input.clients.acme;
+  const lwd = addDaysUtc(today, 10);
+  const given = addDaysUtc(lwd, -30);
+  const vinod = await db.employee.findUniqueOrThrow({ where: { id: emp.vinod! }, select: { joinedOn: true } });
+  await db.exitCase.create({ data: { employeeId: emp.vinod!, clientId: acme.id, kind: "RESIGNATION", noticeGivenOn: given, lastWorkingOn: lwd, noticeDays: 30, reason: "Moving to another city with family", reasonCategory: "Relocation", createdById: input.staff.meera, createdAt: addDaysUtc(given, 0) } });
+  await db.employee.update({ where: { id: emp.vinod! }, data: { status: "ON_NOTICE" } });
+  const seed = (employeeId: string, scope: "EXIT_HANDOVER" | "EXIT_ASSET", items: typeof DEFAULT_HANDOVER, at: Date, doneUpTo: number) =>
+    db.checklistItem.createMany({ data: items.map((i, n) => ({ employeeId, scope, category: i.category, title: i.title, owner: i.owner, dueOn: dueFrom(at, i.offsetDays), sortOrder: n, ...(n < doneUpTo ? { doneAt: new Date(input.now.getTime() - 86_400_000), doneById: input.staff.meera } : {}) })) });
+  await seed(emp.vinod!, "EXIT_HANDOVER", DEFAULT_HANDOVER, lwd, 3);
+  await seed(emp.vinod!, "EXIT_ASSET", DEFAULT_ASSETS, lwd, 0);
+  const inputs: FnfInputs = {
+    exitKind: "RESIGNATION", joinedOn: vinod.joinedOn ? addDaysUtc(vinod.joinedOn, 0).toISOString().slice(0, 10) : null, lastWorkingOn: lwd.toISOString().slice(0, 10), monthlyGross: 45000, monthlyBasic: 22500, monthDays: 30, encashBasisDays: 26,
+    unpaidSalaryDays: 20, encashDays: 9, noticeRequiredDays: 30, noticeServedDays: noticeServed(given, lwd), noticeWaivedDays: 0, noticePayInLieuDays: 0, bonus: 0, otherEarnings: 0, reimbursements: 3200, advanceRecovery: 0, assetRecovery: 0, otherDeductions: 0, tds: 4000,
+    gratuityApplies: true, deathOrDisability: false, count240: false,
+  };
+  const r = computeFnf(inputs);
+  const exit = await db.exitCase.findFirstOrThrow({ where: { employeeId: emp.vinod! }, select: { id: true } });
+  await db.fnfSheet.create({ data: { exitId: exit.id, inputs: inputs as never, lines: r.lines as never, net: r.net, status: "DRAFT", note: "Reimbursement is the October travel claim", updatedById: input.staff.meera } });
+
+  // Someone who has already left, so attrition has a number.
+  const left = addDaysUtc(today, -40), joined = addDaysUtc(today, -1000);
+  const nisha = await db.employee.create({ data: { clientId: acme.id, empCode: "E-091", name: "Nisha Verma", email: "nisha.v@mail.example", phone: "9845100091", designation: "Sales Coordinator", department: "Sales", location: "Bengaluru", joinedOn: joined, gender: "Female", noticeDays: 30, annualCtc: 420000, status: "EXITED", exitedOn: left, archivedAt: addDaysUtc(left, 1) } });
+  const nIn: FnfInputs = { ...inputs, joinedOn: joined.toISOString().slice(0, 10), lastWorkingOn: left.toISOString().slice(0, 10), monthlyGross: 35000, monthlyBasic: 17500, unpaidSalaryDays: 12, encashDays: 6, noticeServedDays: 30, reimbursements: 0, tds: 0 };
+  const nr = computeFnf(nIn);
+  const done = await db.exitCase.create({ data: { employeeId: nisha.id, clientId: acme.id, kind: "RESIGNATION", state: "COMPLETED", noticeGivenOn: addDaysUtc(left, -30), lastWorkingOn: left, noticeDays: 30, reason: "Better offer elsewhere", reasonCategory: "Better opportunity", interview: { mainReason: "Better opportunity", liked: "The team", improve: "Clearer growth path", managerRating: "4", recommend: "yes", rehire: "yes" }, interviewedOn: addDaysUtc(left, -2), interviewedById: input.staff.meera, createdById: input.staff.meera, createdAt: addDaysUtc(left, -30), completedAt: addDaysUtc(left, 1), completedById: input.staff.meera } });
+  await db.fnfSheet.create({ data: { exitId: done.id, inputs: nIn as never, lines: nr.lines as never, net: nr.net, status: "APPROVED", approvedAt: addDaysUtc(left, 1), approvedById: input.staff.meera, updatedById: input.staff.meera } });
+  return 2;
 }

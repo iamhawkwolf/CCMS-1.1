@@ -227,7 +227,8 @@ Kept small; full payroll is out of scope.
 
 **Done when:** a leave request is approved, the balance drops, and the monthly summary is correct.
 
-### T17. Exit and full and final (Status: Not started)
+### T17. Exit and full and final (Status: Built, not yet tested)
+The full and final sheet is always a worksheet the consultant reviews and approves, with an on-screen note that rules vary by company policy. Pay figures are typed in from the client's payroll, since salary is admin-only; leave days to encash start from the earned leave balance. Not built: T17.7 retention rule (waits for T28, so documents are simply kept) and T17.8 report pages (T23): the attrition numbers are on the Exits page and in `attritionOverview` for the reports to reuse. There is no PDF of the F&F statement yet.
 - T17.1 Log a resignation or termination with last working day and reason.
 - T17.2 Notice period and handover checklist with owners.
 - T17.3 Exit interview form.

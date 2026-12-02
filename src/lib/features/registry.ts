@@ -19,7 +19,8 @@ export type FeatureKey =
   | "staff_profiles"
   | "document_vault"
   | "onboarding"
-  | "leave";
+  | "leave"
+  | "exit";
 
 export interface FeatureDef {
   key: FeatureKey;
@@ -125,6 +126,14 @@ export const FEATURES: readonly FeatureDef[] = [
     key: "leave",
     label: "Leave and holidays",
     description: "Holiday calendar, leave types and balances, requests by employee link or entered by HR, a team calendar and monthly summary.",
+    minPlan: "STARTER",
+    defaultOn: true,
+    parent: "staff_profiles",
+  },
+  {
+    key: "exit",
+    label: "Exit and full and final",
+    description: "Log a resignation or termination, track handover and assets, an exit interview, a full and final worksheet, relieving and experience letters, and attrition numbers.",
     minPlan: "STARTER",
     defaultOn: true,
     parent: "staff_profiles",

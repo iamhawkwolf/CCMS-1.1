@@ -11,6 +11,7 @@ import { runHrReminders } from "./hr-reminders";
 import { runVaultExpiry } from "./vault-expiry";
 import { runOnboardingReminders } from "./onboarding-reminders";
 import { runLeaveAccrual } from "./leave-accrual";
+import { runExitReminders } from "./exit-reminders";
 import { runInvoiceReminders } from "./invoice-reminders";
 import { runReviewReminders } from "./review-reminders";
 
@@ -27,6 +28,7 @@ export const JOBS: readonly JobDef[] = [
   { name: "vault-expiry", everyMinutes: 60, run: runVaultExpiry },
   { name: "onboarding-reminders", everyMinutes: 60, run: runOnboardingReminders },
   { name: "leave-accrual", everyMinutes: 6 * 60, run: runLeaveAccrual },
+  { name: "exit-reminders", everyMinutes: 60, run: runExitReminders },
   {
     name: "deliver",
     everyMinutes: 1,
