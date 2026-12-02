@@ -10,6 +10,7 @@ import { Badge, ButtonLink, Card, DueBadge, Empty, Meter, Pill, fmtDate } from "
 import { loadSetup } from "@/lib/account/server";
 import { SetupChecklist } from "@/components/setup-checklist";
 import { dismissSetup } from "./settings/account/actions";
+import { HrSummary } from "@/components/hr-summary";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -117,6 +118,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           <SetupChecklist steps={setup.steps} />
         </Card>
       )}
+
+      <HrSummary ctx={ctx} />
 
       {clients.length === 0 ? (
         <Empty title="No clients yet" hint="Add a client company to start tracking its compliance deadlines, requisitions and invoices." action={<ButtonLink href="/app/clients/new" primary>Add your first client</ButtonLink>} />

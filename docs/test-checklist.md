@@ -272,3 +272,49 @@ Apply the new migration first (`npm run db:deploy`), then `npm run demo:reset` s
 
 **Done when:** an offer letter is generated as a branded PDF from a template and opened through an expiring link.
 
+
+## T15. Staff profiles
+Apply the new migration first (`npm run db:deploy`), then `npm run demo:reset` so the demo has 16 employees across the four clients. Set `ENCRYPTION_KEY` (see `.env.example`) before saving PAN, Aadhaar or bank numbers; without it those saves say so and nothing is stored. Sign in as admin unless a step says otherwise; the consultant (`consultant@demo.test`) sees only Acme and Greenfield.
+
+**List, search and filters (T15.1)**
+- [ ] The top bar has a **People** tab. It opens Employees with a card per client showing its headcount (people who have not exited).
+- [ ] Search finds by name, employee code, email or phone. The client, status, department and location filters narrow the list; "Clear" resets them. Acme's "Kavya Rao" shows as Onboarding.
+- [ ] By default people who have exited are hidden; choosing the status "Exited" shows them (none yet before T17).
+- [ ] As the consultant, Zenith and Bluewave employees never appear, and pasting one of their employee addresses says "not found".
+
+**Add and edit (T15.2, T15.5)**
+- [ ] "Add employee": pick a client, fill the form, save. You land on the new employee's page. A second person with the same employee code at the same client is refused ("already used"); the same code at another client is fine.
+- [ ] A bad email, a phone with 8 digits, a date of birth in the future, or probation ending before joining each show a plain message and keep what you typed.
+- [ ] The Details form saves changes. Designation, department, manager and pay are not in it: they change through Job history.
+- [ ] Status can be switched between Onboarding and Active. On notice and Exited are read-only here.
+
+**Job history and pay (T15.4, T15.7)**
+- [ ] Record a change starting today with a new designation: the Details line and the list update at once and the old designation stays in the history table.
+- [ ] A change starting in the future does not change the current designation until that date.
+- [ ] Recording only a pay rise keeps the designation. As admin the table shows CTC with the percentage change; as the consultant there is no CTC column, no Pay card and no CTC box anywhere on the page.
+- [ ] A manager must come from the same client; the person cannot be their own manager.
+
+**ID numbers, encrypted (T15.2, T15.7)**
+- [ ] The ID numbers card shows PAN, Aadhaar and bank account as dots with only the last four characters. Save a PAN `ABCDE1234F`: it shows `••••••234F`. A PAN like `ABCDE12345` is refused.
+- [ ] Aadhaar accepts 12 digits or just the last 4; bank 6 to 18 digits; UAN 12 digits; ESI 10 or 17 digits; IFSC like `HDFC0001234`. Each wrong shape gives its own message.
+- [ ] Leaving a box empty keeps the stored value. The "Remove a stored value" tick boxes clear it.
+- [ ] With `ENCRYPTION_KEY` unset, saving a PAN says it is not set up and stores nothing; saving only UAN still works.
+- [ ] In the database the PAN column holds text starting `v1.` (not the number). (Optional, needs a database console.)
+- [ ] As admin each number has a "Show" button that reveals the full value; as the consultant there is no such button. Every Show, and every opening of the page, is written to the audit log (Settings has no screen for it yet: check the `AuditLog` table for `employee.reveal` and `employee.view_sensitive`).
+
+**Notes**
+- [ ] Add a note: it appears with your name and date. Delete removes it.
+
+**Import (T15.3)**
+- [ ] "Import from a file" explains the format. "Download an example file" gives a CSV with one example row.
+- [ ] Upload the example with "Check only" ticked: it says 1 row is ready and nothing was saved. Untick and import: one employee is created.
+- [ ] A file with a bad date, a repeated employee code, and a row with no name reports each row number and reason; the good rows are still imported.
+- [ ] Headings such as `Employee Name`, `DOJ`, `Mobile` and `CTC` are understood. A column it does not know is listed as ignored. As the consultant, a CTC column is ignored and the page says so.
+- [ ] A file with no `name` column is refused with a clear message. An Excel `.xlsx` file is not supported yet: save it as CSV first.
+
+**Headcount and dates (T15.6, T15.8)**
+- [ ] The Dashboard shows a **People** card: total headcount, a line per client, and the next 14 days of birthdays, work anniversaries and probation ends (the demo has one of each within days).
+- [ ] After `npm run jobs:run -- --force`, the inbox has "Birthday today", "Work anniversary today" and "Probation ends in N days" entries on the right days; running the jobs again adds nothing (no duplicates). Only admins and the client's assigned consultants get them.
+- [ ] Switch "Staff profiles" Off in Settings: the People tab, the dashboard card and the reminders disappear; switching it On brings everything back.
+
+**Done when:** a client's employees are imported, searched, and one shows a full history with salary hidden from a lower role.

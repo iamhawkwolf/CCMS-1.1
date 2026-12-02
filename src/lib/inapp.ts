@@ -19,6 +19,8 @@ export function renderInApp(template: string, payload: unknown): InAppView {
     }
     case "requisition_raised":
       return { title: `New requisition: ${str(p.title)}`, body: `${str(p.openings)} opening(s) raised in the client portal`, href };
+    case "hr_reminder":
+      return { title: str(p.title), body: str(p.body), href };
     default:
       return { title: template.replace(/_/g, " "), body: "", href };
   }

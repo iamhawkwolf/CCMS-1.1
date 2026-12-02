@@ -15,7 +15,8 @@ export type FeatureKey =
   | "whatsapp_reminders"
   | "invoicing"
   | "time_tracking"
-  | "analytics";
+  | "analytics"
+  | "staff_profiles";
 
 export interface FeatureDef {
   key: FeatureKey;
@@ -93,6 +94,13 @@ export const FEATURES: readonly FeatureDef[] = [
     label: "Analytics and monthly reports",
     description: "Per-client HR reports and the consultant business view.",
     minPlan: "PRO",
+    defaultOn: true,
+  },
+  {
+    key: "staff_profiles",
+    label: "Staff profiles",
+    description: "Each client's employees: details, job history, IDs (encrypted) and reminders for birthdays and probation.",
+    minPlan: "STARTER",
     defaultOn: true,
   },
 ];

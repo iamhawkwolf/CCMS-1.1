@@ -200,7 +200,7 @@ The table exists; there is no screen.
 
 **Done when:** a contract is uploaded, shared by an expiring link, and an expiry reminder fires.
 
-### T15. Staff profiles (Status: Not started)
+### T15. Staff profiles (Status: Built, not yet tested)
 The `Employee` table exists with no screen.
 - T15.1 Employee list per client with search and filters (status, department, location).
 - T15.2 Employee detail: personal, job, statutory numbers, documents, history, notes.

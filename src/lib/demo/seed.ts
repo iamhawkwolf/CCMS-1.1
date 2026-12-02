@@ -4,6 +4,7 @@
 // consultancy, so it is safe to run on a database that also holds real accounts.
 // Dates are relative to "now", so the data always looks current (some tasks overdue, some due soon).
 import { ensureStarters } from "@/lib/docs/service";
+import { seedHr } from "./seed-hr";
 import bcrypt from "bcryptjs";
 import { randomBytes } from "node:crypto";
 import type { Client, PrismaClient, ProfileStage, User } from "@prisma/client";
@@ -191,7 +192,10 @@ export async function resetDemo(db: PrismaClient, now = new Date()): Promise<Dem
     }
   }
 
-  return { consultancyId: c.id, adminId: admin.id, counts: { clients: 4, users: 4, tasks: taskCount, requisitions: reqs.length, profiles: profileCount, invoices: invoiceDefs.length } };
+  // M3: employees and the rest of the HR sample data.
+  const hr = await seedHr(db, { consultancyId: c.id, adminId: admin.id, clients: { acme, zenith, bluewave, greenfield }, staff: { meera: meera.id, karan: karan.id }, now });
+
+  return { consultancyId: c.id, adminId: admin.id, counts: { clients: 4, users: 4, tasks: taskCount, requisitions: reqs.length, profiles: profileCount, invoices: invoiceDefs.length, ...hr.counts } };
 }
 
 /** True when a demo consultancy already exists. */
