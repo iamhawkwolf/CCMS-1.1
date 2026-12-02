@@ -113,7 +113,7 @@ Built notes: OCR reads scans through an outside model (Anthropic) and is off unt
 
 **Done when:** ten resumes, including a scan, are uploaded together and land in a review queue with fields pre-filled.
 
-### T8. Sharing profiles with the client (Status: Not started)
+### T8. Sharing profiles with the client (Status: Built, not yet tested)
 The consultant-to-client handoff, with protection.
 - T8.1 Masked profile sheet: a new branded PDF or page built from extracted data, never an edit of the original resume.
 - T8.2 Masking rules: phone, email, links and address hidden by fixed rules; consultant reviews before sharing.
@@ -125,6 +125,8 @@ The consultant-to-client handoff, with protection.
 - T8.8 Client can shortlist, reject or ask for an interview from the link or portal (feeds T9).
 - T8.9 The original resume is never reachable by a client user or link (tested).
 - T8.10 Watermark on the sheet with the consultancy's name; switch independent of masking.
+
+Built notes: the sheet is a page (print-friendly), not a PDF. Links are signed tokens made from the pack's id and `SESSION_SECRET`, so nothing secret is stored; changing `SESSION_SECRET` ends every link. The WhatsApp template `ccms_profile_pack_shared` must be submitted to Meta (`npm run templates:print`); a link inside a template variable may need a button template instead. Blind mode and watermark are two new feature switches.
 
 **Done when:** you pick three profiles, share one masked pack by WhatsApp, see that the client opened it, and the client cannot reach any contact detail or original file.
 

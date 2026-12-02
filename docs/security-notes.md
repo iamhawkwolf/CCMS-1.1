@@ -28,7 +28,16 @@ What was checked and built in for requisitions (T5), the candidate pool (T6) and
 - CSV files the app writes (the import report) defuse leading `=`, `+`, `-`, `@` so a spreadsheet does not run a name as a formula.
 - Response headers on every page: `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy`, `Permissions-Policy`, `Strict-Transport-Security`.
 
+## T8: links people open without signing in
+- A shared-pack link is `<pack id>.<signature>`: an HMAC of the purpose and the id with `SESSION_SECRET`. It cannot be edited to open another pack or reused for another purpose, nothing secret is stored in the database, and it stops working when withdrawn, expired, or when the client's tracker is switched off. Changing `SESSION_SECRET` ends every link at once.
+- What the link shows is built from an allow-list (name, a few facts, skills, education, employers, the consultant's pitch). There is no phone, email, address, link, or reference to the original resume, and a test pins the exact list of fields. Free text is cleaned of contact details when saved and when shown. In blind mode names, employers and mentions of them are removed too.
+- The portal uses the same sheets, so a client user sees nothing a link visitor cannot. The old "View resume" link in the portal was removed.
+- Visitors are counted by a short tag made from the address (not the address). Opening the same thing again within five minutes is not counted twice.
+- A client acting from a link can only shortlist, reject or ask for an interview, on a candidate in that pack, with a comment of up to 500 characters. The action is recorded as "Client (shared link)".
+- The signed link sits in the outbox row until the message is sent; the cleanup job then wipes it from rows older than three days.
+
 ## Open items (not done)
+- A link visitor can act without being identified (the optional name they type is not verified). Anyone who has the link can shortlist or reject until it is withdrawn.
 - **No Content-Security-Policy yet.** A strict one needs nonces for Next.js's inline scripts and should be tried on a staging copy first.
 - **Files uploaded straight to storage but never read** (the browser closed mid-way) stay in the private store: the storage interface has no "list", so a sweep needs one added.
 - **Rate limits** exist for sign-in and password reset only. Uploads, imports and searches are bounded by size and row caps, not by how often they are called.

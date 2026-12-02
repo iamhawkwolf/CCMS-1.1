@@ -61,6 +61,7 @@ function describeProfileEvent(e: ProfileEventRow): { what: string; tone: Timelin
 
 function whoIs(actorId: string | null, people: Map<string, Person>): string {
   if (!actorId) return "System";
+  if (actorId.startsWith("link:")) return "Client (shared link)";
   const p = people.get(actorId);
   if (!p) return "Someone who has since left";
   return p.isClient ? `${p.name} (client)` : p.name;

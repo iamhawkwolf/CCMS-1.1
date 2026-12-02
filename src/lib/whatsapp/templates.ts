@@ -54,6 +54,16 @@ export const TEMPLATES = {
       { key: "dueDate", example: "30 Nov 2026" },
     ],
   },
+  profile_pack_shared: {
+    metaName: "ccms_profile_pack_shared",
+    body: "Hello from {{1}}: {{2}} candidate profile(s) for your {{3}} requisition are ready. Open them securely here: {{4}}",
+    params: [
+      { key: "consultancy", example: "Acme HR Advisors" },
+      { key: "count", example: "3" },
+      { key: "requisition", example: "Senior Accountant" },
+      { key: "link", example: "https://app.example.com/p/abc123" },
+    ],
+  },
   compliance_alert: {
     metaName: "ccms_compliance_alert",
     body: "{{1}} reminder: {{2}} for {{3}} is due on {{4}} ({{5}}).",

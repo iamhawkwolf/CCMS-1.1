@@ -8,6 +8,8 @@ export const PLAN_ORDER: PlanName[] = ["STARTER", "GROWTH", "PRO"];
 
 export type FeatureKey =
   | "requisition_tracker"
+  | "blind_mode"
+  | "sheet_watermark"
   | "jd_watermark"
   | "number_masking"
   | "client_portal"
@@ -49,6 +51,22 @@ export const FEATURES: readonly FeatureDef[] = [
     key: "number_masking",
     label: "Number and email masking",
     description: "Detect and mask phone numbers and emails in JDs before sharing.",
+    minPlan: "STARTER",
+    defaultOn: true,
+    parent: "requisition_tracker",
+  },
+  {
+    key: "blind_mode",
+    label: "Blind profiles",
+    description: "Show candidates to this client by initials only, with employer names hidden. Contact details are always hidden.",
+    minPlan: "STARTER",
+    defaultOn: false,
+    parent: "requisition_tracker",
+  },
+  {
+    key: "sheet_watermark",
+    label: "Profile sheet watermark",
+    description: "Print the consultancy's name across every shared profile sheet. Independent of masking.",
     minPlan: "STARTER",
     defaultOn: true,
     parent: "requisition_tracker",

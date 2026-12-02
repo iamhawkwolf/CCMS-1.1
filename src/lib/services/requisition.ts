@@ -86,7 +86,7 @@ export async function addProfile(req: { id: string; clientId: string; consultanc
   return { ok: true, profileId: profile.id, warning };
 }
 
-export async function moveProfile(profileId: string, to: Stage, opts: { comment?: string | null; actorId: string; interviewAt?: Date | null; notifyUserId?: string | null; consultancyId: string; plan: Plan; clientId: string }): Promise<{ ok: boolean; error?: string }> {
+export async function moveProfile(profileId: string, to: Stage, opts: { comment?: string | null; actorId: string | null; interviewAt?: Date | null; notifyUserId?: string | null; consultancyId: string; plan: Plan; clientId: string }): Promise<{ ok: boolean; error?: string }> {
   const profile = await db.profile.findUnique({ where: { id: profileId }, include: { requisition: true } });
   if (!profile || profile.requisition.consultancyId !== opts.consultancyId || profile.requisition.clientId !== opts.clientId) return { ok: false, error: "Profile not found" };
   if (!canMove(profile.stage, to)) return { ok: false, error: `Cannot move from ${STAGE_LABEL[profile.stage]} to ${STAGE_LABEL[to]}` };

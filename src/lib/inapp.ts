@@ -19,6 +19,8 @@ export function renderInApp(template: string, payload: unknown): InAppView {
     }
     case "requisition_raised":
       return { title: `New requisition: ${str(p.title)}`, body: `${str(p.openings)} opening(s) raised in the client portal`, href };
+    case "profile_pack":
+      return { title: `${str(p.count)} candidate profile${Number(p.count) === 1 ? "" : "s"} for ${str(p.requisition)}`, body: `Shared by ${str(p.consultancy)}. Open the secure link to review them.`, href };
     case "requisition_assigned":
       return { title: `Assigned to you: ${str(p.title)}`, body: [str(p.client), p.by ? `by ${str(p.by)}` : ""].filter(Boolean).join(" · "), href };
     case "requisition_status_changed": {

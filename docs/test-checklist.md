@@ -460,3 +460,43 @@ You need a real S3-compatible bucket with a few PDF or Word files in a folder (f
 - [ ] Run `npm run jobs:run -- --force cleanup`: the summary has `imports` and `resumes` counts (old, unfinished uploads and import sheets are deleted).
 
 **Done when:** ten resumes, including a scan, are uploaded together and land in a review queue with fields pre-filled.
+
+## T8. Sharing profiles with the client
+Apply the new migration first (`npm run db:deploy`), then `npm run demo:reset`: the Senior Accountant requisition (Acme Textiles) already has a shared pack of three candidates that has been opened a few times. Sheets and packs need no setup beyond that; email and WhatsApp delivery follow the same settings as the other messages (the demo and the `console` providers never send anything real). Sign in as admin or `consultant@demo.test` unless a step says otherwise.
+
+**The sheet and what is hidden (T8.1, T8.2, T8.5, T8.9)**
+- [ ] On Senior Accountant, "Shared with the client" lists the existing pack with how many times it was opened and which candidates were looked at. Tick two profiles and press "Review and share the ticked".
+- [ ] The review page shows each candidate as a sheet: name, experience, location, current employer, expected CTC (not current CTC), notice period, skills, education, earlier employers. There is no phone, email, address, link or resume anywhere on it.
+- [ ] In a candidate's "pitch", type a phone number, an email and a LinkedIn address, and in "reason for change" type `Flat 4B, Rose Apartments, Pin code 560001`. Send the pack, open the link (below): those details show as `[hidden]`, `[link hidden]` or `[address hidden]`.
+- [ ] A salary written in the pitch (`expects 850000`) is left alone.
+- [ ] The review page needs the "I have checked each sheet" box ticked before anything is created.
+- [ ] A rejected candidate is not offered for sharing.
+
+**Blind mode and watermark (T8.3, T8.10)**
+- [ ] Settings, feature switches: two new switches under Requisition tracker, "Blind profiles" (off by default) and "Profile sheet watermark" (on). On a client page they can be overridden per client.
+- [ ] Switch Blind profiles on for Acme Textiles. Re-open the review page: names are initials (`P. N.`), employers and earlier employers are gone, and the pitch no longer contains the person's name or employers (shown as `[withheld]`). The same applies to the client portal.
+- [ ] With the watermark on, the consultancy's name is faintly tiled across each sheet; switch it off for the client and it disappears, while masking still applies.
+
+**Sending a pack (T8.4, T8.6)**
+- [ ] Choose a link life (7 to 90 days), write a message, tick Email and/or WhatsApp for a client contact, tick the confirm box and create the pack. The requisition then shows it as Live with its link, and the delivery rows ("Email to ... queued/sent").
+- [ ] Run `npm run jobs:run -- --force deliver`: the row changes to sent (a real email only goes out outside the demo and with a real provider). A contact with no phone or email has those boxes disabled.
+- [ ] If WhatsApp is switched off for the client, the pack is still created and the page says the WhatsApp message was skipped.
+- [ ] Creating a pack with candidates from another requisition (by editing the address) is refused.
+
+**Opening the link (T8.7, T8.8)**
+- [ ] In a private window (not signed in), open the pack link: the consultancy's logo and name, the role, your message, and the list of candidates with their stage. Click one: the full sheet.
+- [ ] Back as staff, the pack shows "Opened N times, last ...", and the candidate you clicked is listed with a count. Reloading within five minutes does not add a count.
+- [ ] From the link: Shortlist a Submitted candidate with a comment and your name. The page says thank you; staff see the stage change on the requisition with "Client (shared link)" in Activity, and the recruiter has an inbox note.
+- [ ] "Request interview" and "Reject" work from the link. Offered and Joined are not offered. A candidate already rejected has no buttons.
+- [ ] Change one character at the end of the link address, or use it for a different pack: "not found". A link copied from a pack of another consultancy does not work either.
+- [ ] "Withdraw the link": the same address now says not found. A pack whose time ran out says the same.
+- [ ] Switch "Requisition tracker" off for the client: the link says not found; switch it on and it works again.
+
+**The original resume is never reachable (T8.9)**
+- [ ] Signed in as the client (`client@demo.test`), the portal candidate page shows the same masked sheets and no "View resume" link. Opening `/api/resume/<any profile id>` as the client, or without signing in, gives "not found".
+- [ ] No page source of the shared link or the portal contains a phone number, an email address or the word "resume" for a candidate.
+
+**Housekeeping**
+- [ ] `npm run jobs:run -- --force cleanup` reports `links`: the links in sent notifications older than three days are wiped from the outbox.
+
+**Done when:** you pick three profiles, share one masked pack by WhatsApp, see that the client opened it, and the client cannot reach any contact detail or original file.

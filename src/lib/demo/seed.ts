@@ -150,6 +150,7 @@ export async function resetDemo(db: PrismaClient, now = new Date()): Promise<Dem
 
   let profileCount = 0;
   const candByPhone = new Map<string, string>();
+  const profileIds: Array<{ req: number; id: string; name: string }> = [];
   const reqRows = [];
   for (const [i, r] of reqs.entries()) {
     const req = await db.requisition.create({
@@ -195,6 +196,7 @@ export async function resetDemo(db: PrismaClient, now = new Date()): Promise<Dem
         data: steps.map((to, k) => ({ profileId: profile.id, fromStage: k === 0 ? null : steps[k - 1]!, toStage: to, comment: k === 0 ? "Profile submitted" : null, actorId: r.by.id, at: new Date(submitted.getTime() + k * DAY) })),
       });
       if (p.stage === "INTERVIEW_SCHEDULED") await db.interview.create({ data: { profileId: profile.id, scheduledAt: at(2), mode: "VIDEO", location: "Google Meet" } });
+      profileIds.push({ req: i, id: profile.id, name: p.name });
       profileCount++;
     }
   }
@@ -220,6 +222,12 @@ export async function resetDemo(db: PrismaClient, now = new Date()): Promise<Dem
   }
   const priya = await db.candidate.findFirst({ where: { consultancyId: c.id, phoneKey: "9845012345" } });
   if (priya) await db.candidateNote.create({ data: { candidateId: priya.id, authorId: meera.id, body: "Called on Tuesday. Happy to move only for a 10 percent hike, prefers the Bengaluru plant. Available after the 15th for interviews.", createdAt: at(-4) } });
+
+  // A pack already shared on the first requisition, opened a few times, so the tracking has something to show.
+  const first = profileIds.filter((x) => x.req === 0).slice(0, 3);
+  await db.profile.update({ where: { id: first[0]!.id }, data: { pitch: "Seven years in textile accounts, strong on GST filing and month-end close. Based in Bengaluru.", reasonForChange: "Wants a larger accounts team" } });
+  const pack = await db.sharePack.create({ data: { consultancyId: c.id, requisitionId: reqRows[0]!.id, note: "Three profiles for the Senior Accountant role.", expiresAt: at(10), createdById: meera.id, createdAt: at(-3), items: { create: first.map((x) => ({ profileId: x.id })) } } });
+  await db.sharePackView.createMany({ data: [{ packId: pack.id, profileId: null, viewedAt: at(-2), ipTag: "demo-a", userAgent: "Chrome on Windows" }, { packId: pack.id, profileId: first[0]!.id, viewedAt: at(-2), ipTag: "demo-a", userAgent: "Chrome on Windows" }, { packId: pack.id, profileId: null, viewedAt: at(-1), ipTag: "demo-b", userAgent: "Safari on iPhone" }] });
 
   const jdText = "We are hiring a Senior Accountant for our Bengaluru plant.\nCTC 6 to 9 LPA. Send CVs to hr@acme.example or call Ravi on +91 98000 00001.";
   const jd = await db.jobDescription.create({

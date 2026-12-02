@@ -11,6 +11,9 @@ import { PRIORITY_LABEL, SOURCE_LABEL, STATUS_LABEL, ageDays, availableActions, 
 import { eligibleOwners, loadTimeline } from "@/lib/services/requisition-admin";
 import { suggestFromPool } from "@/lib/services/candidate";
 import { listNewFiles } from "@/lib/services/resume-intake";
+import { listPacks, packLink } from "@/lib/services/share-pack";
+import { emailBaseUrl } from "@/lib/email/base-url";
+import { revokeSharedPack } from "../share-actions";
 import { ResumeUploader } from "@/components/resume-uploader";
 
 // Reading a resume (and a scan) can take a while.
@@ -56,6 +59,7 @@ export default async function RequisitionPage({ params, searchParams }: { params
         db.storageConnection.findMany({ where: { consultancyId: ctx.consultancyId, OR: [{ clientId: null }, { clientId: req.clientId }] }, orderBy: { name: "asc" }, select: { id: true, name: true, endpoint: true, region: true, bucket: true, prefix: true, accessKeyEnc: true, secretKeyEnc: true, consultancyId: true } }),
       ])
     : [[], []];
+  const [packs, packBase] = manageResumes ? await Promise.all([listPacks(ctx, id), emailBaseUrl()]) : [[], null];
   let storageFiles: Awaited<ReturnType<typeof listNewFiles>> | null = null;
   let storageError: string | null = null;
   const chosen = storage ? connections.find((c) => c.id === storage) : undefined;
@@ -202,6 +206,36 @@ export default async function RequisitionPage({ params, searchParams }: { params
                     </form>
                   ))}
                 </div>
+              )}
+            </Card>
+          )}
+
+          {manage && (
+            <Card>
+              <h2 className="h-section mb-1">Shared with the client</h2>
+              <p className="dim mb-3 text-sm">Send several candidates as one tracked link. The client sees masked sheets only: no phone, email, address or original resume.</p>
+              {req.status === "OPEN" && req.profiles.some((p) => p.stage !== "REJECTED") && (
+                <form method="get" action={`/app/requisitions/${id}/share`} className="mb-4 grid gap-2">
+                  <ul className="grid gap-1 text-sm">
+                    {req.profiles.filter((p) => p.stage !== "REJECTED").map((p) => <li key={p.id}><label className="flex items-center gap-2"><input type="checkbox" name="p" value={p.id} /> {p.name} <StageBadge stage={p.stage} /></label></li>)}
+                  </ul>
+                  <div><button className="btn btn-sm btn-primary" type="submit">Review and share the ticked</button></div>
+                </form>
+              )}
+              {packs.length === 0 ? <p className="faint text-sm">Nothing shared yet.</p> : (
+                <ul className="grid gap-3">
+                  {packs.map((k) => (
+                    <li key={k.id} className="glass-flat p-3 text-sm">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span><Badge tone={k.state === "live" ? "green" : "dim"}>{k.state === "live" ? "Live" : k.state === "expired" ? "Expired" : "Withdrawn"}</Badge> <span className="ml-1 font-medium">{k.count} candidate{k.count === 1 ? "" : "s"}</span> <span className="faint">· {fmtDate(k.createdAt)}{k.expiresAt ? ` · until ${fmtDate(k.expiresAt)}` : ""}</span></span>
+                        {k.state === "live" && <form action={revokeSharedPack.bind(null, id, k.id)}><button className="btn btn-sm btn-danger" type="submit">Withdraw the link</button></form>}
+                      </div>
+                      {k.state === "live" && packBase && <code className="dim mt-2 block break-all text-xs">{packLink(packBase, k.id)}</code>}
+                      <p className="faint mt-2 text-xs">Opened {k.views} time{k.views === 1 ? "" : "s"}{k.lastViewedAt ? `, last ${k.lastViewedAt.toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" })}` : ""}. Candidates looked at: {k.perProfile.filter((x) => x.views > 0).map((x) => `${x.name} (${x.views})`).join(", ") || "none yet"}.</p>
+                      {k.deliveries.length > 0 && <ul className="faint mt-1 text-xs">{k.deliveries.map((d, i) => <li key={i}>{d.channel === "EMAIL" ? "Email" : "WhatsApp"} to {d.to}: {d.status === "SENT" ? `sent${d.sentAt ? ` ${fmtDate(d.sentAt)}` : ""}` : d.status.toLowerCase()}{d.error ? ` (${d.error})` : ""}</li>)}</ul>}
+                    </li>
+                  ))}
+                </ul>
               )}
             </Card>
           )}

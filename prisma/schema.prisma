@@ -175,6 +175,7 @@ model Consultancy {
   candidates       Candidate[]
   candidateImports CandidateImport[]
   storageConnections StorageConnection[]
+  sharePacks       SharePack[]
   resumeCorrections ResumeCorrection[]
   // T7.7: keep the consultant's corrections to the resume reader as examples (never names, phones or emails). Off until an admin agrees.
   keepCorrections  Boolean  @default(false)
@@ -424,6 +425,7 @@ model Requisition {
   profiles      Profile[]
   jds           JobDescription[]
   events        RequisitionEvent[]
+  sharePacks    SharePack[]
 
   @@index([consultancyId, status])
   @@index([clientId])
@@ -580,6 +582,9 @@ model Profile {
   resumeKey        String?
   resumeName       String?
   resumeSha256     String?
+  // T8.5 what the consultant tells the client, and why the candidate is looking. Both are cleaned of contact details on the sheet.
+  pitch            String?
+  reasonForChange  String?
   stage            ProfileStage @default(SUBMITTED)
   clientComment    String?
   submittedAt      DateTime     @default(now())
@@ -591,6 +596,7 @@ model Profile {
   requisition      Requisition  @relation(fields: [requisitionId], references: [id], onDelete: Cascade)
   events           ProfileEvent[]
   interviews       Interview[]
+  packItems        SharePackItem[]
   candidate        Candidate?   @relation(fields: [candidateId], references: [id], onDelete: SetNull)
 
   @@index([requisitionId, stage])
@@ -850,6 +856,53 @@ model ResumeCorrection {
   consultancy   Consultancy @relation(fields: [consultancyId], references: [id], onDelete: Cascade)
 
   @@index([consultancyId, field])
+}
+
+// T8.4: several profiles from one requisition shared with the client as one link. The link itself is a signed token made
+// from this row's id (see lib/auth/tokens.ts), so nothing secret is stored here. It stops working when revoked or expired.
+model SharePack {
+  id            String    @id @default(cuid())
+  consultancyId String
+  requisitionId String
+  // What the consultant wrote to the client with it.
+  note          String?
+  expiresAt     DateTime?
+  revokedAt     DateTime?
+  createdById   String?
+  createdAt     DateTime  @default(now())
+
+  consultancy   Consultancy @relation(fields: [consultancyId], references: [id], onDelete: Cascade)
+  requisition   Requisition @relation(fields: [requisitionId], references: [id], onDelete: Cascade)
+  items         SharePackItem[]
+  views         SharePackView[]
+
+  @@index([requisitionId])
+  @@index([consultancyId, createdAt])
+}
+
+model SharePackItem {
+  packId    String
+  profileId String
+
+  pack      SharePack @relation(fields: [packId], references: [id], onDelete: Cascade)
+  profile   Profile   @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@id([packId, profileId])
+  @@index([profileId])
+}
+
+// T8.7: every open of a pack (profileId empty) and of one candidate's sheet inside it. The visitor's address is kept only as a short tag.
+model SharePackView {
+  id        String    @id @default(cuid())
+  packId    String
+  profileId String?
+  viewedAt  DateTime  @default(now())
+  ipTag     String?
+  userAgent String?
+
+  pack      SharePack @relation(fields: [packId], references: [id], onDelete: Cascade)
+
+  @@index([packId, viewedAt])
 }
 
 // T3: password reset links. Only a hash of the token is stored, like invitations.
