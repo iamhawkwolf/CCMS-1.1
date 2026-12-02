@@ -19,6 +19,12 @@ export function renderInApp(template: string, payload: unknown): InAppView {
     }
     case "requisition_raised":
       return { title: `New requisition: ${str(p.title)}`, body: `${str(p.openings)} opening(s) raised in the client portal`, href };
+    case "doc_request":
+      return { title: `Documents needed for your joining at ${str(p.client)}`, body: `Please upload them with the secure link. It works until ${str(p.expires)}.`, href };
+    case "doc_request_reminder":
+      return { title: "Reminder: your joining documents", body: `${str(p.missing)} still to upload.`, href };
+    case "welcome_day_one":
+      return { title: `Welcome to ${str(p.client)}`, body: `Hello ${str(p.name)}. Your joining date is ${str(p.date)}. ${str(p.details)}`, href };
     case "hr_reminder":
       return { title: str(p.title), body: str(p.body), href };
     default:

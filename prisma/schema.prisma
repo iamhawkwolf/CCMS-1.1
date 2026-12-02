@@ -110,6 +110,30 @@ enum VaultCategory {
   OTHER
 }
 
+// M3 (T13, T17): which checklist an item belongs to, what kind of task it is, and where a background check stands.
+enum ChecklistScope {
+  ONBOARDING
+  EXIT_HANDOVER
+  EXIT_ASSET
+}
+
+enum ChecklistCategory {
+  DOCUMENT
+  FORM
+  IT
+  ASSET
+  INDUCTION
+  HANDOVER
+  OTHER
+}
+
+enum BgvStatus {
+  REQUESTED
+  IN_PROGRESS
+  CLEAR
+  DISCREPANCY
+}
+
 enum EmailStatus {
   LOGGED     // the console provider printed it; nothing left the server
   SENT       // handed to the provider
@@ -256,6 +280,7 @@ model Client {
   invites        Invite[]
   generatedDocs  GeneratedDoc[]
   vaultDocs      VaultDoc[]
+  checklistTemplate ChecklistTemplate?
   tasks          Task[]
   requisitions   Requisition[]
   invoices       Invoice[]
@@ -323,13 +348,20 @@ model Employee {
   uan             String?
   esiNo           String?
   archivedAt      DateTime?
+  // T13: the candidate profile this employee was made from (a joined candidate), if any.
+  profileId       String?        @unique
 
   client          Client         @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  profile         Profile?       @relation(fields: [profileId], references: [id], onDelete: SetNull)
   manager         Employee?      @relation("EmployeeManager", fields: [managerId], references: [id], onDelete: SetNull)
   reports         Employee[]     @relation("EmployeeManager")
   jobHistory      EmployeeJob[]
   notes           EmployeeNote[]
   vaultDocs       VaultDoc[]
+  onboarding      Onboarding?
+  checklist       ChecklistItem[]
+  docRequests     DocRequest[]
+  bgvChecks       BgvCheck[]
 
   @@unique([clientId, empCode])
   @@index([clientId, status])
@@ -491,6 +523,7 @@ model Profile {
   requisition      Requisition  @relation(fields: [requisitionId], references: [id], onDelete: Cascade)
   events           ProfileEvent[]
   interviews       Interview[]
+  employee         Employee?
 
   @@index([requisitionId, stage])
   @@index([phoneKey])
@@ -840,10 +873,15 @@ model VaultDoc {
   createdById    String?
   // Who added it when it was not a signed-in user, e.g. "Employee upload link".
   createdByLabel String?
+  // T13: set when the employee uploaded it through a document-request link.
+  requestId      String?
+  requestKey     String?
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @default(now()) @updatedAt
 
   client         Client        @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  request        DocRequest?   @relation(fields: [requestId], references: [id], onDelete: SetNull)
+  bgvReports     BgvCheck[]
   employee       Employee?     @relation(fields: [employeeId], references: [id], onDelete: SetNull)
   versions       VaultVersion[]
   links          VaultLink[]
@@ -903,4 +941,97 @@ model VaultAccess {
   doc       VaultDoc @relation(fields: [docId], references: [id], onDelete: Cascade)
 
   @@index([docId, at])
+}
+
+// M3 (T13): onboarding. One record per employee being onboarded; the to-do list is ChecklistItem rows.
+model Onboarding {
+  id            String    @id @default(cuid())
+  employeeId    String    @unique
+  clientId      String
+  // What to tell the new joiner for day one: where to report, whom to ask for, what to bring.
+  dayOneDetails String?
+  welcomeSentAt DateTime?
+  completedAt   DateTime?
+  createdById   String?
+  createdAt     DateTime  @default(now())
+
+  employee      Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([clientId])
+}
+
+// A to-do for onboarding, or for an exit (handover and asset return, T17). Owner is a plain label such as "Client IT".
+model ChecklistItem {
+  id         String            @id @default(cuid())
+  employeeId String
+  scope      ChecklistScope
+  category   ChecklistCategory
+  title      String
+  owner      String
+  dueOn      DateTime?
+  doneAt     DateTime?
+  doneById   String?
+  note       String?
+  sortOrder  Int               @default(0)
+
+  employee   Employee          @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId, scope])
+}
+
+// A client's own onboarding checklist. items is a list of { category, title, owner, offsetDays } (days from joining).
+model ChecklistTemplate {
+  id          String   @id @default(cuid())
+  clientId    String   @unique
+  items       Json
+  updatedById String?
+  updatedAt   DateTime @default(now()) @updatedAt
+
+  client      Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+}
+
+// A link, with no login, where a new joiner uploads the documents asked for. Only a hash of the token identifies the
+// link; the token is also kept encrypted so reminders can repeat the same link.
+model DocRequest {
+  id             String    @id @default(cuid())
+  consultancyId  String
+  employeeId     String
+  tokenHash      String    @unique
+  tokenEnc       String
+  expiresAt      DateTime
+  revokedAt      DateTime?
+  // The documents asked for: a list of { key, label, category, required }.
+  items          Json
+  createdById    String
+  createdAt      DateTime  @default(now())
+  openedAt       DateTime?
+  completedAt    DateTime?
+  remindersSent  Int       @default(0)
+  lastReminderAt DateTime?
+
+  employee       Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  uploads        VaultDoc[]
+
+  @@index([employeeId])
+  @@index([consultancyId, completedAt, revokedAt])
+}
+
+// One background check on one person, with its vendor and report.
+model BgvCheck {
+  id           String    @id @default(cuid())
+  employeeId   String
+  kind         String
+  vendor       String?
+  status       BgvStatus @default(REQUESTED)
+  requestedOn  DateTime
+  completedOn  DateTime?
+  note         String?
+  reportDocId  String?
+  createdById  String?
+  createdAt    DateTime  @default(now())
+
+  employee     Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  report       VaultDoc? @relation(fields: [reportDocId], references: [id], onDelete: SetNull)
+
+  @@index([employeeId])
 }

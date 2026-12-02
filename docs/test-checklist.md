@@ -354,3 +354,46 @@ Apply the new migration first (`npm run db:deploy`), then `npm run demo:reset` s
 **Not built:** storing a client's files in their own bucket (T14.6) needs the S3 connection from T7.4.
 
 **Done when:** a contract is uploaded, shared by an expiring link, and an expiry reminder fires.
+
+## T13. Onboarding
+Apply the new migration first (`npm run db:deploy`), then `npm run demo:reset`. The demo then has **Kavya Rao** (Acme, joining in 3 days) part-way through onboarding, and **Anand Raman** (BlueWave, marked Joined in hiring) waiting for "Start onboarding". Sending needs `ENCRYPTION_KEY` (the link is kept encrypted so reminders can resend it) and `APP_URL`. Nothing is ever sent from the demo account.
+
+**From a joined candidate (T13.1)**
+- [ ] People has an **Onboarding** sub-tab. "Joined, not yet onboarded" lists Anand Raman with his role and client. As a consultant not assigned to BlueWave, he is not listed.
+- [ ] "Start onboarding" opens his onboarding page. His staff record exists (People > Employees) with name, phone, email, designation (the role he was hired for), joining date (the day he was marked Joined), status Onboarding, probation end 6 months later, and a first job-history line. Going back to the list, he is no longer under "Joined".
+- [ ] Clicking "Start onboarding" twice (second tab) does not create a second employee.
+
+**Checklist (T13.2)**
+- [ ] The page shows the standard checklist by category with owner and due dates counted from the joining date. Tick a task: it is struck out with the date; tick again to undo. Overdue tasks show a red badge and the progress bar turns red.
+- [ ] "Add a task" adds one with an owner and due date; "Remove" deletes a task.
+- [ ] "Checklists by client": change Acme's list (one line `category | task | who | days from joining`), save. A bad line (unknown category, text in the days) is refused with its line number. Start onboarding for a new Acme joiner: they get the new list; Kavya keeps hers. Clearing the box goes back to the standard list.
+- [ ] "Finish onboarding" sets the person to Active and removes them from the "In onboarding" table.
+
+**Document request link (T13.3)**
+- [ ] On Kavya's page, "Ask for documents" shows an open request: ID proof received, PAN and bank statement missing. The demo link is `/u/demo-joiner-upload-token`: open it in a private window (not signed in). It shows her first name, the consultancy's name and logo, and the three items; ID proof says "1 received".
+- [ ] Upload a PDF or JPG for PAN. It says Received and the item shows "1 received". Upload for the bank item: the page says everything required is in. The staff page now shows all three received, and the files are in the vault (People > Document vault) as "Employee upload link", category ID or bank, never visible to the client.
+- [ ] A `.exe`, a file over 4 MB, or a fourth file for one item is refused with a plain message. The page never shows what was uploaded earlier.
+- [ ] A wrong address, a withdrawn link and an expired link each show a plain "not valid / no longer active / expired" page. "Withdraw the link" on the staff page kills it at once. "Make a new link" replaces an open one, and the old link stops working.
+- [ ] The link is not in the page source of any staff list, and the database holds only its hash (plus an encrypted copy).
+
+**Reminders (T13.4)**
+- [ ] Make a request for a person with a phone and email with "Send it now" ticked: the Inbox/outbox shows a WhatsApp (`doc_request`) and an email queued. With the console WhatsApp provider the text appears in the server log with the link.
+- [ ] `npm run jobs:run -- --force` straight away sends no reminder (the first is due after 2 days). Two days later it queues "Reminder: your joining documents" saying how many are missing, up to 5 times, and stops when everything required is in, the link is withdrawn or it expires. Running it twice in one round adds nothing.
+- [ ] A link that was only copied (not sent from the app) gets no automatic reminders. "Send the link again" sends it by hand.
+- [ ] The consultants and admin get an inbox note when the last required paper arrives.
+
+**ID numbers (T13.5)**
+- [ ] The ID numbers box on the staff record (T15) holds PAN, Aadhaar, bank, UAN and ESI; they show masked and the full number is admin-only and logged. Nothing new here beyond a link from onboarding.
+
+**Background checks (T13.6)**
+- [ ] Kavya has Identity (Clear) and Previous employment (In progress, vendor VerifyFast). "Add a check" with a PDF report: the check shows "Open report", which opens the vault page. Update a check to Clear: the finished date fills in. A Discrepancy shows red and the summary line says to speak to the client. The report is in the vault under Background check and is never client-visible.
+
+**Welcome message (T13.7)**
+- [ ] Write day-one details (at least 5 characters, under 600) and "Send welcome": confirmation names WhatsApp and/or email; it is refused when the person has no phone or email, or no joining date. The details are kept in the box for next time.
+
+**Dashboard and probation (T13.8, T13.9)**
+- [ ] The Dashboard People card shows "1 joining this week" and "1 waiting on documents" badges linking to Onboarding. The "In onboarding" table shows checklist progress, document status and background-check status, with "this week" next to Kavya.
+- [ ] Two days before a joining date, with open tasks, the jobs queue "X joins in 2 days: N onboarding tasks are still open" to the admin and the client's consultants (once per day-count).
+- [ ] Starting onboarding sets the probation end date 6 months after joining; the existing T15 reminder flags it in the next 14 days on the Dashboard. Switching **Onboarding** Off in Settings hides the tab and pages; nothing is deleted, and the public link stops working only when it expires or is withdrawn.
+
+**Done when:** a joined candidate gets a document link, uploads files from a phone, and the checklist shows what is still missing.

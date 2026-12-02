@@ -176,7 +176,8 @@ The table exists; there is no screen.
 
 ## M3. Onboarding and HR
 
-### T13. Onboarding (Status: Not started)
+### T13. Onboarding (Status: Built, not yet tested)
+Built on top of T15 (KYC fields, T13.5) and T14 (uploads land in the vault). Reminders go to the new joiner only for links sent from the app. The joined-candidate list is read in one function (`joinedCandidates` in `src/lib/hr/onboarding-service.ts`) so the hiring side can change underneath it.
 - T13.1 A joined candidate becomes an employee record at that client in one click (details carried over).
 - T13.2 Checklist templates per client (documents, forms, IT, asset, induction) with owners and due dates.
 - T13.3 Document request: a candidate-facing link (no login) to upload ID, education, previous employment and bank documents.

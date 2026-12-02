@@ -17,6 +17,8 @@ export const POLICIES = {
   resetIp: { max: 10, windowMs: 60 * MIN, lockMs: 60 * MIN },
   /** Wrong current password while signed in. */
   passwordChange: { max: 5, windowMs: 15 * MIN, lockMs: 15 * MIN },
+  /** Uploads and unknown-link tries on public links (new-joiner upload page), per address. */
+  publicLink: { max: 80, windowMs: 60 * MIN, lockMs: 30 * MIN },
 } as const satisfies Record<string, Policy>;
 
 export type PolicyName = keyof typeof POLICIES;

@@ -6,6 +6,7 @@ import { addDaysUtc, addMonthsUtc, utcDate } from "@/lib/hr/dates";
 import { istToday } from "@/lib/time";
 import { hashToken } from "@/lib/team/invites";
 import { storeNewDoc } from "@/lib/vault/service";
+import { DEFAULT_CHECKLIST, REQUEST_CHOICES, dueFrom } from "@/lib/hr/onboarding";
 import type { VaultCat } from "@/lib/vault/rules";
 
 export interface HrSeedInput {
@@ -66,7 +67,8 @@ export async function seedHr(db: PrismaClient, input: HrSeedInput): Promise<HrSe
   }
   await db.employeeNote.createMany({ data: [{ employeeId: ids.suresh!, body: "Prefers email over WhatsApp for anything about salary.", createdById: input.adminId }, { employeeId: ids.imran!, body: "Supervisor says the probation review can be done on the shop floor.", createdById: input.staff.meera }] });
   const vault = await seedVault(db, input, ids, today);
-  return { employees: ids, counts: { employees: ROWS.length, vaultDocuments: vault } };
+  const onboarding = await seedOnboarding(db, input, ids, today);
+  return { employees: ids, counts: { employees: ROWS.length, vaultDocuments: vault, onboarding } };
 }
 
 /** A one-page PDF with a line of text, so the demo documents open for real. */
@@ -118,4 +120,32 @@ async function seedVault(db: PrismaClient, input: HrSeedInput, emp: Record<strin
     console.warn("[demo] vault documents skipped:", e instanceof Error ? e.message : e);
   }
   return n;
+}
+
+/**
+ * One person mid-onboarding (Kavya Rao at Acme, joining in 3 days): checklist part done, an open document request with one
+ * paper received, and background checks. The candidate who joined at BlueWave (Anand Raman) is left for "Start onboarding".
+ */
+async function seedOnboarding(db: PrismaClient, input: HrSeedInput, emp: Record<string, string>, today: Date): Promise<number> {
+  const employeeId = emp.kavya!;
+  const joinedOn = addDaysUtc(today, 3);
+  await db.onboarding.create({ data: { employeeId, clientId: input.clients.acme.id, createdById: input.adminId } });
+  await db.checklistItem.createMany({
+    data: DEFAULT_CHECKLIST.map((i, n) => ({ employeeId, scope: "ONBOARDING" as const, category: i.category, title: i.title, owner: i.owner, dueOn: dueFrom(joinedOn, i.offsetDays), sortOrder: n, ...(n < 3 && n !== 1 ? { doneAt: new Date(input.now.getTime() - 86_400_000), doneById: input.staff.meera } : {}) })),
+  });
+  let tokenEnc = "unavailable";
+  try { if (hasEncryptionKey()) tokenEnc = encryptSecret("demo-joiner-upload-token"); } catch { /* the link still works for the joiner; only reminders need the stored copy */ }
+  const items = REQUEST_CHOICES.filter((c) => ["id_proof", "pan", "bank"].includes(c.key));
+  const req = await db.docRequest.create({ data: { consultancyId: input.consultancyId, employeeId, tokenHash: hashToken("demo-joiner-upload-token"), tokenEnc, expiresAt: new Date(input.now.getTime() + 11 * 86_400_000), items: items as never, createdById: input.staff.meera, createdAt: new Date(input.now.getTime() - 86_400_000), openedAt: new Date(input.now.getTime() - 3_600_000) } });
+  try {
+    const bytes = await samplePdf("ID proof", ["Kavya Rao", "Sample document for the demo account"]);
+    await storeNewDoc(db, { consultancyId: input.consultancyId, clientId: input.clients.acme.id, employeeId, category: "ID", title: "ID proof: Kavya Rao", createdById: null, createdByLabel: "Employee upload link", file: { name: "id-proof.pdf", bytes }, requestId: req.id, requestKey: items[0]!.key });
+  } catch (e) {
+    console.warn("[demo] onboarding upload skipped:", e instanceof Error ? e.message : e);
+  }
+  await db.bgvCheck.createMany({ data: [
+    { employeeId, kind: "Identity", vendor: "VerifyFast", status: "CLEAR", requestedOn: addDaysUtc(today, -4), completedOn: addDaysUtc(today, -1), createdById: input.staff.meera },
+    { employeeId, kind: "Previous employment", vendor: "VerifyFast", status: "IN_PROGRESS", requestedOn: addDaysUtc(today, -4), note: "Waiting for the last employer's reply", createdById: input.staff.meera },
+  ] });
+  return 1;
 }

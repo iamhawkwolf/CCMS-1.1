@@ -28,7 +28,7 @@ export function checkFile(file: UploadedFile): Result<{ ext: string; contentType
 
 export interface NewDoc {
   consultancyId: string; clientId: string; employeeId: string | null; category: VaultCat; title: string; period?: string | null; expiresOn?: Date | null; clientVisible?: boolean;
-  createdById: string | null; createdByLabel?: string | null; file: UploadedFile; note?: string | null;
+  createdById: string | null; createdByLabel?: string | null; file: UploadedFile; note?: string | null; requestId?: string | null; requestKey?: string | null;
 }
 
 /** Stores the file, then the rows; if the rows fail the file is removed again. Used by staff and by the employee upload link. */
@@ -44,7 +44,7 @@ export async function storeNewDoc(db: Db, p: NewDoc, store: FileStore = getStore
     await db.vaultDoc.create({
       data: {
         id, consultancyId: p.consultancyId, clientId: p.clientId, employeeId: p.employeeId, category: p.category, title, period: p.period ?? null, expiresOn: p.expiresOn ?? null,
-        clientVisible: !!p.clientVisible && canBeClientVisible(p.category), createdById: p.createdById, createdByLabel: p.createdByLabel ?? null,
+        clientVisible: !!p.clientVisible && canBeClientVisible(p.category), createdById: p.createdById, createdByLabel: p.createdByLabel ?? null, requestId: p.requestId ?? null, requestKey: p.requestKey ?? null,
         versions: { create: { version: 1, fileKey: key, fileName: f.fileName, contentType: f.contentType, size: p.file.bytes.length, note: p.note ?? null, uploadedById: p.createdById, uploadedByLabel: p.createdByLabel ?? null } },
       },
     });

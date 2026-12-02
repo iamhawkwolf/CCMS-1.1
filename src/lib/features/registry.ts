@@ -17,7 +17,8 @@ export type FeatureKey =
   | "time_tracking"
   | "analytics"
   | "staff_profiles"
-  | "document_vault";
+  | "document_vault"
+  | "onboarding";
 
 export interface FeatureDef {
   key: FeatureKey;
@@ -110,6 +111,14 @@ export const FEATURES: readonly FeatureDef[] = [
     description: "Contracts, policies, ID proofs and statutory papers per client and employee, with versions, expiring links and expiry reminders.",
     minPlan: "STARTER",
     defaultOn: true,
+  },
+  {
+    key: "onboarding",
+    label: "Onboarding",
+    description: "From a joined candidate to a staff record: joining checklist, a link for new joiners to upload their papers, background checks and a welcome message.",
+    minPlan: "STARTER",
+    defaultOn: true,
+    parent: "staff_profiles",
   },
 ];
 
