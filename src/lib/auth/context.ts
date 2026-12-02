@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import type { Plan, Prisma, Role } from "@prisma/client";
 import { db } from "@/lib/db";
-import { readSessionUserId } from "./session";
+import { readSession } from "./session";
 import { can, type Action } from "./permissions";
 
 export interface Ctx {
@@ -19,10 +19,11 @@ export interface Ctx {
 }
 
 export async function getCtx(): Promise<Ctx | null> {
-  const userId = await readSessionUserId();
-  if (!userId) return null;
-  const u = await db.user.findUnique({ where: { id: userId }, include: { consultancy: true } });
-  if (!u || !u.active) return null;
+  const session = await readSession();
+  if (!session) return null;
+  const u = await db.user.findUnique({ where: { id: session.userId }, include: { consultancy: true } });
+  // A cookie made before the last password change or reset no longer matches, so that device is signed out.
+  if (!u || !u.active || u.sessionVersion !== session.version) return null;
   return {
     userId: u.id,
     name: u.name,

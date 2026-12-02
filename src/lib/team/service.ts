@@ -2,7 +2,8 @@
 // and the first-admin script, so every route into the consultancy follows the same rules.
 import bcrypt from "bcryptjs";
 import type { Plan, PrismaClient, Role } from "@prisma/client";
-import { MIN_PASSWORD, hashToken, inviteExpiry, inviteState, isStaffRole, newToken, seatMessage, staffSeatCheck } from "./invites";
+import { checkPassword } from "@/lib/auth/password";
+import { hashToken, inviteExpiry, inviteState, isStaffRole, newToken, seatMessage, staffSeatCheck } from "./invites";
 
 type Db = PrismaClient;
 
@@ -79,11 +80,12 @@ export async function lookupInvite(db: Db, token: string, now = new Date()): Pro
 export async function acceptInvite(db: Db, token: string, input: { name: string; password: string }, now = new Date()): Promise<Result<{ userId: string; role: Role }>> {
   const name = input.name.trim();
   if (name.length < 2) return { ok: false, error: "Enter your name" };
-  if (input.password.length < MIN_PASSWORD) return { ok: false, error: `Password needs at least ${MIN_PASSWORD} characters` };
   if (!token || token.length > 200) return { ok: false, error: "This invitation link is not valid" };
 
   const inv = await db.invite.findUnique({ where: { tokenHash: hashToken(token) }, include: { consultancy: { select: { plan: true } } } });
   if (!inv || inviteState(inv, now) !== "pending") return { ok: false, error: "This invitation link is no longer valid" };
+  const weak = checkPassword(input.password, inv.email);
+  if (weak) return { ok: false, error: weak };
   if (await db.user.findUnique({ where: { email: inv.email }, select: { id: true } })) return { ok: false, error: "That email already has an account" };
 
   if (isStaffRole(inv.role)) {

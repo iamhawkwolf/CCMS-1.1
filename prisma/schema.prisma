@@ -77,6 +77,18 @@ enum NotificationChannel {
   IN_APP
 }
 
+enum EmailStatus {
+  LOGGED     // the console provider printed it; nothing left the server
+  SENT       // handed to the provider
+  DELIVERED
+  DELAYED
+  BOUNCED
+  COMPLAINED
+  FAILED
+  SUPPRESSED // not sent: this address bounced or complained before
+  DEMO       // not sent: demo account or a reserved test address
+}
+
 enum NotificationStatus {
   PENDING
   SENDING // claimed by a worker; reset to PENDING if the worker dies
@@ -124,6 +136,7 @@ model Consultancy {
   invoices         Invoice[]
   notifications    Notification[]
   auditLogs        AuditLog[]
+  emailLogs        EmailLog[]
 }
 
 model User {
@@ -139,6 +152,8 @@ model User {
   // T2.6: a signature image used on letters (private; staff only).
   signatureKey   String?
   signatureType  String?
+  // T3.4: bumping this signs the user out everywhere (password change or reset). Every session cookie carries the value it was made under.
+  sessionVersion Int      @default(0)
   active         Boolean  @default(true)
   lastLoginAt    DateTime?
   createdAt      DateTime @default(now())
@@ -149,6 +164,7 @@ model User {
   assignedTasks  Task[]             @relation("TaskAssignee")
   timeEntries    TimeEntry[]
   invitesSent    Invite[]           @relation("InvitesSent")
+  passwordResets PasswordReset[]
 
   @@index([consultancyId])
   @@index([clientId])
@@ -586,4 +602,48 @@ model ResumeUpload {
   createdAt      DateTime @default(now())
 
   @@index([consultancyId, requisitionId])
+}
+
+// T3: password reset links. Only a hash of the token is stored, like invitations.
+model PasswordReset {
+  id         String    @id @default(cuid())
+  userId     String
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  usedAt     DateTime?
+  createdAt  DateTime  @default(now())
+
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// T3: counters for login, reset and password-change attempts. One row per key (for example "login:email:a@b.in" or "login:ip:1.2.3.4").
+model RateLimit {
+  key          String    @id
+  count        Int
+  windowStart  DateTime
+  lockedUntil  DateTime?
+  updatedAt    DateTime  @updatedAt
+}
+
+// T3: what we tried to email and what happened. No message body is kept (reset and invite links are secrets).
+model EmailLog {
+  id                String       @id @default(cuid())
+  consultancyId     String?
+  to                String
+  template          String
+  subject           String
+  status            EmailStatus
+  provider          String
+  providerMessageId String?      @unique
+  error             String?
+  attempts          Int          @default(1)
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  consultancy       Consultancy? @relation(fields: [consultancyId], references: [id], onDelete: Cascade)
+
+  @@index([consultancyId, createdAt])
+  @@index([to, status])
 }

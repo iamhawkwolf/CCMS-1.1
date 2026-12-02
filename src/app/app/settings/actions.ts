@@ -3,7 +3,9 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { getClientFor, requireAdmin } from "@/lib/auth/context";
 import { getFeature, planIncludes } from "@/lib/features/registry";
+import { redirect } from "next/navigation";
 import { audit } from "@/lib/audit";
+import { describeOutcome, sendEmail } from "@/lib/email/send";
 
 /**
  * Sets one switch. scope is "ACCOUNT" or a clientId. value is "on", "off", or "inherit" (client scope only: remove the override).
@@ -47,4 +49,13 @@ export async function setFeature(form: FormData): Promise<void> {
 
   await audit(ctx.consultancyId, ctx.userId, "feature.set", "FeatureSetting", undefined, { key, scope, value });
   revalidatePath("/app", "layout");
+}
+
+/** Sends a short test message to the admin's own address, to prove the email settings work. */
+export async function sendTestEmail(): Promise<void> {
+  const ctx = await requireAdmin();
+  const out = await sendEmail({ consultancyId: ctx.consultancyId, to: ctx.email, content: { kind: "test", name: ctx.name } });
+  await audit(ctx.consultancyId, ctx.userId, "email.test", "EmailLog", undefined, { status: out.status });
+  revalidatePath("/app/settings");
+  redirect(`/app/settings?mail=${encodeURIComponent(describeOutcome(out))}&mailOk=${out.ok && out.status === "SENT" ? 1 : 0}#email`);
 }

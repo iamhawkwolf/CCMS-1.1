@@ -13,6 +13,9 @@ import { nextSendWindow } from "@/lib/time";
 import { toWhatsAppNumber } from "@/lib/whatsapp/phone";
 import { TemplateError, buildTemplateParams, isTemplateKey, renderTemplateText } from "@/lib/whatsapp/templates";
 import { cloudConfig, sendTemplate } from "@/lib/whatsapp/cloud";
+import { renderInApp } from "@/lib/inapp";
+import { emailBaseUrl } from "@/lib/email/base-url";
+import { sendEmail } from "@/lib/email/send";
 
 export const MAX_ATTEMPTS = 5;
 const RETRY_MS = [60_000, 5 * 60_000, 15 * 60_000, 60 * 60_000, 3 * 60 * 60_000];
@@ -154,14 +157,27 @@ async function deliverOne(row: Row, now: Date, s: DeliverySummary, { whatsappOn,
     }
 
     if (row.channel === "EMAIL") {
-      if ((process.env.EMAIL_PROVIDER ?? "console") !== "console") {
-        await finish(row.id, { status: "SKIPPED", error: "No email provider configured" });
+      // Same wording as the inbox, sent through the email provider under the consultancy's name and logo.
+      const view = renderInApp(row.template, row.payload);
+      const base = await emailBaseUrl();
+      const out = await sendEmail(
+        { consultancyId: row.consultancyId, to: row.to, content: { kind: "notice", title: view.title, body: view.body, url: view.href && base ? `${base}${view.href}` : null, label: null } },
+        { fetchImpl },
+      );
+      const attempts = row.attempts + 1;
+      if (out.ok) {
+        await finish(row.id, { status: out.status === "SENT" || out.status === "LOGGED" ? "SENT" : "SKIPPED", sentAt: now, attempts, error: out.status === "DEMO" ? "Not sent: demo account or reserved test address" : null });
+        s.sent++;
+      } else if (out.status === "SUPPRESSED") {
+        await finish(row.id, { status: "SKIPPED", attempts, error: out.error });
         s.skipped++;
-        return;
+      } else if (attempts < MAX_ATTEMPTS) {
+        await finish(row.id, { status: "PENDING", attempts, scheduledFor: new Date(now.getTime() + retryDelayMs(attempts)), error: out.error });
+        s.retried++;
+      } else {
+        await finish(row.id, { status: "FAILED", attempts, error: out.error });
+        s.failed++;
       }
-      console.log(`[notify:EMAIL] to=${row.to} template=${row.template}`, JSON.stringify(row.payload));
-      await finish(row.id, { status: "SENT", sentAt: now, attempts: { increment: 1 } });
-      s.sent++;
       return;
     }
 

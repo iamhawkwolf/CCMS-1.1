@@ -46,8 +46,8 @@ Today users come from seed data; there is no screen for people.
 
 **Done when:** a new account is set up from the checklist and its logo and details appear on an invoice and a share link.
 
-### T3. Sign-in security and email (Status: Not started)
-- T3.1 Email provider chosen and connected (decision needed); sending, bounce and failure log.
+### T3. Sign-in security and email (Status: Built, not yet tested)
+- T3.1 Email provider chosen and connected; sending, bounce and failure log. (Built behind one interface with `console` and `resend`; Amazon SES or SMTP would be one more class. The Resend choice is a default, not a final decision.)
 - T3.2 Forgot password and reset by email link; link expires and works once.
 - T3.3 Login rate limiting and temporary lock after repeated failures.
 - T3.4 Change password; sign out of all other sessions.

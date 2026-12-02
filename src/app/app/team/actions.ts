@@ -7,9 +7,23 @@ import { requireCan } from "@/lib/auth/context";
 import { audit } from "@/lib/audit";
 import { canReactivate, issueInvite } from "@/lib/team/service";
 import { baseUrl, inviteLink } from "@/lib/team/url";
+import { emailBaseUrl } from "@/lib/email/base-url";
+import { describeOutcome, sendEmail } from "@/lib/email/send";
+import { INVITE_TTL_DAYS } from "@/lib/team/invites";
+
+const ROLE_LABEL: Record<Role, string> = { ADMIN: "an admin", CONSULTANT: "a consultant", CLIENT_USER: "a client user" };
+
+/** Emails the invitation link. The link is still shown on screen, so a failed email never blocks the invitation. */
+async function emailInvite(ctx: { consultancyId: string; name: string }, i: { email: string; name: string; role: Role; clientId: string | null; token: string }): Promise<{ ok: boolean; message: string }> {
+  const base = await emailBaseUrl();
+  if (!base) return { ok: false, message: "Not emailed: set APP_URL so links in emails point to your site." };
+  const client = i.clientId ? await db.client.findFirst({ where: { id: i.clientId, consultancyId: ctx.consultancyId }, select: { name: true } }) : null;
+  const out = await sendEmail({ consultancyId: ctx.consultancyId, to: i.email, content: { kind: "invite", inviteeName: i.name, inviterName: ctx.name, roleLabel: ROLE_LABEL[i.role], clientName: client?.name ?? null, url: inviteLink(base, i.token), days: INVITE_TTL_DAYS } });
+  return { ok: out.ok && out.status !== "LOGGED" && out.status !== "DEMO", message: describeOutcome(out) };
+}
 
 /** What the invitation forms get back. The link is shown once, right after it is made; it cannot be read again. */
-export type InviteFormState = { error?: string; link?: string; email?: string } | undefined;
+export type InviteFormState = { error?: string; link?: string; email?: string; /** What happened when we tried to email the link. */ emailed?: { ok: boolean; message: string } } | undefined;
 
 const roleSchema = z.enum(["ADMIN", "CONSULTANT", "CLIENT_USER"]);
 
@@ -33,7 +47,9 @@ export async function createInvite(_: InviteFormState, form: FormData): Promise<
   await audit(ctx.consultancyId, ctx.userId, "team.invite", "Invite", res.inviteId, { role: role.data, clientId });
   revalidatePath("/app/team");
   if (clientId) revalidatePath(`/app/clients/${clientId}`);
-  return { link: inviteLink(await baseUrl(), res.token), email: String(form.get("email") ?? "").trim().toLowerCase() };
+  const email = String(form.get("email") ?? "").trim().toLowerCase();
+  const emailed = await emailInvite(ctx, { email, name: String(form.get("name") ?? "").trim(), role: role.data, clientId, token: res.token });
+  return { link: inviteLink(await baseUrl(), res.token), email, emailed };
 }
 
 /** Replaces an open invitation with a fresh link (the old link stops working). */
@@ -45,7 +61,8 @@ export async function reissueInvite(inviteId: string): Promise<InviteFormState> 
   if (!res.ok) return { error: res.error };
   await audit(ctx.consultancyId, ctx.userId, "team.invite_reissue", "Invite", res.inviteId);
   revalidatePath("/app/team");
-  return { link: inviteLink(await baseUrl(), res.token), email: old.email };
+  const emailed = await emailInvite(ctx, { email: old.email, name: old.name, role: old.role, clientId: old.clientId, token: res.token });
+  return { link: inviteLink(await baseUrl(), res.token), email: old.email, emailed };
 }
 
 export async function revokeInvite(inviteId: string): Promise<void> {

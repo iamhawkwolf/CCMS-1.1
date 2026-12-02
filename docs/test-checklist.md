@@ -178,3 +178,51 @@ Apply the new migration first (`npm run db:deploy`), then `npm run demo:reset` s
 - [ ] On the demo account the password form says it cannot be changed.
 
 **Done when:** a new account is set up from the checklist and its logo and details appear on an invoice and a share link.
+
+## T3. Sign-in security and email
+Apply the new migration first (`npm run db:deploy`). With `EMAIL_PROVIDER=console` nothing is really sent: the server log shows one line per email, and Settings, Email lists each as "logged". To see real mail, set `EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, `EMAIL_FROM` and `APP_URL` (see `.env.example`) and use a real inbox you own. Demo accounts and `.test` / `.example` addresses are never sent to, by design.
+
+**Email setup (T3.1)**
+- [ ] Settings, Email shows "Console only" with the console provider, and "Not set up" if you choose `resend` without a key (naming what is missing).
+- [ ] "Send a test email to <you>" on a real account with Resend set up lands in your inbox, with your consultancy's name as sender and your logo. The row appears under the card as "sent".
+- [ ] On the demo account the same button says nothing is ever emailed, and the row says "demo".
+- [ ] With a wrong API key the button reports a failure with the provider's reason, and the row is red "failed".
+- [ ] (With the webhook set up) sending to an address that bounces turns its row "bounced"; a second send to it says it will not be sent again ("suppressed").
+
+**Branded emails (T3.5)**
+- [ ] The test email, an invitation and a reset email each show your logo (or your name if none), your accent colour on the top rule and button, a plain-text alternative, and "Sent on behalf of <consultancy> through Banyanroot".
+- [ ] A consultancy named `A <b>&</b> Co` shows as text, not as markup.
+
+**Invitations by email (T3.1, T3.5)**
+- [ ] Creating an invitation on the Team page also emails the link; the box under the form says "Email sent." (or says why not) and still shows the link once.
+- [ ] "New link" on a pending invitation emails the new link; the old one stops working.
+- [ ] If `APP_URL` is not set on a hosted copy, the box says "Not emailed: set APP_URL", and the invitation link on screen still works.
+
+**Forgot password (T3.2)**
+- [ ] The sign-in page has "Forgot your password?". Enter your email: the page says "If <email> has an account, we have emailed a link". It says exactly the same for an email with no account.
+- [ ] The email arrives within a minute. The link opens "Choose a new password" with your name. A short or very common password (for example `password123`) is refused; mismatched passwords are refused.
+- [ ] After saving you land on sign-in with "Your password was changed". The old password no longer works; the new one does. You also get a "Your password was changed" email.
+- [ ] Opening the same link again says "already used". Asking twice makes the first link say "already used" and only the newest work.
+- [ ] A link older than an hour says "expired" and offers "Get a new link".
+- [ ] A deactivated user and the demo accounts get no email (the page still answers the same).
+- [ ] The reset link opens with no Referer sent onward (view the page source: `referrer` is `no-referrer`).
+
+**Rate limits (T3.3)**
+- [ ] Ten wrong passwords for one email: the tenth says "Too many attempts. Try again in 15 minutes." Even the right password is refused during the lock. The same message appears for an email that has no account.
+- [ ] After 15 minutes (or after a successful password reset) signing in works again.
+- [ ] A successful sign-in clears the failure count: nine wrong tries, then a right one, then nine wrong again is not locked.
+- [ ] "Forgot password" four times in an hour for one email: the fourth says "Too many attempts".
+- [ ] On My profile, five wrong "current password" tries lock the Change password form for 15 minutes.
+
+**Sign out other sessions (T3.4)**
+- [ ] Sign in on two browsers. In one, change your password: that browser stays signed in; the other is sent to sign-in on its next click.
+- [ ] "Sign out other devices" on My profile does the same without changing the password. On the demo account the button does nothing (shared login).
+- [ ] Resetting a password by email signs out every browser, including one that was open.
+- [ ] Sessions that were already open before this update keep working until a password change or reset.
+
+**Demo and reminders (T3.6)**
+- [ ] Nothing is emailed from the demo consultancy: after "Reset demo data" the Email card on Settings shows no real sends.
+- [ ] The Automation card on Settings lists a "cleanup" job that runs once a day.
+
+**Done when:** a user who forgot their password gets back in by email, and ten wrong tries in a row are blocked.
+

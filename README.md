@@ -110,7 +110,7 @@ If you change a template's wording or parameter order in `src/lib/whatsapp/templ
 
 ## Not built yet (next steps)
 
-- **Email.** There is no email provider yet; email notifications are only logged.
+- **Email.** `EMAIL_PROVIDER=console` (default) only logs a line. `EMAIL_PROVIDER=resend` sends through Resend (needs `RESEND_API_KEY` and `EMAIL_FROM`; bounce reports need `RESEND_WEBHOOK_SECRET`). Invitations, password resets and notices go out under the consultancy's name and logo. Demo accounts and reserved addresses (`.test`, `.example`, `example.com`) are never sent to. In production `APP_URL` must be set, because emailed links are built from it.
 - **WhatsApp for employees and candidates** (document requests, interview confirmations) and **Kannada, Hindi and Tamil templates**. Only the five client and staff templates exist.
 - **Razorpay and UPI payment links** on invoices. `Invoice.paymentLinkUrl` is ready.
 - **Resumes.** PDF and Word upload, text reading and form pre-fill are built (see roadmap section 3). Still to do: OCR for scans, masked client profile sheet, JD file upload, PDF watermarking.

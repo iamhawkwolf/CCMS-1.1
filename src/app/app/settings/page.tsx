@@ -7,12 +7,16 @@ import { FEATURES, PLAN_LIMITS, PLAN_ORDER, planIncludes } from "@/lib/features/
 import { FeatureSwitches } from "@/components/feature-switches";
 import { STATES } from "@/lib/compliance/rules";
 import { Badge, Card, PageHeader, fmtDate } from "@/components/ui";
+import { emailConfig } from "@/lib/email/provider";
+import { sendTestEmail } from "./actions";
 
 export const metadata: Metadata = { title: "Settings" };
 
-export default async function SettingsPage() {
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ mail?: string; mailOk?: string }> }) {
   const ctx = await requireAdmin();
-  const [states, log, team, clientCount, biz, jobs, failed] = await Promise.all([
+  const { mail, mailOk } = await searchParams;
+  const mailCfg = emailConfig();
+  const [states, log, team, clientCount, biz, jobs, failed, emails, emailFailed] = await Promise.all([
     featuresFor(ctx.consultancyId, ctx.plan),
     db.featureChangeLog.findMany({ where: { consultancyId: ctx.consultancyId }, orderBy: { changedAt: "desc" }, take: 12 }),
     db.user.findMany({ where: { consultancyId: ctx.consultancyId, role: { not: "CLIENT_USER" } }, orderBy: { createdAt: "asc" } }),
@@ -20,6 +24,8 @@ export default async function SettingsPage() {
     db.consultancy.findUniqueOrThrow({ where: { id: ctx.consultancyId } }),
     db.jobState.findMany({ orderBy: { name: "asc" }, select: { name: true, lastFinishedAt: true, lastOk: true } }),
     db.notification.count({ where: { consultancyId: ctx.consultancyId, channel: "WHATSAPP", status: "FAILED" } }),
+    db.emailLog.findMany({ where: { consultancyId: ctx.consultancyId }, orderBy: { createdAt: "desc" }, take: 8, select: { id: true, to: true, template: true, status: true, error: true, createdAt: true } }),
+    db.emailLog.count({ where: { consultancyId: ctx.consultancyId, status: { in: ["FAILED", "BOUNCED", "COMPLAINED"] }, createdAt: { gte: new Date(Date.now() - 7 * 24 * 60 * 60_000) } } }),
   ]);
   const heartbeat = jobs.find((j) => j.name === "deliver")?.lastFinishedAt;
   const running = !!heartbeat && Date.now() - heartbeat.getTime() < 10 * 60_000;
@@ -50,6 +56,36 @@ export default async function SettingsPage() {
               <div><dt className="faint text-xs">Logo</dt><dd>{biz.logoKey ? "Uploaded" : <span className="faint">Not uploaded</span>}</dd></div>
               <div><dt className="faint text-xs">Pay-to details</dt><dd>{biz.bankAccountNo || biz.upiId ? "Added" : <span className="faint">Not added</span>}</dd></div>
             </dl>
+          </Card>
+
+          <Card>
+            <div id="email" className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="h-section">Email</h2>
+              <Badge tone={!mailCfg.ready ? "red" : mailCfg.provider === "console" ? "dim" : "green"}>{!mailCfg.ready ? "Not set up" : mailCfg.provider === "console" ? "Console only" : "Resend"}</Badge>
+            </div>
+            <p className="dim mb-3 mt-1 text-sm">
+              {mailCfg.provider === "console"
+                ? "Emails are only written to the server log, not sent. Set EMAIL_PROVIDER=resend with RESEND_API_KEY and EMAIL_FROM to send for real."
+                : mailCfg.ready ? `Sending from ${mailCfg.fromAddress}. Invitations, password resets and notices go out under your name and logo.` : `Add ${mailCfg.missing.join(" and ")} to start sending.`}
+            </p>
+            {mail && <p role="status" className={`badge ${mailOk === "1" ? "b-green" : "b-blue"} mb-3`} style={{ textTransform: "none" }}>{mail}</p>}
+            <form action={sendTestEmail} className="mb-3"><button className="btn btn-sm" type="submit">Send a test email to {ctx.email}</button></form>
+            {emailFailed > 0 && <p className="mb-2 text-sm"><Badge tone="red">{emailFailed} email{emailFailed === 1 ? "" : "s"} failed or bounced in the last 7 days</Badge></p>}
+            {emails.length === 0 ? <p className="faint text-sm">Nothing sent yet.</p> : (
+              <table className="table">
+                <thead><tr><th>When</th><th>To</th><th>Message</th><th>Result</th></tr></thead>
+                <tbody>
+                  {emails.map((e) => (
+                    <tr key={e.id}>
+                      <td>{fmtDate(e.createdAt)}</td>
+                      <td className="break-all">{e.to}</td>
+                      <td>{e.template.replace(/_/g, " ")}</td>
+                      <td title={e.error ?? undefined}><Badge tone={e.status === "SENT" || e.status === "DELIVERED" ? "green" : e.status === "BOUNCED" || e.status === "COMPLAINED" || e.status === "FAILED" ? "red" : e.status === "DELAYED" ? "blue" : "dim"}>{e.status.toLowerCase()}</Badge></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
           </Card>
 
           <Card>

@@ -1,12 +1,20 @@
 "use server";
 import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { db } from "@/lib/db";
 import { requireStaff } from "@/lib/auth/context";
 import { audit } from "@/lib/audit";
 import { getStore } from "@/lib/storage";
 import { checkImage, imageKey, IMAGE_MIME, SIGNATURE_MAX_BYTES } from "@/lib/account/image";
 import { toWhatsAppNumber } from "@/lib/whatsapp/phone";
+import { createSession } from "@/lib/auth/session";
+import { checkPassword } from "@/lib/auth/password";
+import { blockedMs, clear, hit, keyFor } from "@/lib/auth/limits";
+import { lockMessage } from "@/lib/auth/ratelimit";
+import { emailBaseUrl } from "@/lib/email/base-url";
+import { sendEmail } from "@/lib/email/send";
 import type { UploadFormState } from "../settings/account/actions";
 
 export type ProfileFormState = { error?: string; saved?: boolean; values?: { name: string; phone: string } } | undefined;
@@ -65,12 +73,40 @@ export async function changePassword(_: PasswordFormState, form: FormData): Prom
   const current = String(form.get("current") ?? "");
   const next = String(form.get("next") ?? "");
   const again = String(form.get("again") ?? "");
-  if (next.length < 8) return { error: "The new password needs at least 8 characters" };
+  const weak = checkPassword(next, ctx.email);
+  if (weak) return { error: weak };
   if (next !== again) return { error: "The two new passwords do not match" };
+
+  // Someone at an unlocked screen could otherwise guess the current password without limit.
+  const wait = await blockedMs([keyFor("passwordChange", ctx.userId)]);
+  if (wait > 0) return { error: lockMessage(wait) };
   const u = await db.user.findUniqueOrThrow({ where: { id: ctx.userId }, select: { passwordHash: true } });
-  if (!(await bcrypt.compare(current, u.passwordHash))) return { error: "Your current password is not right" };
+  if (!(await bcrypt.compare(current, u.passwordHash))) {
+    const locked = await hit("passwordChange", ctx.userId);
+    return { error: locked > 0 ? lockMessage(locked) : "Your current password is not right" };
+  }
   if (await bcrypt.compare(next, u.passwordHash)) return { error: "Choose a password you have not used just now" };
-  await db.user.update({ where: { id: ctx.userId }, data: { passwordHash: await bcrypt.hash(next, 11) } });
+
+  // The new version signs out every other device; this one gets a fresh cookie so you stay signed in.
+  await db.user.update({ where: { id: ctx.userId }, data: { passwordHash: await bcrypt.hash(next, 11), sessionVersion: { increment: 1 } } });
+  await clear("passwordChange", ctx.userId);
+  await createSession(ctx.userId);
   await audit(ctx.consultancyId, ctx.userId, "password.change", "User", ctx.userId);
+  after(async () => {
+    const base = await emailBaseUrl();
+    if (base) await sendEmail({ consultancyId: ctx.consultancyId, to: ctx.email, content: { kind: "password_changed", name: ctx.name, signInUrl: `${base}/login` } }).catch(() => undefined);
+  });
   return { saved: true };
+}
+
+/** Ends every other sign-in of yours (other browsers and devices) and keeps this one. */
+export async function signOutEverywhereElse(): Promise<void> {
+  const ctx = await requireStaff();
+  // Demo logins are shared by every visitor; ending "other devices" would sign out strangers mid-demo.
+  if (ctx.isDemo) redirect("/app/profile");
+  await db.user.update({ where: { id: ctx.userId }, data: { sessionVersion: { increment: 1 } } });
+  await createSession(ctx.userId);
+  await audit(ctx.consultancyId, ctx.userId, "session.sign_out_others", "User", ctx.userId);
+  revalidatePath("/app/profile");
+  redirect("/app/profile?signedOut=1");
 }

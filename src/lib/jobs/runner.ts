@@ -5,6 +5,7 @@ import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { deliverPending } from "@/lib/notify";
 import { runCalendarRollover } from "./calendar-rollover";
+import { runCleanup } from "./cleanup";
 import { runComplianceAlerts } from "./compliance-alerts";
 import { runInvoiceReminders } from "./invoice-reminders";
 import { runReviewReminders } from "./review-reminders";
@@ -14,6 +15,7 @@ export interface JobDef { name: string; everyMinutes: number; run: (now: Date) =
 // Order matters: jobs that queue messages run before "deliver", so fresh alerts can go out in the same pass.
 export const JOBS: readonly JobDef[] = [
   { name: "calendar-rollover", everyMinutes: 6 * 60, run: runCalendarRollover },
+  { name: "cleanup", everyMinutes: 24 * 60, run: runCleanup },
   { name: "compliance-alerts", everyMinutes: 60, run: runComplianceAlerts },
   { name: "review-reminders", everyMinutes: 60, run: runReviewReminders },
   { name: "invoice-reminders", everyMinutes: 60, run: runInvoiceReminders },

@@ -4,12 +4,13 @@ import { requireStaff } from "@/lib/auth/context";
 import { ImageUploadForm } from "@/components/business-form";
 import { PasswordForm, ProfileForm } from "@/components/profile-forms";
 import { Badge, Card, PageHeader } from "@/components/ui";
-import { changePassword, removeSignature, saveProfile, uploadSignature } from "./actions";
+import { changePassword, removeSignature, saveProfile, signOutEverywhereElse, uploadSignature } from "./actions";
 
 export const metadata: Metadata = { title: "My profile" };
 
-export default async function ProfilePage() {
+export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ signedOut?: string }> }) {
   const ctx = await requireStaff();
+  const { signedOut } = await searchParams;
   const u = await db.user.findUniqueOrThrow({ where: { id: ctx.userId }, select: { name: true, email: true, phone: true, signatureKey: true } });
   return (
     <>
@@ -33,7 +34,13 @@ export default async function ProfilePage() {
           </Card>
         </div>
         <div className="grid content-start gap-5">
-          <Card><h2 className="h-section mb-3">Password</h2><PasswordForm action={changePassword} disabledReason={ctx.isDemo ? "The demo account's password cannot be changed." : undefined} /></Card>
+          <Card><h2 className="h-section mb-3">Password</h2><PasswordForm action={changePassword} disabledReason={ctx.isDemo ? "The demo account's password cannot be changed." : undefined} /><p className="faint mt-3 text-xs">Changing your password signs you out everywhere else.</p></Card>
+          <Card>
+            <h2 className="h-section">Other devices</h2>
+            <p className="dim mb-3 mt-1 text-sm">Lost a phone or used a shared computer? End every other sign-in of yours. This browser stays signed in.</p>
+            {signedOut === "1" && <p role="status" className="badge b-green mb-3" style={{ textTransform: "none" }}>Signed out everywhere else</p>}
+            <form action={signOutEverywhereElse}><button className="btn btn-sm" type="submit">Sign out other devices</button></form>
+          </Card>
         </div>
       </div>
     </>
