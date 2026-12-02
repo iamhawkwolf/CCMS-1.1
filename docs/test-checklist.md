@@ -961,3 +961,50 @@ Apply the new migration first (`npm run db:deploy`), then `npm run demo:reset`. 
 **Not built:** per-source and per-client breakdowns, charts, export, and recruiter targets.
 
 **Done when:** the numbers on the page agree with the profiles and stages on each recruiter's requisitions.
+
+---
+
+## T33 and T34. Pricing and brochure
+
+Open `docs/pricing.md` and `docs/brochure/banyanroot-brochure.pdf`. Nothing to run.
+
+- [ ] The brochure has no prices. The plan prices and limits in `pricing.md` match Settings in the app (Starter ₹999, 5 clients, 1 member; Growth ₹2,499, 25 clients, 3 members; Pro ₹4,999).
+- [ ] Take the four worked examples in `pricing.md` section 3 and work each out by hand; the totals agree.
+- [ ] Every claim in "In every plan" can be shown in the demo. Anything you cannot show is moved to "Coming next".
+- [ ] The brochure is exactly two pages when printed (A4) and the text is readable.
+- [ ] The phone number 95352 11533 is correct on both pages.
+
+---
+
+## T38. Resume reader keeps the whole CV
+
+Use any real CV (PDF or Word) on an open requisition.
+
+- [ ] "Upload and read" on one file opens the review by itself and scrolls to "Submit a profile" with Name, Phone, Email, Location, Skills and Experience filled in.
+- [ ] Work history lists every job, newest first, each with its from and to dates ("Jun 2026 – Present"). The company is the employer, not the job title.
+- [ ] Certifications and Languages are filled in when the CV has those sections. The current role and the summary are filled in.
+- [ ] A skill that wrapped over two lines in the CV (for example "Government & Public-Sector Stakeholder Management") is one skill, not two pieces.
+- [ ] The location is a city, not a piece of a sentence.
+- [ ] Edit something in each new box, submit, then open the candidate: current role, summary, work history, certifications and languages are shown as edited.
+- [ ] Upload the same person on a second requisition: the candidate page keeps one record, with the newer work history and the certifications and languages added together.
+- [ ] Open the client's view of the profile (share sheet): none of these new details appears.
+- [ ] Upload three files at once: the first opens in the review, the other two wait in "Resumes waiting for review".
+
+**Done when:** a real CV needs only a quick check, not retyping.
+
+---
+
+## T37. Guided tour in the demo
+
+Use the demo account (Explore as Admin).
+
+- [ ] The demo banner shows "Take the tour". It does not show on a real (non-demo) consultancy.
+- [ ] The button opens a panel listing the areas with a step count each. "Start from the beginning" opens the first step of the first area.
+- [ ] Next on a step with a page opens that page and highlights the menu tab or section heading it talks about. The page scrolls to it.
+- [ ] On "A client's page" and "One requisition in full" the tour opens the first client and the first requisition by itself.
+- [ ] Back, Next, "All areas", the Esc key and the arrow keys all work. Next on the last step of an area goes to the next area. The last step says Finish.
+- [ ] The panel stays open while it moves between pages, and after a browser refresh it is still on the same step.
+- [ ] As Consultant (Explore as Consultant): "Team and settings" is not in the list and no step lands on a page that errors.
+- [ ] On a phone-width screen the panel fits and Next is reachable.
+
+**Done when:** every area can be walked from first step to Finish without an error page.

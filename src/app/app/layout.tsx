@@ -5,6 +5,7 @@ import { FEATURES, planIncludes } from "@/lib/features/registry";
 import { resolveFeature, type SettingMap } from "@/lib/features/resolve";
 import { TopNav, type NavItem } from "@/components/topnav";
 import { DemoBanner } from "@/components/demo-banner";
+import { Tour } from "@/components/tour";
 import { signOut } from "../actions-auth";
 
 // "Reset demo data" runs from this layout and needs more than the default serverless time limit.
@@ -46,6 +47,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       {ctx.isDemo && <DemoBanner canReset={ctx.role === "ADMIN"} />}
       <TopNav items={items} brand={ctx.consultancyName} initials={initialsOf(ctx.name)} who={`${ctx.name} · ${ctx.role === "ADMIN" ? "Admin" : "Consultant"}`} unread={unread} showSettings={ctx.role === "ADMIN"} signOut={signOut} />
       <main className="min-w-0">{children}</main>
+      {ctx.isDemo && <Tour isAdmin={ctx.role === "ADMIN"} />}
     </div>
   );
 }

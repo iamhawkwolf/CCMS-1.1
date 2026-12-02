@@ -18,6 +18,7 @@ Written 2 Dec 2026. This turns `features-and-workflows.md` and `roadmap-and-deci
 | M4 Daily operations | 19 to 22, 26 | Task board, timers, hourly invoices, payment links, search and export |
 | M5 Reports and portal | 23, 24, 27 | Per-client reports, monthly report, a fuller client portal |
 | M7 Added after walk-through | 30, 31, 32 | Department on a requisition, match % on profiles, recruiter performance |
+| M8 Selling it | 33 to 37 | Pricing and quote method, two-page brochure; seat add-ons and chain view still to build |
 | M6 Launch | 28, 29 | Privacy, backups, domain, production server |
 
 ---
@@ -405,6 +406,47 @@ This is the first part of T23.3 (source and recruiter performance).
 **Done when:** the numbers on the page agree with the profiles and stages on each recruiter's requisitions.
 
 Still to come from T23: source performance, per-client reports, revenue and receivables views, export.
+
+---
+
+## M8. Selling it (added 3 Dec 2026)
+
+### T33. Pricing guide and quote method (Status: Written, waiting for your approval)
+- T33.1 Plans by size (clients and team members), whole platform in every plan: Starter ₹999, Growth ₹2,499, Pro ₹4,999, Enterprise by quote.
+- T33.2 Five-step quote, worked examples, chain formula, discount rules, cost and break-even estimate: `docs/pricing.md`.
+
+**Done when:** you have approved or changed every price in `docs/pricing.md` section 9.
+
+### T34. Two-page brochure (Status: Built, waiting for your approval)
+- T34.1 `docs/brochure/banyanroot-brochure.html` and the PDF `docs/brochure/banyanroot-brochure.pdf`. To change the text, edit the HTML and print it to PDF again.
+- T34.2 A sales brochure with no prices (quotes go through `pricing.md`). Contact line: 95352 11533, call or WhatsApp.
+
+**Done when:** you are happy with the wording and the claims in "What you get today" and "Coming next".
+
+### T35. Seat add-ons and plan limits in the app (Status: Not started)
+- T35.1 Pro includes 10 team members; extra members at ₹399 (today Pro is unlimited in the app, so this is only a billing rule).
+- T35.2 Settings shows seats used against seats paid for.
+
+### T36. Chains: head-office view across branches (Status: Not started)
+- T36.1 Today each branch is a separate account. Needs a group above consultancies, a roll-up dashboard and one invoice. Only build once a real chain asks for it.
+
+### T38. Resume reader keeps the whole CV (Status: Built, not yet tested)
+Found when the first real CV was uploaded (4 Dec 2026): the form below the upload stayed empty and the reader missed most of the CV.
+- T38.1 After "Upload and read" the page opens the review of the first file by itself, with the form filled in (before, the person had to find the Review button in another card).
+- T38.2 Work history: every job with its from and to dates, including the layout "Title and dates, company on the next line". Years of experience are worked out from the months.
+- T38.3 Certifications and spoken languages are read, along with a summary and the current role.
+- T38.4 Skills lists that wrap across lines are joined, so "Government & Public-Sector Stakeholder Management" is not cut in two. A word like "city" in the summary is no longer taken as the location.
+- T38.5 The review form shows all of this as editable fields, and submitting keeps it on the candidate (work history, certifications, languages, summary, current role), shown on the candidate page. The client never sees it.
+- Needs a database change first: `prisma/migrations/20261215090000_candidate_resume_details`.
+
+**Done when:** a real two-page CV uploaded on a requisition fills in the form, every job has its dates, and the candidate page shows them after submitting.
+
+### T37. Guided tour in the demo (Status: Built, not yet tested)
+- T37.1 A "Take the tour" button in the demo banner opens a panel with eight areas (dashboard, onboard a client, get the requirement, resumes and match %, after the submission, executive performance, tasks, people), plus Team and settings for admins.
+- T37.2 Each area walks the main screen first, then the parts inside it: it opens the page, scrolls to the section and highlights it. Back, Next, All areas, Esc to close, arrow keys.
+- T37.3 Only in the demo account. The text is in `src/components/tour-content.ts` and the panel in `src/components/tour.tsx`.
+
+**Done when:** you can run the whole tour as Admin and as Consultant without a dead end.
 
 ---
 

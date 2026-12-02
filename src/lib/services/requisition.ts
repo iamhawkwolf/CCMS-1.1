@@ -16,6 +16,11 @@ export interface ProfileInput {
   skills?: string[];
   education?: string[];
   employers?: string[];
+  currentTitle?: string | null;
+  summary?: string | null;
+  workHistory?: string[];
+  certifications?: string[];
+  languages?: string[];
   experienceYears?: number | null;
   currentCtc?: number | null;
   expectedCtc?: number | null;

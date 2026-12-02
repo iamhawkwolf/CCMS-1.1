@@ -25,6 +25,7 @@ export function ResumeUploader({ requisitionId, mode, prefix }: { requisitionId:
     const files = Array.from(input.current?.files ?? []);
     if (files.length === 0) return;
     setBusy(true);
+    let firstId: string | null = null;
     setRows(files.map((f) => ({ name: f.name, state: "waiting" })));
     for (const [i, file] of files.entries()) {
       const ext = /\.pdf$/i.test(file.name) ? "pdf" : /\.docx$/i.test(file.name) ? "docx" : null;
@@ -47,6 +48,7 @@ export function ResumeUploader({ requisitionId, mode, prefix }: { requisitionId:
         }
         patch(i, { state: "reading" });
         const r: RegisterResult = await registerUploadedResume(requisitionId, key, file.name);
+        if (r.ok && !firstId) firstId = r.uploadId;
         patch(i, r.ok ? { state: "done", message: r.note } : { state: "failed", message: r.error });
       } catch (e) {
         patch(i, { state: "failed", message: e instanceof Error ? e.message : "Upload failed." });
@@ -54,7 +56,9 @@ export function ResumeUploader({ requisitionId, mode, prefix }: { requisitionId:
     }
     setBusy(false);
     if (input.current) input.current.value = "";
-    router.refresh();
+    // Open the first resume that was read, so the form below is filled in. With several files the rest wait in the queue above.
+    if (firstId) router.push(`/app/requisitions/${requisitionId}?upload=${firstId}#submit-profile`);
+    else router.refresh();
   }
 
   return (

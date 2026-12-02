@@ -186,12 +186,16 @@ export async function submitProfile(requisitionId: string, form: FormData): Prom
   if (!req) redirect("/app/requisitions");
   if (req.status !== "OPEN") redirect(`/app/requisitions/${requisitionId}?error=${encodeURIComponent(`This requisition is ${STATUS_LABEL[req.status].toLowerCase()}. Reopen it before adding candidates.`)}`);
   const parsed = z
-    .object({ name: z.string().trim().min(2, "Enter the candidate's name"), phone: str, email: z.string().trim().email().or(z.literal("")).transform((v) => v || null).optional(), currentCompany: str, location: str, skills: str, education: str, employers: str, experienceYears: num, currentCtc: num, expectedCtc: num, noticeDays: num, resumeUrl: webUrl, uploadId: str })
+    .object({ name: z.string().trim().min(2, "Enter the candidate's name"), phone: str, email: z.string().trim().email().or(z.literal("")).transform((v) => v || null).optional(), currentCompany: str, location: str, skills: str, education: str, employers: str, currentTitle: str, summary: str, workHistory: str, certifications: str, languages: str, experienceYears: num, currentCtc: num, expectedCtc: num, noticeDays: num, resumeUrl: webUrl, uploadId: str })
     .safeParse(Object.fromEntries(form));
   if (!parsed.success) redirect(`/app/requisitions/${requisitionId}?error=${encodeURIComponent(parsed.error.issues[0]?.message ?? "Check the profile details")}`);
 
-  const { uploadId, skills, education, employers, ...rest } = parsed.data;
-  const input = { ...rest, skills: parseSkills(skills ?? ""), education: parseLines(education ?? "", 8), employers: parseLines(employers ?? "", 10) };
+  const { uploadId, skills, education, employers, currentTitle, summary, workHistory, certifications, languages, ...rest } = parsed.data;
+  const input = {
+    ...rest, skills: parseSkills(skills ?? ""), education: parseLines(education ?? "", 8), employers: parseLines(employers ?? "", 10),
+    currentTitle: currentTitle ? currentTitle.slice(0, 100) : null, summary: summary ? summary.slice(0, 800) : null,
+    workHistory: parseLines(workHistory ?? "", 20, 200), certifications: parseLines(certifications ?? "", 20, 140), languages: parseSkills(languages ?? "").slice(0, 12),
+  };
   // The upload must be one of THIS consultancy's, for THIS requisition: a forged uploadId cannot attach someone else's file.
   const upload = uploadId ? await db.resumeUpload.findFirst({ where: { id: uploadId, consultancyId: ctx.consultancyId, requisitionId } }) : null;
   const res = await addProfile(req, ctx.plan, { ...input, resumeKey: upload?.key, resumeName: upload?.fileName, resumeSha256: upload?.sha256 }, ctx.userId);
@@ -260,7 +264,7 @@ export async function revokeLink(requisitionId: string, linkId: string): Promise
   revalidatePath(`/app/requisitions/${requisitionId}`);
 }
 
-export type RegisterResult = { ok: true; note?: string } | { ok: false; error: string };
+export type RegisterResult = { ok: true; note?: string; uploadId: string } | { ok: false; error: string };
 
 /** T7.2 / T7.3: a file the browser put in storage. Read it and queue it for review. One file per call, so one failure never loses the rest. */
 export async function registerUploadedResume(requisitionId: string, key: string, fileName: string): Promise<RegisterResult> {
@@ -271,7 +275,7 @@ export async function registerUploadedResume(requisitionId: string, key: string,
   const res = await registerUploaded(ctx, requisitionId, String(key), String(fileName).slice(0, 200));
   if (!res.ok) return res;
   const bits = [res.ocr ? "read from a scan" : res.scanned ? "looks like a scan: fill in by hand" : null, res.unsure ? `${res.unsure} field${res.unsure === 1 ? "" : "s"} to check` : null].filter(Boolean);
-  return { ok: true, note: bits.join(", ") || undefined };
+  return { ok: true, note: bits.join(", ") || undefined, uploadId: res.uploadId };
 }
 
 /** T7.5: read the stored file again with the current reader. */

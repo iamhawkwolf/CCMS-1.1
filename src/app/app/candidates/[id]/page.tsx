@@ -103,6 +103,11 @@ export default async function CandidatePage({ params, searchParams }: { params: 
             {c.skills.length > 0 && <div className="mt-3 flex flex-wrap gap-1.5">{c.skills.map((k) => <Badge key={k}>{k}</Badge>)}</div>}
             {c.education.length > 0 && <div className="mt-3"><div className="faint text-xs">Education</div><ul className="text-sm">{c.education.map((e) => <li key={e}>{e}</li>)}</ul></div>}
             {c.employers.length > 0 && <div className="mt-3"><div className="faint text-xs">Previous employers</div><p className="text-sm">{c.employers.join(", ")}</p></div>}
+            {c.currentTitle && <div className="mt-3"><div className="faint text-xs">Current role</div><p className="text-sm">{c.currentTitle}</p></div>}
+            {c.summary && <div className="mt-3"><div className="faint text-xs">Summary</div><p className="text-sm">{c.summary}</p></div>}
+            {c.workHistory.length > 0 && <div className="mt-3"><div className="faint text-xs">Work history</div><ul className="list-disc pl-5 text-sm">{c.workHistory.map((w) => <li key={w}>{w}</li>)}</ul></div>}
+            {c.certifications.length > 0 && <div className="mt-3"><div className="faint text-xs">Certifications</div><ul className="list-disc pl-5 text-sm">{c.certifications.map((w) => <li key={w}>{w}</li>)}</ul></div>}
+            {c.languages.length > 0 && <div className="mt-3"><div className="faint text-xs">Languages</div><p className="text-sm">{c.languages.join(", ")}</p></div>}
             {manage && (
               <details className="mt-4 border-t pt-3" style={{ borderColor: "var(--line)" }}>
                 <summary className="cursor-pointer text-sm font-medium">Edit details</summary>

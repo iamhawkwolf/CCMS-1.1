@@ -30,7 +30,17 @@ export async function findCandidateByKeys(tx: Tx | typeof db, consultancyId: str
   return matches.find((m) => pk && m.phoneKey === pk) ?? matches[0] ?? null;
 }
 
-export interface SubmissionInput extends Partial<CandidateDetails> { name: string; education?: string[]; employers?: string[] }
+export interface SubmissionInput extends Partial<CandidateDetails> {
+  name: string;
+  education?: string[];
+  employers?: string[];
+  /** What the resume says beyond the headline fields (T38). */
+  currentTitle?: string | null;
+  summary?: string | null;
+  workHistory?: string[];
+  certifications?: string[];
+  languages?: string[];
+}
 
 const union = (a: string[], b: string[] | undefined, max: number): string[] => [...new Set([...a, ...(b ?? [])])].slice(0, max);
 
@@ -52,10 +62,18 @@ export async function resolveCandidateForProfile(tx: Tx, consultancyId: string, 
     const edu = union(existing.education, input.education, 12);
     const emp = union(existing.employers, input.employers, 20);
     if (edu.length !== existing.education.length || emp.length !== existing.employers.length) await tx.candidate.update({ where: { id: existing.id }, data: { education: edu, employers: emp } });
+    // The newest resume describes the person best: its role, summary and job list replace the old ones when it has them. Certifications and languages build up.
+    const more: Prisma.CandidateUpdateInput = {};
+    if (input.currentTitle) more.currentTitle = input.currentTitle;
+    if (input.summary) more.summary = input.summary;
+    if (input.workHistory?.length) more.workHistory = input.workHistory.slice(0, 20);
+    if (input.certifications?.length) more.certifications = union(existing.certifications, input.certifications, 20);
+    if (input.languages?.length) more.languages = union(existing.languages, input.languages, 12);
+    if (Object.keys(more).length) await tx.candidate.update({ where: { id: existing.id }, data: more });
     return { ok: true, candidateId: existing.id, created: false };
   }
   const d: CandidateDetails = { name: input.name, phone: input.phone ?? null, email: input.email ?? null, currentCompany: input.currentCompany ?? null, location: input.location ?? null, experienceYears: input.experienceYears ?? null, currentCtc: input.currentCtc ?? null, expectedCtc: input.expectedCtc ?? null, noticeDays: input.noticeDays ?? null, skills: input.skills ?? [], tags: [] };
-  const c = await tx.candidate.create({ data: { ...d, ...keysOf(d), education: input.education ?? [], employers: input.employers ?? [], consultancyId, source: "REQUISITION", createdById: actorId } });
+  const c = await tx.candidate.create({ data: { ...d, ...keysOf(d), education: input.education ?? [], employers: input.employers ?? [], currentTitle: input.currentTitle ?? null, summary: input.summary ?? null, workHistory: (input.workHistory ?? []).slice(0, 20), certifications: (input.certifications ?? []).slice(0, 20), languages: (input.languages ?? []).slice(0, 12), consultancyId, source: "REQUISITION", createdById: actorId } });
   return { ok: true, candidateId: c.id, created: true };
 }
 

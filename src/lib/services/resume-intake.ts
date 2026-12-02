@@ -41,7 +41,7 @@ function fromAi(ai: AiResume, r: ReturnType<typeof readResume>, scanned: boolean
       name: ai.name ?? f.name, email: ai.email ?? f.email, phone: ai.phone ?? f.phone, location: ai.location ?? r.location,
       currentCompany: ai.currentCompany ?? f.currentCompany, experienceYears: ai.experienceYears ?? f.experienceYears,
       currentCtc: ai.currentCtc ?? f.currentCtc, expectedCtc: ai.expectedCtc ?? f.expectedCtc, noticeDays: ai.noticeDays ?? f.noticeDays,
-      currentTitle: ai.currentTitle, summary: ai.summary, experience: ai.experience, certifications: ai.certifications,
+      currentTitle: ai.currentTitle, summary: ai.summary, experience: ai.experience, certifications: ai.certifications, languages: r.languages,
       skills: ai.skills.length ? ai.skills : r.skills, education: ai.education.length ? ai.education : r.education, employers,
     },
     confidence: { unsure: [], scanned: false, ocrNote: null, readerVersion: r.readerVersion, reader: "ai", hadText: true },
@@ -82,7 +82,7 @@ export async function readFile(buf: Buffer, kind: ResumeKind, allowOcr: boolean,
     if (ai) ocrNote = ocrNote ?? ai.error;
   }
   return {
-    extracted: { ...r.fields, location: r.location, currentTitle: r.currentTitle, summary: r.summary, experience: r.experience, certifications: r.certifications, skills: r.skills, education: r.education, employers: r.employers },
+    extracted: { ...r.fields, location: r.location, currentTitle: r.currentTitle, summary: r.summary, experience: r.experience, certifications: r.certifications, languages: r.languages, skills: r.skills, education: r.education, employers: r.employers },
     confidence: { unsure: r.unsure, scanned: scanned && !ocr, ocrNote, readerVersion: r.readerVersion, hadText: !looksScanned(text) },
     ocr,
     scanned: scanned && !ocr,

@@ -654,6 +654,12 @@ model Candidate {
   // T7.6 pulled from resumes
   education       String[]        @default([])
   employers       String[]        @default([])
+  // T38 the rest of what the resume says: current role, a short summary, one line per job with its dates, certifications and spoken languages
+  currentTitle    String?
+  summary         String?
+  workHistory     String[]        @default([])
+  certifications  String[]        @default([])
+  languages       String[]        @default([])
   // T7.8 when the original resume files were deleted on request
   filesDeletedAt  DateTime?
   createdById     String?

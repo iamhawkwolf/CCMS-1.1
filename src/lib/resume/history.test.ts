@@ -3,6 +3,7 @@ import { readResume } from "./parse";
 import { extractJobs, yearsFromJobs } from "./history";
 import { TWO_PAGE } from "./fixtures/two-page";
 import { TWO_LINE } from "./fixtures/two-line";
+import { TITLE_FIRST } from "./fixtures/title-first";
 
 describe("reading a two-page resume without AI", () => {
   const r = readResume(TWO_PAGE);
@@ -64,5 +65,41 @@ describe("work history helpers", () => {
   });
   it("ignores bullet lines that mention years", () => {
     expect(extractJobs(["Experience", "- Worked 2019 - 2020 on a migration project", "Acme Textiles Ltd - Accountant, 2018 - 2020"]).map((j) => j.company)).toEqual(["Acme Textiles Ltd"]);
+  });
+});
+
+describe("the title-then-company layout with a wrapped skills list", () => {
+  const r = readResume(TITLE_FIRST);
+  it("reads every job with its dates, the company from the line below and the title from the dated line", () => {
+    expect(r.experience).toEqual([
+      "Greenfield Retail Pvt. Ltd.: Operations Manager (Mar 2026 – Present)",
+      "Shree Mart Stores Limited: Regional Supply Chain Lead – West (Jun 2022 – Feb 2026)",
+      "Westside Retail Corporation: Store Manager (Aug 2018 – May 2022)",
+    ]);
+    expect(r.fields.currentCompany).toBe("Greenfield Retail Pvt. Ltd.");
+    expect(r.currentTitle).toBe("Operations Manager");
+    expect(r.employers).toEqual(["Shree Mart Stores Limited", "Westside Retail Corporation"]);
+  });
+  it("takes the city from the top of the page, not from a word in the summary", () => {
+    expect(r.location).toBe("Pune");
+  });
+  it("reads \"8+ years\" from the summary as the total experience", () => {
+    expect(r.fields.experienceYears).toBe(8);
+  });
+  it("joins a \"|\" skills list that wraps, so no skill is cut in two", () => {
+    expect(r.skills).toEqual(expect.arrayContaining(["Demand Forecasting", "Customer Escalation Handling", "Process Improvement (Lean)", "Excel (pivot tables, lookups, forecasting)", "Power BI"]));
+    expect(r.skills.every((s) => s.length >= 3 && !/&$/.test(s))).toBe(true);
+  });
+  it("reads the languages with their level, and the certifications", () => {
+    expect(r.languages).toEqual(["English (fluent)", "Hindi", "Marathi"]);
+    expect(r.certifications).toEqual(["Lean Six Sigma Green Belt", "Certified Supply Chain Professional"]);
+  });
+});
+
+describe("months in work dates", () => {
+  it("counts the months, so a job from October is not counted from January", () => {
+    const jobs = extractJobs(["Experience", "Lead  Oct 2020 – Present", "Acme Textiles Ltd, Pune"]);
+    expect(jobs[0]).toMatchObject({ startYear: 2020, startMonth: 10, current: true });
+    expect(yearsFromJobs(jobs, new Date("2026-12-03"))).toBe(6);
   });
 });

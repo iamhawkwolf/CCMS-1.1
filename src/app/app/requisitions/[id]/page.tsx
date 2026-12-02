@@ -308,7 +308,7 @@ export default async function RequisitionPage({ params, searchParams }: { params
           )}
 
           <Card>
-            <h2 className="h-section mb-1">Submit a profile</h2>
+            <h2 id="submit-profile" className="h-section mb-1 scroll-mt-24">Submit a profile</h2>
             {req.status !== "OPEN" && <div className="mb-4"><Notice tone="blue">This requisition is {STATUS_LABEL[req.status].toLowerCase()}, so candidates cannot be added. {manage ? "Reopen it from the Manage card to add more." : "Ask an admin or the recruiter to reopen it."}</Notice></div>}
             <p className="dim mb-4 text-sm">Duplicates are caught by phone number or email.</p>
             {manage && req.status === "OPEN" && (
@@ -321,15 +321,6 @@ export default async function RequisitionPage({ params, searchParams }: { params
               <div className="glass-flat mb-4 flex flex-wrap items-center gap-2 p-4 text-sm">
                 <Badge tone={draftFit.score >= 70 ? "green" : draftFit.score >= 40 ? "blue" : "red"}>{draftFit.score}% match with this requisition</Badge>
                 <span className="dim">{[...draftFit.reasons, ...draftFit.gaps].join(" · ") || "Add skills and a location to the requisition to score resumes."}</span>
-              </div>
-            )}
-            {draft && (typeof pre.summary === "string" || list("experience").length > 0 || list("certifications").length > 0) && (
-              <div className="glass-flat mb-4 grid gap-2 p-4 text-sm">
-                <div className="faint text-xs">Also read from the resume (for you; only the fields below go on the profile)</div>
-                {typeof pre.currentTitle === "string" && pre.currentTitle && <div><span className="faint">Current role: </span>{pre.currentTitle}</div>}
-                {typeof pre.summary === "string" && pre.summary && <p>{pre.summary}</p>}
-                {list("experience").length > 0 && <div><div className="faint text-xs">Work history</div><ul className="list-disc pl-5">{list("experience").map((x) => <li key={x}>{x}</li>)}</ul></div>}
-                {list("certifications").length > 0 && <div><div className="faint text-xs">Certifications</div><p>{list("certifications").join(" · ")}</p></div>}
               </div>
             )}
             <form key={draft?.id ?? "blank"} action={submitProfile.bind(null, id)} className="grid gap-4 sm:grid-cols-2">
@@ -347,6 +338,11 @@ export default async function RequisitionPage({ params, searchParams }: { params
               <Field label="Expected CTC (₹)"><input className="input" name="expectedCtc" type="number" min={0} defaultValue={dv("expectedCtc")} /></Field>
               <Field label="Education" hint="One per line."><textarea className="input" name="education" rows={3} defaultValue={list("education").join("\n")} /></Field>
               <Field label="Previous employers" hint="One per line."><textarea className="input" name="employers" rows={3} defaultValue={list("employers").join("\n")} /></Field>
+              <Field label="Current role"><input className="input" name="currentTitle" defaultValue={dv("currentTitle")} /></Field>
+              <Field label="Languages" hint="Separate with commas."><input className="input" name="languages" defaultValue={list("languages").join(", ")} /></Field>
+              <div className="sm:col-span-2"><Field label="Work history" hint="One job per line, with its dates. Kept on the candidate; never shown to the client."><textarea className="input" name="workHistory" rows={Math.min(8, Math.max(4, list("experience").length + 1))} defaultValue={list("experience").join("\n")} /></Field></div>
+              <Field label="Certifications" hint="One per line."><textarea className="input" name="certifications" rows={4} defaultValue={list("certifications").join("\n")} /></Field>
+              <Field label="Summary"><textarea className="input" name="summary" rows={4} defaultValue={dv("summary")} /></Field>
               <Field label="Resume link"><input className="input" name="resumeUrl" type="url" pattern="https?://.+" /></Field>
               <div className="flex items-end"><button className="btn btn-primary" type="submit">Submit to client</button></div>
               </fieldset>

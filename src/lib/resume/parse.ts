@@ -2,10 +2,10 @@
 // Every value is a suggestion: the consultant reviews and corrects it before submitting.
 import { maskContactDetails } from "@/lib/jd/mask";
 import { extractEducation, extractEmployers, extractSkills } from "./sections";
-import { extractCertifications, extractJobs, extractSummary, guessCity, yearsFromJobs } from "./history";
+import { extractCertifications, extractJobs, extractLanguages, extractSummary, guessCity, yearsFromJobs } from "./history";
 
 /** Bump when the rules change, so a stored reading can be told from a newer one (and corrections say which reader made them). */
-export const READER_VERSION = 4;
+export const READER_VERSION = 5;
 
 export interface ParsedResume {
   name: string | null;
@@ -42,13 +42,20 @@ export function parseCtc(raw: string): number | null {
   return plain ? parseInt(plain[1]!, 10) : null;
 }
 
-function labelled(text: string, label: RegExp): string | null {
-  const m = text.match(new RegExp(`(?:${label.source})\\s*[:\\-–]?\\s*([^\\n]{1,60})`, "i"));
+/**
+ * The text after a label on the same line. With `needSeparator` the label must be followed by a colon or dash, so the word "city" in
+ * "traffic systems for state and city governments" is not mistaken for a "City:" field.
+ */
+function labelled(text: string, label: RegExp, needSeparator = false): string | null {
+  const sep = needSeparator ? "[ \\t]*[:\\-–][ \\t]*" : "[ \\t]*[:\\-–]?[ \\t]*";
+  const m = text.match(new RegExp(`(?:${label.source})${sep}([^\\n]{1,60})`, "i"));
   return m ? m[1]!.trim() : null;
 }
 
 function guessExperience(text: string): number | null {
-  const near = text.match(/(\d{1,2}(?:\.\d)?)\s*\+?\s*(?:years?|yrs?)\b[^\n]{0,30}experience/i) ?? text.match(/experience[^\n]{0,20}?(\d{1,2}(?:\.\d)?)\s*\+?\s*(?:years?|yrs?)\b/i);
+  const near = text.match(/(\d{1,2}(?:\.\d)?)\s*\+?\s*(?:years?|yrs?)\b[^\n]{0,30}experience/i) ?? text.match(/experience[^\n]{0,20}?(\d{1,2}(?:\.\d)?)\s*\+?\s*(?:years?|yrs?)\b/i)
+    // "Program Manager with 6+ years delivering ...": a plus sign after the number is how a summary states total experience.
+    ?? text.split("\n").slice(0, 25).join("\n").match(/\b(\d{1,2})\+\s*(?:years?|yrs?)\b/i);
   const v = near ? parseFloat(near[1]!) : NaN;
   return Number.isFinite(v) && v <= 60 ? v : null;
 }
@@ -82,6 +89,8 @@ export interface ReadResume {
   summary: string | null;
   experience: string[];
   certifications: string[];
+  /** Spoken languages, from the "Languages" section. */
+  languages: string[];
   skills: string[];
   education: string[];
   employers: string[];
@@ -138,11 +147,15 @@ export function readResume(text: string): ReadResume {
   if (fields.currentCompany && !company.sure) unsure.push("currentCompany");
   if (fields.experienceYears !== null && fields.experienceYears > 40) unsure.push("experienceYears");
 
-  const loc = labelled(clean, /(?:current |present |preferred )?location|current city|city/);
+  const loc = labelled(clean, /(?:current |present |preferred )?location|current city|city/, true);
   if (workedYears !== null) unsure.push("experienceYears"); // worked out from the job dates, not stated
   const labelledLoc = loc ? loc.replace(/\s*[|;].*$/, "").replace(/[.,]+$/, "").slice(0, 60) || null : null;
   const location = labelledLoc ?? guessCity(lines);
-  return { fields, unsure, location, currentTitle: (nowJob ?? jobs[0])?.title ?? null, summary: extractSummary(lines), experience: jobs.map((j) => `${j.company}: ${j.title ?? "role"} (${j.period})`), certifications: extractCertifications(lines), skills: extractSkills(lines), education: extractEducation(lines), employers: extractEmployers(lines, fields.currentCompany), readerVersion: READER_VERSION };
+  // Earlier employers come from the dated jobs when there are any (reliable), else from lines that look like an employer.
+  const curCo = fields.currentCompany?.toLowerCase();
+  const fromJobs = [...new Set(jobs.map((j) => j.company))].filter((e) => !curCo || !(e.toLowerCase().includes(curCo) || curCo.includes(e.toLowerCase())));
+  const employers = jobs.length > 0 ? fromJobs.slice(0, 10) : extractEmployers(lines, fields.currentCompany);
+  return { fields, unsure, location, currentTitle: (nowJob ?? jobs[0])?.title ?? null, summary: extractSummary(lines), experience: jobs.map((j) => `${j.company}: ${j.title ?? "role"} (${j.period})`), certifications: extractCertifications(lines), languages: extractLanguages(lines), skills: extractSkills(lines), education: extractEducation(lines), employers, readerVersion: READER_VERSION };
 }
 
 export function parseResume(text: string): ParsedResume {

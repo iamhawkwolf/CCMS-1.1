@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Banyanroot: the working system for HR and recruitment consultancies</title>
+<!--
+  Brand source: src/components/topnav.tsx (logo + wordmark) and src/app/globals.css (colours, type, surfaces).
+  Blue #458eec brand, green #28b642 good, red #f75757 danger, cool-grey frosted surfaces, light Inter type.
+  Edit the text here, then print to PDF (A4, no margins, background graphics on).
+-->
+<style>
+  @page { size: A4; margin: 0; }
+  :root {
+    --bg: #eff3f4; --card: #f6f9f8; --raised: #f9fbfc; --pill: #e7ebec; --deep: #dee6e3;
+    --ink: #060b0b; --ink2: #595d5e; --faint: #666a6b;
+    --blue: #458eec; --blue-pale: #a3bfe4; --blue-ink: #1463c8; --blue-soft: #e3edfb;
+    --green: #28b642; --green-ink: #1a752a; --green-soft: #e1f4e5;
+    --red-ink: #cc0a0a; --red-soft: #fde6e6;
+    --line: rgba(6,11,11,.09); --line2: rgba(6,11,11,.16);
+    --glass: linear-gradient(180deg, rgba(255,255,255,.82), rgba(255,255,255,.5));
+    --shadow: 0 1px 0 rgba(255,255,255,.9) inset, 0 10px 26px -16px rgba(6,11,11,.28);
+    --tile: linear-gradient(150deg, #1b3550, #07111b);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #c0c6c9; }
+  body { font-family: "Inter", "Segoe UI", Roboto, Arial, sans-serif; color: var(--ink); font-size: 9.4pt; line-height: 1.42; -webkit-print-color-adjust: exact; print-color-adjust: exact; font-feature-settings: "cv11","ss01"; }
+  .page { width: 210mm; height: 297mm; margin: 0 auto 8mm; position: relative; overflow: hidden; break-after: page; page-break-after: always;
+    background: radial-gradient(150mm 110mm at 8% 30%, rgba(163,191,228,.5), transparent 70%), radial-gradient(120mm 90mm at 100% 100%, rgba(163,191,228,.28), transparent 70%), linear-gradient(180deg, var(--bg), #f0f5f5); padding: 11mm 12mm 0; }
+  .page:last-child { margin-bottom: 0; break-after: auto; page-break-after: auto; }
+  @media print { html, body { background: #fff; } .page { margin: 0; } }
+
+  .glass { background: var(--glass); border: 1px solid rgba(255,255,255,.9); border-radius: 5mm; box-shadow: var(--shadow); }
+  .flat { background: var(--card); border: 1px solid rgba(255,255,255,.9); border-radius: 4mm; box-shadow: 0 1px 0 rgba(255,255,255,.8) inset, 0 4px 14px -12px rgba(6,11,11,.25); }
+
+  /* brand bits */
+  .brand { display: flex; align-items: center; gap: 3mm; }
+  .brand svg { width: 10.5mm; height: 10.5mm; display: block; }
+  .brand .wm { font-size: 15pt; font-weight: 600; letter-spacing: -.02em; line-height: 1; }
+  .brand .wm b { font-weight: 600; color: var(--blue-ink); }
+  .pill { display: inline-flex; align-items: center; gap: 5px; background: var(--pill); border-radius: 99px; padding: 5px 12px; font-size: 8pt; font-weight: 500; color: var(--ink2); }
+  .pill.blue { background: var(--blue); color: var(--ink); font-weight: 600; box-shadow: 0 8px 18px -10px rgba(69,142,236,.9), 0 1px 0 rgba(255,255,255,.4) inset; }
+  .eyebrow { font-size: 8pt; color: var(--faint); font-weight: 500; }
+  .eyebrow.b { color: var(--blue-ink); }
+  .dot { width: 7px; height: 7px; border-radius: 99px; display: inline-block; }
+  h1, h2 { font-weight: 300; letter-spacing: -.03em; line-height: 1.07; }
+  h2 span, h1 span { color: var(--blue-ink); }
+  h3 { font-weight: 500; letter-spacing: -.01em; }
+
+  .top { display: flex; justify-content: space-between; align-items: center; }
+
+  /* page 1 hero */
+  .hero { display: grid; grid-template-columns: 1fr 68mm; gap: 8mm; margin-top: 6mm; align-items: start; }
+  .hero h1 { font-size: 30pt; margin-bottom: 4mm; }
+  .hero p.lead { font-size: 10.2pt; color: var(--ink2); line-height: 1.5; max-width: 104mm; }
+  .callrow { display: flex; gap: 6px; align-items: center; margin-top: 5mm; flex-wrap: wrap; }
+  .callrow .pill { font-size: 8.6pt; }
+  .mock { padding: 3.2mm 3.4mm; font-size: 7.6pt; }
+  .mock .ph { display: flex; justify-content: space-between; align-items: center; font-weight: 600; font-size: 8.8pt; gap: 4px; }
+  .tag { border-radius: 99px; padding: 1px 7px; font-size: 6.8pt; font-weight: 600; white-space: nowrap; }
+  .tag.b { background: var(--blue-soft); color: var(--blue-ink); }
+  .tag.g { background: var(--green-soft); color: var(--green-ink); }
+  .tag.r { background: var(--red-soft); color: var(--red-ink); }
+  .mock .sub { color: var(--ink2); margin: 1px 0 5px; }
+  .cand { background: var(--raised); border: 1px solid var(--line); border-radius: 3mm; padding: 5px 7px; margin-top: 4px; }
+  .cand .r1 { display: flex; justify-content: space-between; font-weight: 600; font-size: 8pt; }
+  .cand .r2 { color: var(--ink2); margin-top: 1px; }
+  .masked { background: var(--blue-soft); border-radius: 3mm; padding: 4px 7px; margin-top: 5px; color: #26405f; font-size: 7pt; }
+  .masked b { color: var(--ink); }
+  .stages { display: flex; gap: 2px; margin-top: 6px; }
+  .stages span { flex: 1; text-align: center; background: var(--pill); border-radius: 99px; padding: 2px 0; font-size: 6.2pt; color: var(--ink2); }
+  .stages span.on { background: var(--blue); color: var(--ink); font-weight: 600; }
+
+  .sec { margin-top: 4mm; }
+  .sec h2 { font-size: 15pt; margin: 1px 0 0; }
+  .steps { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; margin-top: 3.2mm; }
+  .step { padding: 6px 7px 7px; }
+  .step .n { width: 15px; height: 15px; border-radius: 99px; background: var(--blue-soft); color: var(--blue-ink); font-weight: 700; font-size: 7pt; display: flex; align-items: center; justify-content: center; margin-bottom: 3px; }
+  .step strong { display: block; font-size: 8.2pt; font-weight: 600; line-height: 1.15; margin-bottom: 2px; }
+  .step small { color: var(--ink2); font-size: 7pt; line-height: 1.3; display: block; }
+
+  .pillars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 3.8mm; }
+  .pil { padding: 3.2mm 3.6mm 3.6mm; }
+  .pil h3 { font-size: 10pt; margin-bottom: 3px; display: flex; align-items: center; gap: 6px; }
+  .pil ul { list-style: none; }
+  .pil li { padding: 2px 0 2px 11px; position: relative; font-size: 8.2pt; color: #2a3131; line-height: 1.35; }
+  .pil li::before { content: ""; position: absolute; left: 0; top: 7px; width: 5px; height: 5px; border-radius: 99px; background: var(--blue); }
+  .pil.g li::before { background: var(--green); }
+
+  .beyond { margin-top: 3.5mm; padding: 3mm 4mm; display: grid; grid-template-columns: 36mm 1fr; gap: 8px; align-items: center; }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .chips span { background: var(--blue-soft); color: var(--blue-ink); border-radius: 99px; padding: 2px 9px; font-size: 7.6pt; font-weight: 500; }
+
+  .duo { margin-top: 3.5mm; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .card { padding: 3.2mm 3.8mm; }
+  .card h4 { font-size: 9.4pt; font-weight: 500; margin: 2px 0 1px; }
+  .card .cap { font-size: 7.6pt; color: var(--ink2); margin-bottom: 5px; }
+  table.perf { width: 100%; border-collapse: collapse; font-size: 7.9pt; }
+  table.perf th { text-align: left; font-size: 6.8pt; color: var(--faint); font-weight: 500; padding: 2px 4px; border-bottom: 1px solid var(--line); }
+  table.perf td { padding: 4px 4px; border-bottom: 1px solid var(--line); }
+  table.perf .n { text-align: right; }
+  .sheet { background: var(--raised); border: 1px solid var(--line); border-radius: 3mm; padding: 6px 8px; position: relative; overflow: hidden; }
+  .sheet .wm2 { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; transform: rotate(-12deg); font-size: 11pt; font-weight: 700; color: rgba(69,142,236,.14); white-space: nowrap; letter-spacing: .05em; }
+  .sheet .nm { font-weight: 600; font-size: 9pt; }
+  .sheet .ln { font-size: 7.6pt; color: var(--ink2); margin-top: 1px; position: relative; }
+  .hid { display: inline-block; background: var(--pill); border-radius: 99px; padding: 0 6px; margin: 0 3px 0 2px; color: var(--ink2); font-size: 7pt; }
+  .btns { display: flex; gap: 4px; margin-top: 6px; }
+  .btns span { background: var(--pill); border-radius: 99px; padding: 2px 9px; font-size: 7.4pt; font-weight: 500; }
+  .btns span.y { background: var(--blue); color: var(--ink); font-weight: 600; }
+
+  .foot { position: absolute; left: 12mm; right: 12mm; bottom: 7mm; display: flex; justify-content: space-between; font-size: 7.4pt; color: var(--faint); border-top: 1px solid var(--line); padding-top: 4px; }
+
+  /* page 2 */
+  .p2h { margin-top: 6mm; }
+  .p2h h2 { font-size: 21pt; max-width: 150mm; margin-top: 3px; }
+  .for { margin-top: 5mm; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .for > div { padding: 3.4mm 4mm; }
+  .for b { display: block; font-size: 9.6pt; font-weight: 600; margin-bottom: 2px; }
+  .for small { color: var(--ink2); font-size: 8.1pt; display: block; line-height: 1.38; }
+  .for .t { display: inline-block; margin-top: 4px; }
+  .why { margin-top: 4mm; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .why > div { padding: 3.2mm 3.8mm 3.6mm; }
+  .why i { font-style: normal; font-size: 7.4pt; font-weight: 700; color: var(--blue-ink); letter-spacing: .08em; }
+  .why b { display: block; font-size: 9pt; font-weight: 600; margin: 1px 0 2px; line-height: 1.2; }
+  .why small { font-size: 7.9pt; color: var(--ink2); line-height: 1.38; display: block; }
+  .incl { margin-top: 4mm; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .box { border-radius: 4mm; padding: 3.2mm 4mm; }
+  .box.a { background: var(--blue-soft); }
+  .box.b { background: var(--pill); }
+  .box h4 { font-size: 9.4pt; font-weight: 600; margin-bottom: 3px; }
+  .box.a h4 { color: var(--blue-ink); }
+  .box ul { list-style: none; }
+  .box li { font-size: 8pt; line-height: 1.4; color: #2a3131; padding: 1px 0 1px 11px; position: relative; }
+  .box li::before { content: "✓"; position: absolute; left: 0; color: var(--green-ink); font-weight: 700; font-size: 7.6pt; }
+  .box.b li::before { content: "○"; color: var(--faint); }
+  .start { margin-top: 4mm; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .start > div { padding: 3mm 3.6mm; display: grid; grid-template-columns: 6mm 1fr; gap: 6px; align-items: start; }
+  .start .n { width: 6mm; height: 6mm; border-radius: 99px; background: var(--blue); color: var(--ink); font-weight: 700; font-size: 8pt; display: flex; align-items: center; justify-content: center; }
+  .start b { font-size: 8.8pt; font-weight: 600; display: block; }
+  .start small { font-size: 7.8pt; color: var(--ink2); line-height: 1.35; display: block; margin-top: 1px; }
+  .faq { margin-top: 4mm; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; padding: 0 1mm; }
+  .faq b { font-size: 8.4pt; font-weight: 600; display: block; } .faq p { font-size: 7.9pt; color: var(--ink2); margin-bottom: 3px; line-height: 1.35; }
+  .cta { position: absolute; left: 12mm; right: 12mm; bottom: 15mm; border-radius: 5mm; background: var(--tile); color: #fff; padding: 5mm 6mm; display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; overflow: hidden; }
+  .cta::before { content: ""; position: absolute; inset: 0; background: radial-gradient(60mm 36mm at 18% 0%, rgba(69,142,236,.42), transparent 70%); }
+  .cta > * { position: relative; }
+  .cta b { font-size: 13pt; font-weight: 400; letter-spacing: -.02em; display: block; margin-bottom: 2px; }
+  .cta span.t { font-size: 8.4pt; color: #b7cbe6; }
+  .cta .call { background: var(--blue); color: #060b0b; border-radius: 99px; padding: 6px 18px; text-align: center; box-shadow: 0 10px 22px -10px rgba(69,142,236,.9); }
+  .cta .call small { display: block; font-size: 7.4pt; font-weight: 500; }
+  .cta .call strong { display: block; font-size: 15pt; font-weight: 700; letter-spacing: .02em; line-height: 1.15; }
+</style>
+</head>
+<body>
+
+<!-- the real Banyanroot mark, defined once and reused -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="br-tile" x1="6" y1="0" x2="42" y2="48" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#1b3550"/><stop offset="1" stop-color="#07111b"/></linearGradient>
+    <radialGradient id="br-glow" cx="24" cy="14" r="24" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#458eec" stop-opacity=".42"/><stop offset="1" stop-color="#458eec" stop-opacity="0"/></radialGradient>
+    <linearGradient id="br-leaf" x1="24" y1="4" x2="24" y2="24" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#a9c8f6"/></linearGradient>
+    <symbol id="logo" viewBox="0 0 48 48">
+      <rect width="48" height="48" rx="11" fill="url(#br-tile)"/><rect width="48" height="48" rx="11" fill="url(#br-glow)"/>
+      <rect x=".5" y=".5" width="47" height="47" rx="10.5" fill="none" stroke="#fff" stroke-opacity=".14"/>
+      <g fill="url(#br-leaf)">
+        <path d="M24 23.500C15.500 20 15.500 9.500 24 4.500c8.500 5 8.500 15.500 0 19z" opacity=".6" transform="translate(24 24) rotate(-78) scale(.74) translate(-24 -24)"/>
+        <path d="M24 23.500C15.500 20 15.500 9.500 24 4.500c8.500 5 8.500 15.500 0 19z" opacity=".6" transform="translate(24 24) rotate(78) scale(.74) translate(-24 -24)"/>
+        <path d="M24 23.500C15.500 20 15.500 9.500 24 4.500c8.500 5 8.500 15.500 0 19z" opacity=".76" transform="translate(24 24) rotate(-52) scale(.86) translate(-24 -24)"/>
+        <path d="M24 23.500C15.500 20 15.500 9.500 24 4.500c8.500 5 8.500 15.500 0 19z" opacity=".76" transform="translate(24 24) rotate(52) scale(.86) translate(-24 -24)"/>
+        <path d="M24 23.500C15.500 20 15.500 9.500 24 4.500c8.500 5 8.500 15.500 0 19z" opacity=".9" transform="translate(24 24) rotate(-26) scale(.96) translate(-24 -24)"/>
+        <path d="M24 23.500C15.500 20 15.500 9.500 24 4.500c8.500 5 8.500 15.500 0 19z" opacity=".9" transform="translate(24 24) rotate(26) scale(.96) translate(-24 -24)"/>
+        <path d="M24 23.500C15.500 20 15.500 9.500 24 4.500c8.500 5 8.500 15.500 0 19z" transform="translate(24 24) scale(1.04) translate(-24 -24)"/>
+      </g>
+      <g fill="none" stroke="#6fa6f2" stroke-linecap="round">
+        <path d="M24 25V42" stroke-width="2.4"/>
+        <path d="M24 25C24 31 19.500 33.500 19.500 41" stroke-width="1.9" opacity=".95"/><path d="M24 25C24 31 19.500 33.500 19.500 41" stroke-width="1.9" opacity=".95" transform="translate(48 0) scale(-1 1)"/>
+        <path d="M24 25C21.500 29.500 14.500 30.500 12.500 38.500" stroke-width="1.5" opacity=".8"/><path d="M24 25C21.500 29.500 14.500 30.500 12.500 38.500" stroke-width="1.5" opacity=".8" transform="translate(48 0) scale(-1 1)"/>
+      </g>
+      <circle cx="24" cy="24" r="2.2" fill="#fff"/>
+    </symbol>
+  </defs>
+</svg>
+
+<!-- ============ PAGE 1 ============ -->
+<section class="page">
+  <div class="top">
+    <div class="brand"><svg><use href="#logo"/></svg><span class="wm">Banyan<b>root</b></span></div>
+    <span class="pill">For HR consultancies, staffing firms and recruiters in India</span>
+  </div>
+
+  <div class="hero">
+    <div>
+      <div class="eyebrow b" style="margin-bottom:3mm">The working system for a consultancy</div>
+      <h1>Every client, every hire and every filing, <span>in one place.</span></h1>
+      <p class="lead">Take the requirement from the client, find and match the right people, share them safely, and keep the HR and compliance side of the same client moving, from one login.</p>
+      <div class="callrow"><span class="pill blue">Call or WhatsApp 95352 11533</span><span class="pill">Free 20-minute walkthrough</span></div>
+    </div>
+    <div class="glass mock">
+      <div class="ph">Payroll Specialist<span class="tag g">Finance and Payroll</span></div>
+      <div class="sub">Greenfield Foods · 2 openings · ₹6L to ₹9L · notice 30 days</div>
+      <div class="cand"><div class="r1"><span>Anita S.</span><span class="tag g">83% match</span></div><div class="r2">2 of 3 skills · same location · 7 yrs</div></div>
+      <div class="cand"><div class="r1"><span>Rahul V.</span><span class="tag b">61% match</span></div><div class="r2">1 of 3 skills · same location · 5 yrs</div></div>
+      <div class="masked"><b>Shared with the client:</b> initials, skills, experience. Phone, email and employer stay hidden. Your name runs across every page.</div>
+      <div class="stages"><span>Submitted</span><span class="on">Shortlisted</span><span>Interview</span><span>Offer</span><span>Joined</span></div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="eyebrow b">From the client's call to the candidate's first day</div>
+    <h2>One trail, nothing lost in WhatsApp</h2>
+    <div class="steps">
+      <div class="flat step"><div class="n">1</div><strong>Requirement</strong><small>Department, JD, budget, skills, notice and deadline, logged with who asked.</small></div>
+      <div class="flat step"><div class="n">2</div><strong>Assign</strong><small>Give it to a recruiter. Each sees only the clients assigned to them.</small></div>
+      <div class="flat step"><div class="n">3</div><strong>Upload and match</strong><small>The resume is read for you and scored against the requisition.</small></div>
+      <div class="flat step"><div class="n">4</div><strong>Share safely</strong><small>Masked, watermarked profiles by a tracked link or the client portal.</small></div>
+      <div class="flat step"><div class="n">5</div><strong>Client decides</strong><small>Shortlist, interview or reject, with a reason. You see who is sitting on profiles.</small></div>
+      <div class="flat step"><div class="n">6</div><strong>Offer to invoice</strong><small>Offer letter, joining, then the placement fee becomes a GST invoice.</small></div>
+    </div>
+  </div>
+
+  <div class="pillars">
+    <div class="glass pil"><h3><i class="dot" style="background:var(--blue)"></i>Hire</h3><ul>
+      <li>Requisition tracker with ageing and overdue flags</li>
+      <li>Resume reader: skills, experience, work history</li>
+      <li>Match % with reasons and gaps</li>
+      <li>Candidate database that remembers everyone</li>
+      <li>Interviews, feedback and offers</li></ul></div>
+    <div class="glass pil"><h3><i class="dot" style="background:var(--blue-ink)"></i>Protect</h3><ul>
+      <li>Phone and email hidden in JDs and profiles</li>
+      <li>Your name watermarked on every shared page</li>
+      <li>Blind profiles: initials only if the client wants</li>
+      <li>See every time a link is opened</li>
+      <li>Roles: admin, consultant, client</li></ul></div>
+    <div class="glass pil g"><h3><i class="dot" style="background:var(--green)"></i>Run</h3><ul>
+      <li>Compliance calendar made from each client's registrations</li>
+      <li>GST invoices and placement fees</li>
+      <li>Recruiter performance: submitted, shortlisted, joined, speed</li>
+      <li>Waiting-on-client chase list</li>
+      <li>Your logo and colour on what clients see</li></ul></div>
+  </div>
+
+  <div class="glass beyond">
+    <div><div class="eyebrow b">Beyond hiring</div><div style="font-size:8pt;color:var(--ink2);margin-top:2px">When a candidate joins, the same record carries on.</div></div>
+    <div class="chips"><span>Onboarding checklist</span><span>Staff profiles</span><span>Document vault</span><span>Leave and holidays</span><span>Exit and full and final</span><span>Policies and handbook</span><span>Letters as PDFs</span></div>
+  </div>
+
+  <div class="duo">
+    <div class="glass card"><div class="eyebrow b">What your client sees</div><h4>A clean, protected profile</h4><div class="cap">No phone, no email, no employer. Your name across the page.</div>
+      <div class="sheet"><div class="wm2">YOUR CONSULTANCY</div><div class="nm">Anita S.</div><div class="ln">Payroll Specialist · 7 years · Bengaluru</div><div class="ln">Skills: Payroll, PF and ESI returns, Tally</div><div class="ln">Phone <span class="hid">hidden</span> Email <span class="hid">hidden</span> Employer <span class="hid">hidden</span></div></div>
+      <div class="btns"><span class="y">Shortlist</span><span>Request interview</span><span>Reject, with a reason</span></div></div>
+    <div class="glass card"><div class="eyebrow b">What you see</div><h4>How each recruiter is doing</h4><div class="cap">Sample data from the demo, last 90 days.</div>
+      <table class="perf"><tr><th>Recruiter</th><th class="n">Submitted</th><th class="n">Shortlisted</th><th class="n">Rate</th></tr>
+      <tr><td>Karan Shah</td><td class="n">7</td><td class="n">5</td><td class="n"><span class="tag g">71%</span></td></tr>
+      <tr><td>Megha</td><td class="n">7</td><td class="n">3</td><td class="n"><span class="tag b">43%</span></td></tr>
+      <tr><td><b>Everyone</b></td><td class="n"><b>14</b></td><td class="n"><b>8</b></td><td class="n"><b>57%</b></td></tr></table>
+      <div class="cap" style="margin:5px 0 0">Plus open, overdue, interviewed, offered, joined, and days to first profile.</div></div>
+  </div>
+
+  <div class="foot"><span>Banyanroot · Call or WhatsApp 95352 11533</span><span>1 / 2</span></div>
+</section>
+
+<!-- ============ PAGE 2 ============ -->
+<section class="page">
+  <div class="top">
+    <div class="brand"><svg><use href="#logo"/></svg><span class="wm">Banyan<b>root</b></span></div>
+    <span class="pill">Why consultancies choose it</span>
+  </div>
+
+  <div class="p2h"><h2>Whether you have your first client or your fiftieth, <span>it grows with you.</span></h2></div>
+
+  <div class="for">
+    <div class="glass"><b>Just starting out</b><small>No clients yet, or your first few. Get organised from day one and look professional to the first client you win.</small><span class="tag b t">Set up in an afternoon</span></div>
+    <div class="glass"><b>Growing steadily</b><small>A team sharing clients, requisitions and filings, where things start slipping through the cracks.</small><span class="tag b t">Everyone on the same page</span></div>
+    <div class="glass"><b>A larger firm or chain</b><small>Many recruiters, many clients, special terms. Set up for your team, with training and a named contact.</small><span class="tag b t">Built to scale</span></div>
+  </div>
+
+  <div class="why">
+    <div class="flat"><i>01</i><b>Stop losing hours to chasing</b><small>A single list shows which client has been sitting on profiles, and for how many days. No more scrolling through WhatsApp.</small></div>
+    <div class="flat"><i>02</i><b>Never be bypassed</b><small>Contact details are hidden, your name runs across every shared page, and you see every time a link is opened.</small></div>
+    <div class="flat"><i>03</i><b>Pick the right person faster</b><small>The resume is read for you and scored against the requirement, with the reasons and the gaps spelled out.</small></div>
+    <div class="flat"><i>04</i><b>Know how your team is doing</b><small>Submitted, shortlisted, interviewed, joined and speed, for each recruiter, without a spreadsheet.</small></div>
+    <div class="flat"><i>05</i><b>Never miss a filing</b><small>PF, ESI, PT, TDS and LWF due dates are made from each client's registrations and tracked to done.</small></div>
+    <div class="flat"><i>06</i><b>Look like a bigger firm</b><small>Your logo and colour on the client portal, shared profiles, letters and invoices.</small></div>
+  </div>
+
+  <div class="incl">
+    <div class="box a"><h4>What you get today</h4>
+      <ul><li>Requisitions with department, JD, budget and skills</li><li>Resume reader and match %</li><li>Masked, watermarked profile sharing</li><li>Client portal for your clients</li><li>Interviews, offers and placement-fee invoices</li><li>Compliance calendar</li><li>Onboarding, staff profiles, vault, leave, exit, policies</li><li>Recruiter performance view</li></ul></div>
+    <div class="box b"><h4>Coming next (not live yet)</h4>
+      <ul><li>WhatsApp and email reminders sent automatically</li><li>Online payment links on invoices</li><li>Monthly branded report for each client</li><li>Time tracking for hourly billing</li><li>Search, export and bulk upload</li></ul>
+      <p style="margin-top:4px;font-size:7.6pt;color:var(--ink2)">Our pledge: we tell you what works today and what does not.</p></div>
+  </div>
+
+  <div class="start">
+    <div class="flat"><span class="n">1</span><div><b>See it</b><small>A 20-minute live walkthrough on sample data. It sends nothing to anyone.</small></div></div>
+    <div class="flat"><span class="n">2</span><div><b>Add your first client</b><small>Name, GST number, state and contacts. The compliance calendar builds itself.</small></div></div>
+    <div class="flat"><span class="n">3</span><div><b>Log a requirement</b><small>Upload a resume, see the match, share it. Your client reviews on the portal.</small></div></div>
+  </div>
+
+  <div class="faq">
+    <div><b>Will one client see another client's data?</b><p>No. Each client sees only its own requisitions and profiles. Your consultants see only the clients assigned to them.</p></div>
+    <div><b>Does my client have to install anything?</b><p>No. They open a link or sign in on the web portal from any device.</p></div>
+    <div><b>Can I try it before deciding?</b><p>Yes. Ask for a walkthrough and a hands-on demo. It runs on sample data and can be reset in one click.</p></div>
+    <div><b>Will you help us get started?</b><p>Yes. We help set up your first clients, your logo and your letters.</p></div>
+  </div>
+
+  <div class="cta">
+    <div><b>Want to see it on your own clients' work?</b><span class="t">Call or WhatsApp for a free 20-minute walkthrough. We will set it up around how your consultancy actually runs.</span></div>
+    <div class="call"><small>Call or WhatsApp</small><strong>95352 11533</strong></div>
+  </div>
+
+  <div class="foot"><span>Banyanroot · Call or WhatsApp 95352 11533 · banayanroot.vercel.app</span><span>2 / 2</span></div>
+</section>
+
+</body>
+</html>
