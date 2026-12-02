@@ -9,7 +9,7 @@ import { resolveAll } from "@/lib/features/resolve";
 import { FeatureSwitches } from "@/components/feature-switches";
 import { Badge, Card, DueBadge, Empty, PageHeader, fmtDate } from "@/components/ui";
 import { InviteForm } from "@/components/invite-form";
-import { assignConsultant, regenerateCompliance, setReviewReminderDays } from "../actions";
+import { assignConsultant, regenerateCompliance, setFeeTerms, setReviewReminderDays } from "../actions";
 import { createInvite, unassignClient } from "../../team/actions";
 import { STATUS_LABEL } from "@/lib/requisition/rules";
 import { completeTask } from "../../tasks/actions";
@@ -53,6 +53,20 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
       {error && <p role="alert" className="badge b-red mb-4" style={{ textTransform: "none" }}>{error}</p>}
       <div className="grid gap-5 xl:grid-cols-[3fr_2fr]">
         <div className="grid content-start gap-5">
+          {ctx.role === "ADMIN" && (
+            <Card>
+              <h2 className="h-section mb-1">Placement fee</h2>
+              <p className="dim mb-3 text-sm">What {client.name} pays when a candidate joins. When you mark someone as joined, a draft invoice for this fee is made for you to review and send.</p>
+              <form action={setFeeTerms.bind(null, id)} className="grid gap-3 sm:grid-cols-2">
+                <label className="field"><span>Fee</span><select className="input" name="kind" defaultValue={client.feeKind ?? ""}><option value="">None set</option><option value="PERCENT">A percentage of annual CTC</option><option value="FIXED">A fixed fee</option></select></label>
+                <label className="field"><span>Percentage of CTC</span><input className="input" name="percent" type="number" step="0.01" min={0} max={100} defaultValue={client.feePercent === null ? "" : String(client.feePercent)} placeholder="8.33" /></label>
+                <label className="field"><span>Or fixed fee (₹)</span><input className="input" name="fixed" type="number" min={0} defaultValue={client.feeFixedPaise === null ? "" : client.feeFixedPaise / 100} /></label>
+                <label className="field"><span>Payment terms (days)</span><input className="input" name="termsDays" type="number" min={0} max={120} defaultValue={client.feeTermsDays} /></label>
+                <label className="field"><span>Replacement guarantee (days)</span><input className="input" name="guaranteeDays" type="number" min={0} max={365} defaultValue={client.guaranteeDays} /></label>
+                <div className="flex items-end"><button className="btn btn-sm btn-primary" type="submit">Save fee terms</button></div>
+              </form>
+            </Card>
+          )}
           <Card>
             <div className="mb-3 flex items-center justify-between gap-3">
               <h2 className="h-section">Upcoming compliance and tasks</h2>

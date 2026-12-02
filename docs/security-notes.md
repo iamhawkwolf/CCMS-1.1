@@ -55,6 +55,11 @@ What was checked and built in for requisitions (T5), the candidate pool (T6) and
 - The client is shown the offer's figures, not the letter (it holds the candidate's address).
 - Joining and leaving are recorded once each (claimed with a condition), and a replacement requisition is opened only for a departure inside the guarantee.
 
+## T12: fees and credit notes
+- Fee terms and credit notes are admin-only (`fees.manage`). A credit note can only be raised against an issued invoice at a client the person can see, and never for more than what is left of its subtotal.
+- The fee invoice is claimed inside the transaction that creates it, so two joins recorded together, or a retry, make one invoice. Invoice numbers come from the same atomic counter as every other invoice.
+- Money is integer paise throughout; GST is computed by the existing `computeGst`.
+
 ## Open items (not done)
 - A link visitor can act without being identified (the optional name they type is not verified). Anyone who has the link can shortlist or reject until it is withdrawn.
 - **No Content-Security-Policy yet.** A strict one needs nonces for Next.js's inline scripts and should be tried on a staging copy first.

@@ -10,7 +10,7 @@ export async function runInvoiceReminders(now = new Date()): Promise<Record<stri
   const [invoices, isOn] = await Promise.all([
     db.invoice.findMany({
       where: { status: { in: ["SENT", "PARTIALLY_PAID"] }, client: { active: true } },
-      include: { payments: { select: { amountPaise: true } }, consultancy: { select: { name: true, plan: true } } },
+      include: { payments: { select: { amountPaise: true } }, creditNotes: { select: { totalPaise: true } }, consultancy: { select: { name: true, plan: true } } },
     }),
     loadFeatureCheck(),
   ]);
@@ -28,7 +28,9 @@ export async function runInvoiceReminders(now = new Date()): Promise<Record<stri
       out.noContact++;
       continue;
     }
-    const balance = inv.totalPaise - inv.payments.reduce((a, p) => a + p.amountPaise, 0);
+    // Credit notes reduce what is owed, so the reminder never asks for money that was credited back.
+    const balance = inv.totalPaise - inv.creditNotes.reduce((a, c) => a + c.totalPaise, 0) - inv.payments.reduce((a, p) => a + p.amountPaise, 0);
+    if (balance <= 0) continue;
     const res = await queueSafely({
       consultancyId: inv.consultancyId,
       plan: inv.consultancy.plan,

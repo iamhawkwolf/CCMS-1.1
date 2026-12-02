@@ -15,6 +15,7 @@ import { generateDocument } from "@/lib/docs/service";
 import { moveProfile } from "@/lib/services/requisition";
 import { notifyTeam } from "@/lib/services/team-notify";
 import { recordEvent } from "@/lib/services/requisition-admin";
+import { createPlacementInvoice } from "@/lib/services/placement";
 import { istToday } from "@/lib/time";
 import { canMoveOffer, guaranteeEnd, isEditable, isLive, withinGuarantee, type Component, type OfferDetails } from "@/lib/offer/rules";
 
@@ -196,7 +197,7 @@ export async function confirmJoining(a: Actor, offerId: string, now = new Date()
 }
 
 /** Marks the candidate joined: the profile reaches Joined, which counts toward the openings and closes the requisition when full. */
-export async function markJoined(a: Actor, offerId: string, joinedOn: Date, now = new Date()): Promise<Result> {
+export async function markJoined(a: Actor, offerId: string, joinedOn: Date, now = new Date()): Promise<Result<{ invoiceNote: string }>> {
   const o = await loadOffer(a.consultancyId, offerId);
   if (!o || o.status !== "ACCEPTED") return { ok: false, error: "Only an accepted offer can be marked as joined." };
   if (o.joining === "JOINED" || o.joining === "DID_NOT_JOIN") return { ok: false, error: "The joining has already been recorded." };
@@ -209,7 +210,16 @@ export async function markJoined(a: Actor, offerId: string, joinedOn: Date, now 
     return { ok: false, error: m.error ?? "Could not mark the candidate as joined." };
   }
   await audit(a.consultancyId, a.userId, "offer.joined", "Offer", offerId, { joinedOn: isoDate(joinedOn) });
-  return { ok: true };
+  // T12.2: the fee invoice, as a draft to review. A problem here (no fee terms yet) never undoes the joining; it is reported instead.
+  let invoiceNote = "";
+  try {
+    const inv = await createPlacementInvoice({ consultancyId: a.consultancyId, plan: a.plan, userId: a.userId }, offerId, now);
+    invoiceNote = inv.ok ? `A draft invoice ${inv.number} for ${inr(inv.feePaise / 100)} (before GST) was created: review and send it under Invoices.` : `No invoice was made: ${inv.error}`;
+  } catch (e) {
+    console.error("[placement] could not create the fee invoice:", e instanceof Error ? e.message : e);
+    invoiceNote = "The invoice could not be made just now. Create it from the placement.";
+  }
+  return { ok: true, invoiceNote };
 }
 
 export async function markDidNotJoin(a: Actor, offerId: string, reason: string): Promise<Result> {

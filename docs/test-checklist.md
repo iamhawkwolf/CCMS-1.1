@@ -635,3 +635,32 @@ Apply the new migration first (`npm run db:deploy`), then `npm run demo:reset`. 
 - [ ] A new top tab, "Offers", shows every offer across your clients with candidate, role and client, offer, status, joining date, days left to accept and recruiter. Filters: In progress, Accepted not joined, Joined, Declined or lapsed, each with a count. A consultant sees only assigned clients.
 
 **Done when:** an offer goes out, the candidate accepts by link, and marking joined closes the opening.
+
+## T12. Placement fee to invoice
+Apply the new migration first (`npm run db:deploy`), then `npm run demo:reset`. In the demo the clients have fee terms (Acme 8.33% of CTC, Zenith a fixed ₹85,000, Bluewave a fixed ₹60,000), Anand Raman at Bluewave is a placement billed on invoice 4, and that invoice already has a small credit note. Sign in as admin: fee terms and credit notes are admin-only. Invoicing must be on for the client (Settings).
+
+**Fee terms per client (T12.1)**
+- [ ] On a client page, a "Placement fee" card (admin only; a consultant does not see it): choose "A percentage of annual CTC" with a percentage, or "A fixed fee" in rupees, payment terms in days (0 to 120) and the replacement guarantee in days (0 to 365). Save.
+- [ ] Refused with a message: a percentage of 0, over 100 or with three decimals; a fixed fee of 0; payment terms of 500 days; a guarantee of 999 days. "None set" clears the fee.
+- [ ] A new offer for that client starts with the client's guarantee days in its "Replacement guarantee" box.
+
+**A draft invoice when someone joins (T12.2)**
+- [ ] Make an offer to a candidate at Acme with a CTC of ₹12,00,000, get it approved and accepted (see T11), then "Mark as joined". The message says a draft invoice was created, with its number and the fee: 8.33% of ₹12,00,000 is ₹99,960 before GST.
+- [ ] Open it under Invoices: status draft, one line "Placement fee: <role>, <candidate> (8.33% of CTC ₹12,00,000)", CGST 9% and SGST 9% for a client in your state (IGST 18% for another state), due the number of payment-terms days after today. "Mark as sent" sends it like any invoice.
+- [ ] Marking joined twice, or "Create the fee invoice" again on the offer, never makes a second invoice.
+- [ ] For a client with no fee terms: the joining still works, the message says no invoice was made and why, and the offer shows "Create the fee invoice" once the terms are set. If invoicing is off for that client the message says so.
+- [ ] With a fixed fee the line says "fixed fee" and the amount is the fee, whatever the CTC.
+
+**Credit notes (T12.3)**
+- [ ] On an issued (sent, part-paid or paid) invoice, an admin sees "Raise a credit note": a share of the invoice to credit (default 100%) and a reason. It gets a number like `CN/2026-27/0001`, the same GST split as the invoice, and shows under "Credit notes" on the invoice.
+- [ ] The balance due drops by the credit. Recording a payment larger than the new balance is refused; paying exactly the balance marks the invoice paid.
+- [ ] A second credit note cannot take more than what is left: after crediting 60%, asking for 50% is refused, saying how much is left. A draft invoice has no credit note option, and a consultant does not see it.
+- [ ] After a candidate leaves inside the guarantee (T11), the offer links to its invoice with a note to raise a credit note there if the fee is to be refunded.
+- [ ] Run `npm run jobs:run -- --force invoice-reminders`: an invoice fully credited gets no reminder, and one part-credited asks only for the balance.
+
+**The placement list and revenue (T12.4, T12.5)**
+- [ ] A new top tab, "Placements" (shown with Invoices), lists everyone who joined: role and client, joining date and CTC, fee, the invoice number with its status (draft, sent, paid), how much was credited, and the guarantee: the last day with days left, "Over", or "Left" with a link to the replacement requisition.
+- [ ] "Placement revenue" at the top shows billed (with GST), received, credited back and net billed, overall and per client, largest first.
+- [ ] A consultant sees only placements at assigned clients; a placement with no invoice yet shows "Make the invoice".
+
+**Done when:** a joined candidate produces a correct GST draft invoice in one click, and a credit note can be raised later.

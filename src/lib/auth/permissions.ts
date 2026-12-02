@@ -2,7 +2,7 @@
 // requireCan(). Client users have no staff actions at all: they only use the portal (see src/app/portal).
 import type { Role } from "@prisma/client";
 
-export type Action = "team.manage" | "clients.create" | "clients.assign" | "settings.manage" | "templates.manage" | "documents.create" | "requisitions.manage" | "candidates.manage";
+export type Action = "team.manage" | "clients.create" | "clients.assign" | "settings.manage" | "templates.manage" | "documents.create" | "requisitions.manage" | "candidates.manage" | "fees.manage";
 
 export const ACTION_ROLES: Record<Action, readonly Role[]> = {
   "team.manage": ["ADMIN"],
@@ -13,6 +13,7 @@ export const ACTION_ROLES: Record<Action, readonly Role[]> = {
   "documents.create": ["ADMIN", "CONSULTANT"],
   "requisitions.manage": ["ADMIN", "CONSULTANT"],
   "candidates.manage": ["ADMIN", "CONSULTANT"],
+  "fees.manage": ["ADMIN"],
 };
 
 export const can = (role: Role, action: Action): boolean => ACTION_ROLES[action].includes(role);
@@ -35,5 +36,6 @@ export const PERMISSION_TABLE: readonly PermissionRow[] = [
   { what: "Make letters and share them by link", admin: "All clients", consultant: "Assigned clients", client: "no" },
   { what: "Log, edit, assign, hold, cancel and copy requisitions", admin: "All clients", consultant: "Assigned clients", client: "no" },
   { what: "Candidate pool: search, add, import, merge, notes, consent and do-not-submit", admin: "All candidates", consultant: "All candidates (history only for assigned clients)", client: "no" },
+  { what: "Placement fee terms per client, and credit notes", admin: "yes", consultant: "no", client: "no" },
   { what: "Team: invite, deactivate, assign", admin: "yes", consultant: "no", client: "no" },
 ];

@@ -150,7 +150,7 @@ export default async function RequisitionPage({ params, searchParams }: { params
                       {p.interviews[0] && <p className="faint mt-1 text-xs">Interview {fmtDate(p.interviews[0].scheduledAt)}</p>}
                       {last && <p className="faint mt-1 text-xs">Last update {fmtDate(last.at)}</p>}
                       <InterviewPanel requisitionId={id} profileId={p.id} stage={p.stage} interviews={ivBy.get(p.id) ?? []} canArrange={manage && req.status === "OPEN"} bookingLink={(iid) => (packBase ? interviewLink(packBase, iid) : null)} now={new Date()} />
-                      <OfferPanel requisitionId={id} profileId={p.id} stage={p.stage} offers={offerBy.get(p.id) ?? []} templates={offerTemplates} canManage={manage && req.status !== "CANCELLED"} candidateLink={(oid) => (packBase ? offerLink(packBase, oid) : null)} />
+                      <OfferPanel requisitionId={id} profileId={p.id} stage={p.stage} offers={offerBy.get(p.id) ?? []} templates={offerTemplates} canManage={manage && req.status !== "CANCELLED"} candidateLink={(oid) => (packBase ? offerLink(packBase, oid) : null)} defaultGuarantee={req.client.guaranteeDays} />
                       {p.rejectionReason && <p className="dim mt-1 text-xs">Rejected: {reasonLabel(p.rejectionReason) ?? p.rejectionReason}</p>}
                       <details className="mt-2">
                         <summary className="cursor-pointer text-xs font-medium">Conversation ({(threads.get(p.id) ?? []).length})</summary>

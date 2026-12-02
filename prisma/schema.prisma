@@ -154,6 +154,8 @@ model Consultancy {
   setupDismissedAt DateTime?
   plan             Plan     @default(STARTER)
   nextInvoiceNo    Int      @default(1)
+  nextCreditNoteNo Int      @default(1)
+  creditNotes      CreditNote[]
   invoicePrefix    String   @default("INV")
   // Demo accounts never send a real WhatsApp message or email, and are the only data the demo reset touches.
   isDemo           Boolean  @default(false)
@@ -256,6 +258,12 @@ model Client {
   notes          String?
   active         Boolean  @default(true)
   reviewReminderDays Int  @default(3) // remind client if profiles sit unreviewed this long
+  // T12.1 placement fee terms: a percentage of the annual CTC, or a fixed fee; how long the client has to pay; and the replacement guarantee.
+  feeKind          PlacementFeeKind?
+  feePercent       Decimal? @db.Decimal(5, 2)
+  feeFixedPaise    Int?
+  feeTermsDays     Int      @default(30)
+  guaranteeDays    Int      @default(90)
   createdAt      DateTime @default(now())
 
   consultancy    Consultancy        @relation(fields: [consultancyId], references: [id], onDelete: Cascade)
@@ -775,6 +783,7 @@ model Invoice {
   client           Client        @relation(fields: [clientId], references: [id], onDelete: Cascade)
   lines            InvoiceLine[]
   payments         Payment[]
+  creditNotes      CreditNote[]
 
   @@unique([consultancyId, number])
   @@index([consultancyId, status, dueDate])
@@ -1056,6 +1065,9 @@ model Offer {
   earlyExitOn              DateTime?
   earlyExitReason          String?
   replacementRequisitionId String?
+  // T12.2 the fee invoice made when they joined, and the fee on it (paise).
+  invoiceId                String?
+  feePaise                 Int?
   createdById              String?
   createdAt                DateTime      @default(now())
   updatedAt                DateTime      @updatedAt
@@ -1065,6 +1077,36 @@ model Offer {
 
   @@index([consultancyId, status])
   @@index([profileId])
+}
+
+enum PlacementFeeKind {
+  PERCENT
+  FIXED
+}
+
+// T12.3: a document that reduces what a client owes on an invoice, for example when a placed candidate leaves inside the guarantee.
+// It has its own number series (CN/2026-27/0001) and the same GST split as the invoice it reduces.
+model CreditNote {
+  id            String   @id @default(cuid())
+  consultancyId String
+  invoiceId     String
+  clientId      String
+  number        String
+  reason        String
+  issueDate     DateTime @default(now())
+  subtotalPaise Int
+  cgstPaise     Int      @default(0)
+  sgstPaise     Int      @default(0)
+  igstPaise     Int      @default(0)
+  totalPaise    Int
+  createdById   String?
+  createdAt     DateTime @default(now())
+
+  consultancy   Consultancy @relation(fields: [consultancyId], references: [id], onDelete: Cascade)
+  invoice       Invoice     @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@unique([consultancyId, number])
+  @@index([invoiceId])
 }
 
 // T3: password reset links. Only a hash of the token is stored, like invitations.

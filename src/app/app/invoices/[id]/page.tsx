@@ -7,17 +7,19 @@ import { logoSrc } from "@/lib/account/logo";
 import { paymentLines } from "@/lib/account/validate";
 import { BrandMark } from "@/components/brand-mark";
 import { Badge, Card, Field, PageHeader, fmtDate } from "@/components/ui";
-import { markSent, recordPayment } from "../actions";
+import { markSent, raiseCreditNote, recordPayment } from "../actions";
 
 export const metadata: Metadata = { title: "Invoice" };
 
 export default async function InvoicePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> }) {
   const ctx = await requireStaff();
   const [{ id }, { error }] = await Promise.all([params, searchParams]);
-  const inv = await db.invoice.findFirst({ where: { id, consultancyId: ctx.consultancyId }, include: { client: true, lines: true, payments: { orderBy: { paidAt: "asc" } }, consultancy: true } });
+  const inv = await db.invoice.findFirst({ where: { id, consultancyId: ctx.consultancyId }, include: { client: true, lines: true, payments: { orderBy: { paidAt: "asc" } }, consultancy: true, creditNotes: { orderBy: { issueDate: "asc" } } } });
   if (!inv || !(await getClientFor(ctx, inv.clientId))) notFound();
   const paid = inv.payments.reduce((a, p) => a + p.amountPaise, 0);
-  const due = inv.totalPaise - paid;
+  const credited = inv.creditNotes.reduce((a, c) => a + c.totalPaise, 0);
+  const due = inv.totalPaise - credited - paid;
+  const canCredit = ctx.role === "ADMIN" && inv.status !== "DRAFT" && inv.status !== "VOID" && inv.creditNotes.reduce((a, c) => a + c.subtotalPaise, 0) < inv.subtotalPaise;
   const pay = paymentLines(inv.consultancy);
 
   return (
@@ -61,6 +63,22 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
           <h2 className="h-section">Payments</h2>
           <p className="dim mb-3 text-sm">Balance due <strong>{formatRupees(due)}</strong></p>
           <ul className="mb-4 grid gap-1.5 text-sm">{inv.payments.map((p) => <li key={p.id} className="flex justify-between"><span>{fmtDate(p.paidAt)} · {p.method}</span><span>{formatRupees(p.amountPaise)}</span></li>)}</ul>
+          {inv.creditNotes.length > 0 && (
+            <div className="mb-4 border-t pt-3 text-sm" style={{ borderColor: "var(--glass-border)" }}>
+              <div className="eyebrow mb-1">Credit notes</div>
+              <ul className="grid gap-1.5">{inv.creditNotes.map((c) => <li key={c.id}><div className="flex justify-between"><span>{c.number} · {fmtDate(c.issueDate)}</span><span>-{formatRupees(c.totalPaise)}</span></div><div className="faint text-xs">{c.reason}</div></li>)}</ul>
+            </div>
+          )}
+          {canCredit && (
+            <details className="mb-4">
+              <summary className="cursor-pointer text-sm font-medium">Raise a credit note</summary>
+              <form action={raiseCreditNote.bind(null, id)} className="mt-2 grid gap-2">
+                <Field label="Share of the invoice to credit (%)" hint="For example when a placed candidate leaves inside the guarantee. GST is reversed in the same split."><input className="input" name="percent" type="number" min={1} max={100} step="0.01" defaultValue={100} required /></Field>
+                <Field label="Reason"><input className="input" name="reason" required minLength={3} maxLength={300} placeholder="Candidate left within the guarantee" /></Field>
+                <div><button className="btn btn-sm btn-danger" type="submit">Raise the credit note</button></div>
+              </form>
+            </details>
+          )}
           {due > 0 && inv.status !== "DRAFT" && (
             <form action={recordPayment.bind(null, id)} className="grid gap-3">
               <Field label="Amount (₹)"><input className="input" name="amount" type="number" step="0.01" min="0.01" max={due / 100} defaultValue={due / 100} required /></Field>

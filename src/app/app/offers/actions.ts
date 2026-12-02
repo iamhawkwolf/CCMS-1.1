@@ -6,6 +6,7 @@ import { requireCan, type Ctx } from "@/lib/auth/context";
 import { todayIso } from "@/lib/docs/service";
 import { checkOutcome, parseOfferForm } from "@/lib/offer/rules";
 import { loadRequisitionFor } from "@/lib/services/requisition-admin";
+import { createPlacementInvoice } from "@/lib/services/placement";
 import { confirmJoining, createOffer, generateLetter, loadOffer, markDidNotJoin, markJoined, recordEarlyExit, sendToCandidate, submitForApproval, updateOffer, withdrawOffer, type Actor } from "@/lib/services/offer";
 
 const actor = (ctx: Ctx): Actor => ({ consultancyId: ctx.consultancyId, plan: ctx.plan, userId: ctx.userId, name: ctx.name });
@@ -72,7 +73,8 @@ export async function joinedAction(requisitionId: string, offerId: string, form:
   const ctx = await guard(requisitionId, { offerId });
   const when = day(form.get("joinedOn"));
   if (!when) return back(requisitionId, "error", "Enter the date they joined.");
-  done(requisitionId, await markJoined(actor(ctx), offerId, when), "Marked as joined. The opening is filled.");
+  const res = await markJoined(actor(ctx), offerId, when);
+  done(requisitionId, res, res.ok ? `Marked as joined. The opening is filled. ${res.invoiceNote}` : "");
 }
 
 export async function didNotJoinAction(requisitionId: string, offerId: string, form: FormData): Promise<void> {
@@ -93,4 +95,13 @@ export async function earlyExitAction(requisitionId: string, offerId: string, fo
   if (!res.ok) return back(requisitionId, "error", res.error);
   if (res.replacementId) redirect(`/app/requisitions/${res.replacementId}?notice=${encodeURIComponent("They left inside the guarantee, so this free replacement requisition was opened.")}`);
   back(requisitionId, "notice", "Recorded. This was after the guarantee period, so no replacement was opened.");
+}
+
+/** T12.2: make the fee invoice by hand, for example after the client's fee terms were set. */
+export async function placementInvoiceAction(requisitionId: string, offerId: string): Promise<void> {
+  const ctx = await guard(requisitionId, { offerId });
+  const res = await createPlacementInvoice({ consultancyId: ctx.consultancyId, plan: ctx.plan, userId: ctx.userId }, offerId);
+  revalidatePath(`/app/requisitions/${requisitionId}`);
+  if (!res.ok) return back(requisitionId, "error", res.error);
+  redirect(`/app/invoices/${res.invoiceId}`);
 }

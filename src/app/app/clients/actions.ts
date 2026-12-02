@@ -9,6 +9,7 @@ import { PLAN_LIMITS } from "@/lib/features/registry";
 import { isFeatureOn } from "@/lib/features/server";
 import { ensureComplianceTasks } from "@/lib/services/compliance";
 import { audit } from "@/lib/audit";
+import { parseFeeTerms } from "@/lib/billing/placement";
 
 const opt = z.string().trim().transform((v) => (v === "" ? null : v)).nullable().optional();
 
@@ -73,6 +74,19 @@ export async function setReviewReminderDays(clientId: string, form: FormData): P
   if (!Number.isInteger(days) || days < 1 || days > 30) redirect(`/app/clients/${clientId}?error=${encodeURIComponent("Enter a whole number of days from 1 to 30.")}`);
   await db.client.update({ where: { id: clientId }, data: { reviewReminderDays: days } });
   await audit(ctx.consultancyId, ctx.userId, "client.review_reminder_days", "Client", clientId, { days });
+  revalidatePath(`/app/clients/${clientId}`);
+  redirect(`/app/clients/${clientId}`);
+}
+
+/** T12.1: what this client pays for a placement: a share of the annual CTC or a fixed fee, how long they have to pay, and the replacement guarantee. */
+export async function setFeeTerms(clientId: string, form: FormData): Promise<void> {
+  const ctx = await requireCan("fees.manage");
+  const client = await getClientFor(ctx, clientId);
+  if (!client) redirect("/app/clients");
+  const t = parseFeeTerms(Object.fromEntries(form));
+  if (!t.ok) redirect(`/app/clients/${clientId}?error=${encodeURIComponent(t.error)}`);
+  await db.client.update({ where: { id: clientId }, data: { feeKind: t.value.kind, feePercent: t.value.percent, feeFixedPaise: t.value.fixedPaise, feeTermsDays: t.value.termsDays, guaranteeDays: t.value.guaranteeDays } });
+  await audit(ctx.consultancyId, ctx.userId, "client.fee_terms", "Client", clientId, { kind: t.value.kind, percent: t.value.percent, fixedPaise: t.value.fixedPaise });
   revalidatePath(`/app/clients/${clientId}`);
   redirect(`/app/clients/${clientId}`);
 }

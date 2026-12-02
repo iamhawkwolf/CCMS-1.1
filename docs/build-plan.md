@@ -175,12 +175,14 @@ Built notes: the client sees the offer's numbers, not the letter (it carries the
 
 **Done when:** an offer goes out, the candidate accepts by link, and marking joined closes the opening.
 
-### T12. Placement fee to invoice (Status: Not started)
+### T12. Placement fee to invoice (Status: Built, not yet tested)
 - T12.1 Fee terms per client: percentage of CTC or a fixed fee, payment terms, guarantee days.
 - T12.2 On "Joined", a draft invoice is created with the fee calculated; the consultant reviews and sends.
 - T12.3 Credit note when a candidate leaves inside the guarantee period.
 - T12.4 Placement list with fee, invoice status and guarantee end date.
 - T12.5 Revenue per placement and per client feeds T23.
+
+Built notes: the draft invoice is made when a candidate is marked joined (and by a button if the fee terms were set later). A credit note reduces an invoice by a share of its subtotal with the same GST split; it has its own number series (CN). It is a record in the app (shown on the invoice), not yet a separate PDF. `summarizeRevenue` in `lib/billing/placement.ts` is the figure T23 should read.
 
 **Done when:** a joined candidate produces a correct GST draft invoice in one click, and a credit note can be raised later.
 

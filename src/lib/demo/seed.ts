@@ -53,6 +53,11 @@ export async function resetDemo(db: PrismaClient, now = new Date()): Promise<Dem
   const bluewave = await mkClient("Bluewave Pharma Ltd", "TN", "33AAACB3333C1Z3", { pfNumber: "TNMAS0098765", esiNumber: "5100098765", ptNumber: "PT-TN-014", tan: "CHEB98765D" }, { name: "Dr. Lakshmi Narayan", phone: "9800000003", email: "lakshmi@bluewave.example" });
   const greenfield = await mkClient("Greenfield Foods", "KA", "29AAACG4444D1Z4", { pfNumber: "KABLR0076543", tan: "BLRG76543E" }, { name: "Imran Pasha", phone: "9800000004" });
 
+  // Placement fee terms: a percentage for Acme, fixed fees for the others.
+  await db.client.update({ where: { id: acme.id }, data: { feeKind: "PERCENT", feePercent: 8.33, feeTermsDays: 30, guaranteeDays: 90 } });
+  await db.client.update({ where: { id: zenith.id }, data: { feeKind: "FIXED", feeFixedPaise: 8_500_000, feeTermsDays: 21, guaranteeDays: 60 } });
+  await db.client.update({ where: { id: bluewave.id }, data: { feeKind: "FIXED", feeFixedPaise: 6_000_000, feeTermsDays: 15, guaranteeDays: 90 } });
+
   await db.clientAssignment.createMany({
     data: [
       ...[acme, zenith, bluewave, greenfield].map((x) => ({ userId: admin.id, clientId: x.id })),
@@ -286,6 +291,15 @@ export async function resetDemo(db: PrismaClient, now = new Date()): Promise<Dem
       const total = inv.totalPaise;
       await db.payment.create({ data: { invoiceId: inv.id, amountPaise: Math.round(total * d.paid), method: d.paid === 1 ? "UPI" : "BANK", reference: d.paid === 1 ? "UPI-2026-0091" : "NEFT-77120", paidAt: at(d.issue + 12) } });
     }
+  }
+
+  // Anand Raman's placement is billed on the Bluewave placement-fee invoice (number 4), part paid; a credit note shows how a refund looks.
+  const placed = await db.offer.findFirst({ where: { profileId: pid("Anand Raman") } });
+  const feeInvoice = await db.invoice.findFirst({ where: { consultancyId: c.id, clientId: bluewave.id, number: { endsWith: "0004" } } });
+  if (placed && feeInvoice) {
+    await db.offer.update({ where: { id: placed.id }, data: { invoiceId: feeInvoice.id, feePaise: 6_000_000 } });
+    await db.creditNote.create({ data: { consultancyId: c.id, invoiceId: feeInvoice.id, clientId: bluewave.id, number: invoiceNumber("CN", 1, at(-2)), reason: "Goodwill adjustment on the first month's invoice", issueDate: at(-2), ...computeGst(rupeesToPaise(5000), "KA", "TN") } });
+    await db.consultancy.update({ where: { id: c.id }, data: { nextCreditNoteNo: 2 } });
   }
 
   return { consultancyId: c.id, adminId: admin.id, counts: { clients: 4, users: 4, tasks: taskCount, requisitions: reqs.length, profiles: profileCount, invoices: invoiceDefs.length } };
