@@ -441,6 +441,15 @@ Found when the first real CV was uploaded (4 Dec 2026): the form below the uploa
 
 **Done when:** a real two-page CV uploaded on a requisition fills in the form, every job has its dates, and the candidate page shows them after submitting.
 
+### T39. Upload resumes from the Candidates tab (Status: Built, not yet tested)
+- T39.1 "Upload resumes" on the Candidates tab opens a page where one or many PDF or Word resumes are uploaded and read, the same reader as on a requisition.
+- T39.2 Each resume waits in a queue ("Read and waiting for you"). Opening one shows every detail filled in to check, including work history, certifications and languages; then "Add to the pool".
+- T39.3 The original file is kept on the candidate (Resume on file, with a download link). If the phone or email is already in the pool, that record is updated and the file attached, not duplicated. Nothing goes to a client.
+- T39.4 Submitting that person to a requisition later carries the resume with them. "Delete resume files" on the candidate also removes this file. Unfinished resumes are deleted after 30 days.
+- Needs the database change `20261216090000_pool_resumes` (a resume in the queue no longer needs a requisition; the candidate gets three file columns).
+
+**Done when:** a resume uploaded on the Candidates tab ends up as a person in the pool with the file attached, and can then be put on a requisition.
+
 ### T37. Guided tour in the demo (Status: Built, not yet tested)
 - T37.1 A "Take the tour" button in the demo banner opens a panel with eight areas (dashboard, onboard a client, get the requirement, resumes and match %, after the submission, executive performance, tasks, people), plus Team and settings for admins.
 - T37.2 Each area walks the main screen first, then the parts inside it: it opens the page, scrolls to the section and highlights it. Back, Next, All areas, Esc to close, arrow keys.

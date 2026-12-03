@@ -336,7 +336,7 @@ export async function addFromPool(requisitionId: string, candidateId: string): P
   if (req.status !== "OPEN") return back(requisitionId, "error", `This requisition is ${STATUS_LABEL[req.status].toLowerCase()}. Reopen it before adding candidates.`);
   const c = await db.candidate.findFirst({ where: { id: candidateId, consultancyId: ctx.consultancyId } });
   if (!c) return back(requisitionId, "error", "That candidate is not in your pool any more.");
-  const res = await addProfile(req, ctx.plan, { name: c.name, phone: c.phone, email: c.email, currentCompany: c.currentCompany, location: c.location, skills: c.skills, experienceYears: c.experienceYears === null ? null : Number(c.experienceYears), currentCtc: c.currentCtc, expectedCtc: c.expectedCtc, noticeDays: c.noticeDays }, ctx.userId, { candidateId: c.id });
+  const res = await addProfile(req, ctx.plan, { name: c.name, phone: c.phone, email: c.email, currentCompany: c.currentCompany, location: c.location, skills: c.skills, experienceYears: c.experienceYears === null ? null : Number(c.experienceYears), currentCtc: c.currentCtc, expectedCtc: c.expectedCtc, noticeDays: c.noticeDays, resumeKey: c.resumeKey, resumeName: c.resumeName, resumeSha256: c.resumeSha256 }, ctx.userId, { candidateId: c.id });
   if (!res.ok) return back(requisitionId, "error", res.error);
   await audit(ctx.consultancyId, ctx.userId, "candidate.submit_from_pool", "Candidate", c.id, { requisitionId });
   revalidatePath(`/app/requisitions/${requisitionId}`);

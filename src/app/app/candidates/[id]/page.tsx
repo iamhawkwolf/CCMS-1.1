@@ -45,6 +45,7 @@ export default async function CandidatePage({ params, searchParams }: { params: 
           <Card>
             <h2 className="h-section mb-1">History</h2>
             <p className="dim mb-4 text-sm">Every requisition this person was submitted to, with the outcome so far.</p>
+            {c.resumeKey && <p className="mb-4 text-sm">Resume on file: <a className="link" href={`/api/candidate-resume/${c.id}`}>{c.resumeName ?? "Download the original resume"}</a></p>}
             {history.rows.length === 0 ? (history.hidden === 0 ? <p className="faint text-sm">Not submitted to anyone yet.</p> : null) : (
               <ul className="grid gap-3">
                 {history.rows.map((h) => (

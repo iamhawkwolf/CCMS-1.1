@@ -103,3 +103,21 @@ describe("months in work dates", () => {
     expect(yearsFromJobs(jobs, new Date("2026-12-03"))).toBe(6);
   });
 });
+
+describe("a wrapped line that starts with a heading word", () => {
+  const text = [
+    "Santhosh R", "Program Manager", "PROFESSIONAL EXPERIENCE",
+    "Project Operations Lead Sep 2022 – Aug 2025", "Bellad Group & Beltech AI Pvt. Ltd., Bangalore",
+    "• Managed government tenders end to end, from bid identification, documentation and submission through evaluation,",
+    "award and compliance follow-through.",
+    "Project Coordinator, Office of the Vice-Chancellor Oct 2020 – Aug 2022", "Nrupathunga University, Bangalore",
+    "• Coordinated university-wide projects.",
+    "EDUCATION", "Bachelor of Computer Application – NEFT University 2021",
+  ].join("\n");
+  it("does not end the experience section there, so the earlier job and its employer are kept", () => {
+    const r = readResume(text);
+    expect(r.experience).toHaveLength(2);
+    expect(r.fields.currentCompany).toBe("Bellad Group & Beltech AI Pvt. Ltd.");
+    expect(r.employers).toEqual(["Nrupathunga University"]);
+  });
+});

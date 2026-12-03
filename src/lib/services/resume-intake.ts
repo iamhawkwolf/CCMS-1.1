@@ -95,7 +95,7 @@ export async function readFile(buf: Buffer, kind: ResumeKind, allowOcr: boolean,
  * A resume that is already stored (browser upload) or just fetched (client storage). Checks the file by its first bytes, reads it
  * and queues it for review. A file that is not a PDF or Word document is deleted again.
  */
-export async function processResume(ctx: Pick<Ctx, "consultancyId" | "userId">, requisitionId: string, f: { key: string; fileName: string; buf: Buffer; source: ResumeSource; sourceRef?: string | null }, ocrFetch?: typeof fetch): Promise<ProcessResult> {
+export async function processResume(ctx: Pick<Ctx, "consultancyId" | "userId">, requisitionId: string | null, f: { key: string; fileName: string; buf: Buffer; source: ResumeSource; sourceRef?: string | null }, ocrFetch?: typeof fetch): Promise<ProcessResult> {
   const reject = async (error: string): Promise<ProcessResult> => {
     await getStore().delete(f.key).catch(() => undefined);
     return { ok: false, error };
@@ -113,8 +113,8 @@ export async function processResume(ctx: Pick<Ctx, "consultancyId" | "userId">, 
   return { ok: true, uploadId: up.id, name: read.name, scanned: read.scanned, ocr: read.ocr, unsure: read.unsure };
 }
 
-/** A file the browser put in storage directly (see /api/resume/upload): fetch it back by key and process it. */
-export async function registerUploaded(ctx: Pick<Ctx, "consultancyId" | "userId">, requisitionId: string, key: string, fileName: string): Promise<ProcessResult> {
+/** A file the browser put in storage directly (see /api/resume/upload): fetch it back by key and process it. A null requisition means it came from the Candidates tab. */
+export async function registerUploaded(ctx: Pick<Ctx, "consultancyId" | "userId">, requisitionId: string | null, key: string, fileName: string): Promise<ProcessResult> {
   if (!uploadKeyPattern(ctx.consultancyId).test(key)) return { ok: false, error: "That file was not uploaded the usual way." };
   if (await db.resumeUpload.findFirst({ where: { consultancyId: ctx.consultancyId, key }, select: { id: true } })) return { ok: false, error: "That file was already read." };
   const buf = await getStore().get(key);
@@ -216,21 +216,34 @@ export async function importFromStorage(ctx: Pick<Ctx, "consultancyId" | "userId
 
 /** Remove the original resume files of a candidate (every profile's file) and say when. The candidate's details stay. */
 export async function eraseCandidateFiles(ctx: Pick<Ctx, "consultancyId" | "userId">, candidateId: string): Promise<{ ok: true; deleted: number } | { ok: false; error: string }> {
-  const c = await db.candidate.findFirst({ where: { id: candidateId, consultancyId: ctx.consultancyId }, select: { id: true } });
+  const c = await db.candidate.findFirst({ where: { id: candidateId, consultancyId: ctx.consultancyId }, select: { id: true, resumeKey: true } });
   if (!c) return { ok: false, error: "Candidate not found." };
   const profiles = await db.profile.findMany({ where: { candidateId, requisition: { consultancyId: ctx.consultancyId }, resumeKey: { not: null } }, select: { id: true, resumeKey: true } });
   const store = getStore();
   const failed: string[] = [];
-  for (const p of profiles) {
+  // A file can be held by the candidate record and by a profile submitted from it: delete each stored file once.
+  const gone = new Set<string>();
+  const remove = async (key: string): Promise<boolean> => {
+    if (gone.has(key)) return true;
     try {
-      await store.delete(p.resumeKey!);
+      await store.delete(key);
+      gone.add(key);
+      return true;
     } catch {
-      failed.push(p.id);
+      return false;
     }
-  }
+  };
+  for (const p of profiles) if (!(await remove(p.resumeKey!))) failed.push(p.id);
   const ok = profiles.filter((p) => !failed.includes(p.id)).map((p) => p.id);
   await db.profile.updateMany({ where: { id: { in: ok } }, data: { resumeKey: null, resumeName: null } });
+  let own = 0;
+  if (c.resumeKey) {
+    if (await remove(c.resumeKey)) {
+      await db.candidate.update({ where: { id: candidateId }, data: { resumeKey: null, resumeName: null, resumeSha256: null } });
+      own = 1;
+    } else failed.push(candidateId);
+  }
   if (failed.length === 0) await db.candidate.update({ where: { id: candidateId }, data: { filesDeletedAt: new Date() } });
-  await audit(ctx.consultancyId, ctx.userId, "candidate.files_deleted", "Candidate", candidateId, { files: ok.length, failed: failed.length });
-  return failed.length ? { ok: false, error: `${failed.length} file(s) could not be deleted. Nothing else was changed for them; try again.` } : { ok: true, deleted: ok.length };
+  await audit(ctx.consultancyId, ctx.userId, "candidate.files_deleted", "Candidate", candidateId, { files: ok.length + own, failed: failed.length });
+  return failed.length ? { ok: false, error: `${failed.length} file(s) could not be deleted. Nothing else was changed for them; try again.` } : { ok: true, deleted: ok.length + own };
 }

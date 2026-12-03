@@ -37,6 +37,7 @@ export default async function CandidatesPage({ searchParams }: { searchParams: P
     <>
       <PageHeader eyebrow="Candidates" title="Your candidate pool">
         {manage && <ButtonLink href="/app/candidates/duplicates">Possible duplicates</ButtonLink>}
+        {manage && <ButtonLink href="/app/candidates/resumes">Upload resumes</ButtonLink>}
         {manage && <ButtonLink href="/app/candidates/import">Import from a file</ButtonLink>}
         {manage && <ButtonLink href="/app/candidates/new" primary>Add candidate</ButtonLink>}
       </PageHeader>
@@ -90,7 +91,7 @@ export default async function CandidatesPage({ searchParams }: { searchParams: P
       {rows.length === 0 ? (
         filtered
           ? <Empty title="No candidate matches" hint={`Nothing among ${poolSize} in the pool fits these filters. Try fewer skills or a wider range.`} action={<ButtonLink href="/app/candidates">Reset</ButtonLink>} />
-          : <Empty title="The pool is empty" hint="Candidates join the pool when you submit a profile to a requisition. You can also add them by hand or import a sheet." action={manage ? <ButtonLink href="/app/candidates/new" primary>Add a candidate</ButtonLink> : undefined} />
+          : <Empty title="The pool is empty" hint="Candidates join the pool when you submit a profile to a requisition. You can also upload their resumes, add them by hand or import a sheet." action={manage ? <ButtonLink href="/app/candidates/new" primary>Add a candidate</ButtonLink> : undefined} />
       ) : (
         <>
           <p className="faint mb-2 text-xs">{total} candidate{total === 1 ? "" : "s"}{filtered ? " match" : ""}</p>

@@ -14,6 +14,8 @@ import { getStore } from "@/lib/storage";
 // Either way the file is only read when the page then asks the server to process it (registerUploadedResume).
 
 export const maxDuration = 60;
+/** What the page sends instead of a requisition id when the resume is for the Candidates tab. */
+const POOL = "pool";
 const deny = (status: number, msg: string) => Response.json({ error: msg }, { status, headers: { "cache-control": "no-store" } });
 
 export async function POST(req: Request): Promise<Response> {
@@ -34,9 +36,12 @@ export async function POST(req: Request): Promise<Response> {
         request: req,
         onBeforeGenerateToken: async (pathname, clientPayload) => {
           const ctx = await getCtx();
-          if (!ctx || ctx.role === "CLIENT_USER" || !can(ctx.role, "requisitions.manage")) throw new Error("Not allowed.");
-          const requisition = await loadRequisitionFor(ctx, String(clientPayload ?? ""));
-          if (!requisition || requisition.status !== "OPEN") throw new Error("That requisition is not open to new candidates.");
+          if (!ctx || ctx.role === "CLIENT_USER") throw new Error("Not allowed.");
+          // POOL: a resume for the Candidates tab, not for any requisition (needs the right to manage candidates).
+          const toPool = String(clientPayload ?? "") === POOL;
+          if (!can(ctx.role, toPool ? "candidates.manage" : "requisitions.manage")) throw new Error("Not allowed.");
+          const requisition = toPool ? null : await loadRequisitionFor(ctx, String(clientPayload ?? ""));
+          if (!toPool && (!requisition || requisition.status !== "OPEN")) throw new Error("That requisition is not open to new candidates.");
           if (!uploadKeyPattern(ctx.consultancyId).test(pathname)) throw new Error("Bad file name.");
           return {
             allowedContentTypes: ["application/pdf", MIME.docx, "application/octet-stream"],
@@ -44,7 +49,7 @@ export async function POST(req: Request): Promise<Response> {
             addRandomSuffix: false,
             allowOverwrite: false,
             validUntil: Date.now() + 10 * 60_000,
-            tokenPayload: JSON.stringify({ u: ctx.userId, r: requisition.id }),
+            tokenPayload: JSON.stringify({ u: ctx.userId, r: requisition?.id ?? null }),
           };
         },
       });
@@ -58,13 +63,20 @@ export async function POST(req: Request): Promise<Response> {
   if (process.env.BLOB_READ_WRITE_TOKEN) return deny(400, "Use direct upload.");
   if (!sameOrigin(req)) return deny(403, "Not allowed.");
   const ctx = await getCtx();
-  if (!ctx || ctx.role === "CLIENT_USER" || !can(ctx.role, "requisitions.manage")) return deny(401, "Not allowed.");
+  if (!ctx || ctx.role === "CLIENT_USER") return deny(401, "Not allowed.");
   const declared = Number(req.headers.get("content-length") ?? 0);
   if (declared > MAX_RESUME_BYTES + 64 * 1024) return deny(413, "The file is too large.");
   const form = await req.formData().catch(() => null);
   const file = form?.get("file");
-  const requisition = form ? await loadRequisitionFor(ctx, String(form.get("requisitionId") ?? "")) : null;
-  if (!(file instanceof File) || !requisition || requisition.status !== "OPEN") return deny(400, "That requisition is not open to new candidates.");
+  const target = String(form?.get("requisitionId") ?? "");
+  if (target === POOL) {
+    if (!can(ctx.role, "candidates.manage")) return deny(401, "Not allowed.");
+    if (!(file instanceof File)) return deny(400, "Choose a file.");
+  } else {
+    if (!can(ctx.role, "requisitions.manage")) return deny(401, "Not allowed.");
+    const requisition = form ? await loadRequisitionFor(ctx, target) : null;
+    if (!(file instanceof File) || !requisition || requisition.status !== "OPEN") return deny(400, "That requisition is not open to new candidates.");
+  }
   if (file.size === 0 || file.size > MAX_RESUME_BYTES) return deny(413, "The file is empty or too large.");
   const buf = Buffer.from(await file.arrayBuffer());
   const kind = detectKind(buf); // by the file's first bytes, never its name or declared type

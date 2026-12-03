@@ -12,7 +12,8 @@ const clean = (l: string): string => l.replace(/^[\s•·▪●■◦○\-–—
 const CAPS_HEADING = /^[A-Z][A-Z &/,'-]{3,38}$/;
 export const isHeading = (line: string): boolean => {
   const t = line.replace(/[:\s]+$/, "").trim();
-  return t.length > 0 && t.length <= 40 && t.split(/\s+/).length <= 5 && (HEADINGS.test(t) || CAPS_HEADING.test(t));
+  // A line that wraps from the one above ("award and compliance follow-through.") starts in lower case or ends like a sentence: it is not a heading.
+  return t.length > 0 && t.length <= 40 && t.split(/\s+/).length <= 5 && /^[A-Z0-9]/.test(t) && !/[.,;]$/.test(t) && (HEADINGS.test(t) || CAPS_HEADING.test(t));
 };
 
 /** The lines under the first heading that matches `head`, up to the next heading. An inline "Skills: a, b" counts as one line. */

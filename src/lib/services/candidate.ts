@@ -48,11 +48,12 @@ const union = (a: string[], b: string[] | undefined, max: number): string[] => [
  * A profile is being submitted. Finds the person in the pool (or the one named by `candidateId`) and brings their record up
  * to date, or adds them. A do-not-submit candidate is refused here, so no route into submission can skip the check.
  */
-export async function resolveCandidateForProfile(tx: Tx, consultancyId: string, input: SubmissionInput, actorId: string, candidateId?: string): Promise<{ ok: true; candidateId: string; created: boolean } | { ok: false; error: string }> {
+export async function resolveCandidateForProfile(tx: Tx, consultancyId: string, input: SubmissionInput, actorId: string, candidateId?: string, opts: { fromPool?: boolean } = {}): Promise<{ ok: true; candidateId: string; created: boolean } | { ok: false; error: string }> {
   const existing = candidateId ? await tx.candidate.findFirst({ where: { id: candidateId, consultancyId } }) : await findCandidateByKeys(tx, consultancyId, input.phone, input.email);
   if (candidateId && !existing) return { ok: false, error: "That candidate is not in your pool any more." };
   if (existing) {
-    if (existing.doNotSubmit) return { ok: false, error: `${existing.name} is marked do-not-submit${existing.doNotSubmitReason ? `: ${existing.doNotSubmitReason}` : ""}. Remove the flag on their record first if that has changed.` };
+    // Adding someone to the pool does not submit them anywhere, so the do-not-submit flag only stops a real submission.
+    if (existing.doNotSubmit && !opts.fromPool) return { ok: false, error: `${existing.name} is marked do-not-submit${existing.doNotSubmitReason ? `: ${existing.doNotSubmitReason}` : ""}. Remove the flag on their record first if that has changed.` };
     const patch = refreshFromSubmission(detailsOf(existing), input);
     if (patch) {
       const merged = { ...detailsOf(existing), ...patch };
@@ -73,7 +74,7 @@ export async function resolveCandidateForProfile(tx: Tx, consultancyId: string, 
     return { ok: true, candidateId: existing.id, created: false };
   }
   const d: CandidateDetails = { name: input.name, phone: input.phone ?? null, email: input.email ?? null, currentCompany: input.currentCompany ?? null, location: input.location ?? null, experienceYears: input.experienceYears ?? null, currentCtc: input.currentCtc ?? null, expectedCtc: input.expectedCtc ?? null, noticeDays: input.noticeDays ?? null, skills: input.skills ?? [], tags: [] };
-  const c = await tx.candidate.create({ data: { ...d, ...keysOf(d), education: input.education ?? [], employers: input.employers ?? [], currentTitle: input.currentTitle ?? null, summary: input.summary ?? null, workHistory: (input.workHistory ?? []).slice(0, 20), certifications: (input.certifications ?? []).slice(0, 20), languages: (input.languages ?? []).slice(0, 12), consultancyId, source: "REQUISITION", createdById: actorId } });
+  const c = await tx.candidate.create({ data: { ...d, ...keysOf(d), education: input.education ?? [], employers: input.employers ?? [], currentTitle: input.currentTitle ?? null, summary: input.summary ?? null, workHistory: (input.workHistory ?? []).slice(0, 20), certifications: (input.certifications ?? []).slice(0, 20), languages: (input.languages ?? []).slice(0, 12), consultancyId, source: opts.fromPool ? "MANUAL" : "REQUISITION", createdById: actorId } });
   return { ok: true, candidateId: c.id, created: true };
 }
 

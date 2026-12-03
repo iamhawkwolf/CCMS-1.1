@@ -78,7 +78,8 @@ export const TOUR: TourTopic[] = [
       { title: "Match % before you submit", body: "Before the profile goes to the client, the review screen shows how well it fits this requisition, with reasons and gaps.", points: ["Skills carry the most weight, then location, experience, notice period and budget.", "Green is 70% or more, blue is 40% or more, red is below.", "Only the things the requisition states are counted."] },
       { title: "Submitted profiles", body: "Each submitted profile keeps its match % on the requisition, along with where it is in the process.", focus: "Profiles" },
       { title: "The candidate pool", body: "Every candidate you have ever submitted stays in the pool. Search by skill, location or experience, and save searches you repeat.", route: "/app/candidates", target: tab("/app/candidates") },
-      { title: "Suggested from the pool", body: "On a requisition the app also suggests people already in your pool who fit, so you do not start from zero.", points: ["Duplicate finder to merge the same person entered twice.", "Import a sheet of candidates in one go."] },
+      { title: "Upload resumes straight into the pool", body: "No requisition yet? Upload resumes from the Candidates tab. Each one is read, you check the details, and the person joins the pool with the original file attached.", points: ["PDF or Word, several at once.", "Same phone or email already in the pool: that record is updated, no second one.", "Nothing is sent to any client."], route: "/app/candidates/resumes" },
+      { title: "Suggested from the pool", body: "On a requisition the app also suggests people already in your pool who fit, so you do not start from zero.", points: ["Duplicate finder to merge the same person entered twice.", "Import a sheet of candidates in one go, or add one by hand."] },
     ],
   },
   {

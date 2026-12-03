@@ -10,8 +10,11 @@ import { readXlsx } from "@/lib/candidate/xlsx";
 import { checkMapping, mappingFromForm } from "@/lib/candidate/import";
 import { MAX_VIEWS_PER_USER, cleanViewName } from "@/lib/requisition/list";
 import { parseSearch, serializeSearch } from "@/lib/candidate/search";
-import { findCandidateByKeys, mergeCandidates, runImport } from "@/lib/services/candidate";
-import { eraseCandidateFiles } from "@/lib/services/resume-intake";
+import { findCandidateByKeys, mergeCandidates, resolveCandidateForProfile, runImport } from "@/lib/services/candidate";
+import { eraseCandidateFiles, registerUploaded, rereadUpload } from "@/lib/services/resume-intake";
+import { parseLines } from "@/lib/resume/sections";
+import { parseSkills } from "@/lib/requisition/rules";
+import { getStore } from "@/lib/storage";
 
 const here = (id: string, kind: "error" | "notice", msg: string): never => redirect(`/app/candidates/${id}?${kind}=${encodeURIComponent(msg)}`);
 
@@ -172,4 +175,74 @@ export async function deleteCandidateFiles(id: string, form: FormData): Promise<
   revalidatePath(`/app/candidates/${id}`);
   if (!res.ok) return here(id, "error", res.error);
   here(id, "notice", `Deleted ${res.deleted} resume file${res.deleted === 1 ? "" : "s"}.`);
+}
+
+// ---- Resumes uploaded from the Candidates tab (T39) ----------------------------------------------------------------
+// The same reading as on a requisition, but the result is a person in the pool, not a profile for a client.
+
+const POOL_PAGE = "/app/candidates/resumes";
+export type PoolRegisterResult = { ok: true; note?: string; uploadId: string } | { ok: false; error: string };
+
+/** A file the browser put in storage. Read it and queue it for review. One file per call, so one failure never loses the rest. */
+export async function registerPoolResume(key: string, fileName: string): Promise<PoolRegisterResult> {
+  const ctx = await requireCan("candidates.manage");
+  const res = await registerUploaded(ctx, null, String(key), String(fileName).slice(0, 200));
+  if (!res.ok) return res;
+  const bits = [res.ocr ? "read from a scan" : res.scanned ? "looks like a scan: fill in by hand" : null, res.unsure ? `${res.unsure} field${res.unsure === 1 ? "" : "s"} to check` : null].filter(Boolean);
+  return { ok: true, note: bits.join(", ") || undefined, uploadId: res.uploadId };
+}
+
+const poolUpload = (consultancyId: string, id: string) => db.resumeUpload.findFirst({ where: { id, consultancyId, requisitionId: null } });
+
+/** The reviewed details become a person in the pool (or update the one already there, matched by phone or email), with the resume file attached. */
+export async function savePoolResume(uploadId: string, form: FormData): Promise<void> {
+  const ctx = await requireCan("candidates.manage");
+  const back = (kind: "error" | "notice", msg: string): never => redirect(`${POOL_PAGE}?upload=${uploadId}&${kind}=${encodeURIComponent(msg)}`);
+  const up = await poolUpload(ctx.consultancyId, uploadId);
+  if (!up) return redirect(`${POOL_PAGE}?error=${encodeURIComponent("That resume is no longer in the queue.")}`);
+  const raw = Object.fromEntries(form);
+  const parsed = parseCandidateForm(raw);
+  if (!parsed.ok) return back("error", parsed.error);
+  const text = (k: string): string => (typeof raw[k] === "string" ? (raw[k] as string) : "");
+  const extra = {
+    education: parseLines(text("education"), 8), employers: parseLines(text("employers"), 10),
+    currentTitle: text("currentTitle").trim().slice(0, 100) || null, summary: text("summary").trim().slice(0, 800) || null,
+    workHistory: parseLines(text("workHistory"), 20, 200), certifications: parseLines(text("certifications"), 20, 140), languages: parseSkills(text("languages")).slice(0, 12),
+  };
+  const out = await db.$transaction(async (tx) => {
+    const r = await resolveCandidateForProfile(tx, ctx.consultancyId, { ...parsed.value, ...extra }, ctx.userId, undefined, { fromPool: true });
+    if (!r.ok) return r;
+    const before = await tx.candidate.findUnique({ where: { id: r.candidateId }, select: { resumeKey: true } });
+    await tx.candidate.update({ where: { id: r.candidateId }, data: { resumeKey: up.key, resumeName: up.fileName, resumeSha256: up.sha256, filesDeletedAt: null } });
+    await tx.resumeUpload.delete({ where: { id: up.id } });
+    return { ...r, oldKey: before?.resumeKey && before.resumeKey !== up.key ? before.resumeKey : null };
+  });
+  if (!out.ok) return back("error", out.error);
+  // A newer resume replaces the older file on the record. Profiles already submitted keep their own copy of that file's key, so it is only removed when nothing else points at it.
+  if (out.oldKey && !(await db.profile.findFirst({ where: { resumeKey: out.oldKey }, select: { id: true } }))) await getStore().delete(out.oldKey).catch(() => undefined);
+  await audit(ctx.consultancyId, ctx.userId, out.created ? "candidate.create" : "candidate.resume_added", "Candidate", out.candidateId, { via: "resume" });
+  revalidatePath("/app/candidates");
+  redirect(`/app/candidates/${out.candidateId}?notice=${encodeURIComponent(out.created ? "Added to the pool with the resume attached. Record their consent below." : "This person was already in the pool (same phone or email). Their record was brought up to date and the resume attached.")}`);
+}
+
+/** Read the stored file again with the current reader. */
+export async function rereadPoolResume(uploadId: string): Promise<void> {
+  const ctx = await requireCan("candidates.manage");
+  if (!(await poolUpload(ctx.consultancyId, uploadId))) redirect(`${POOL_PAGE}?error=${encodeURIComponent("That resume is no longer in the queue.")}`);
+  const res = await rereadUpload(ctx, uploadId);
+  if (!res.ok) redirect(`${POOL_PAGE}?upload=${uploadId}&error=${encodeURIComponent(res.error)}`);
+  redirect(`${POOL_PAGE}?upload=${uploadId}&notice=${encodeURIComponent("Read again. Check the fields below.")}`);
+}
+
+/** Drop a resume from the queue and delete its file. */
+export async function discardPoolResume(uploadId: string): Promise<void> {
+  const ctx = await requireCan("candidates.manage");
+  const up = await poolUpload(ctx.consultancyId, uploadId);
+  if (up) {
+    await db.resumeUpload.delete({ where: { id: up.id } });
+    await getStore().delete(up.key).catch(() => undefined);
+    await audit(ctx.consultancyId, ctx.userId, "resume.discard", "ResumeUpload", up.id);
+  }
+  revalidatePath(POOL_PAGE);
+  redirect(POOL_PAGE);
 }

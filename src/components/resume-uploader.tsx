@@ -4,16 +4,17 @@ import { useRouter } from "next/navigation";
 import { upload } from "@vercel/blob/client";
 import { LoadingOverlay } from "@/components/loading";
 import { registerUploadedResume, type RegisterResult } from "@/app/app/requisitions/actions";
+import { registerPoolResume } from "@/app/app/candidates/actions";
 
 const MAX = 10 * 1024 * 1024;
 
 type Row = { name: string; state: "waiting" | "uploading" | "reading" | "done" | "failed"; message?: string };
 
 /**
- * One or many resumes. Each file goes straight to storage (so it is not held back by the web server's request limit), then the
+ * One or many resumes, for one requisition or (requisitionId null) for the candidate pool. Each file goes straight to storage (so it is not held back by the web server's request limit), then the
  * server reads it and queues it for review. Files are handled one after another so a failure never loses the others.
  */
-export function ResumeUploader({ requisitionId, mode, prefix }: { requisitionId: string; mode: "blob" | "server"; prefix: string }) {
+export function ResumeUploader({ requisitionId, mode, prefix }: { requisitionId: string | null; mode: "blob" | "server"; prefix: string }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [rows, setRows] = useState<Row[]>([]);
@@ -36,18 +37,18 @@ export function ResumeUploader({ requisitionId, mode, prefix }: { requisitionId:
         let key: string;
         if (mode === "blob") {
           key = `${prefix}/${crypto.randomUUID()}.${ext}`;
-          await upload(key, file, { access: "private", handleUploadUrl: "/api/resume/upload", clientPayload: requisitionId, contentType: file.type || "application/octet-stream" });
+          await upload(key, file, { access: "private", handleUploadUrl: "/api/resume/upload", clientPayload: requisitionId ?? "pool", contentType: file.type || "application/octet-stream" });
         } else {
           const fd = new FormData();
           fd.set("file", file);
-          fd.set("requisitionId", requisitionId);
+          fd.set("requisitionId", requisitionId ?? "pool");
           const res = await fetch("/api/resume/upload", { method: "POST", body: fd });
           const json = (await res.json().catch(() => ({}))) as { key?: string; error?: string };
           if (!res.ok || !json.key) throw new Error(json.error ?? "Upload failed.");
           key = json.key;
         }
         patch(i, { state: "reading" });
-        const r: RegisterResult = await registerUploadedResume(requisitionId, key, file.name);
+        const r: RegisterResult = requisitionId ? await registerUploadedResume(requisitionId, key, file.name) : await registerPoolResume(key, file.name);
         if (r.ok && !firstId) firstId = r.uploadId;
         patch(i, r.ok ? { state: "done", message: r.note } : { state: "failed", message: r.error });
       } catch (e) {
@@ -57,7 +58,7 @@ export function ResumeUploader({ requisitionId, mode, prefix }: { requisitionId:
     setBusy(false);
     if (input.current) input.current.value = "";
     // Open the first resume that was read, so the form below is filled in. With several files the rest wait in the queue above.
-    if (firstId) router.push(`/app/requisitions/${requisitionId}?upload=${firstId}#submit-profile`);
+    if (firstId) router.push(requisitionId ? `/app/requisitions/${requisitionId}?upload=${firstId}#submit-profile` : `/app/candidates/resumes?upload=${firstId}`);
     else router.refresh();
   }
 

@@ -660,6 +660,10 @@ model Candidate {
   workHistory     String[]        @default([])
   certifications  String[]        @default([])
   languages       String[]        @default([])
+  // T39 the original resume file, when the person was added from the Candidates tab (profiles keep their own copy of the key)
+  resumeKey       String?
+  resumeName      String?
+  resumeSha256    String?
   // T7.8 when the original resume files were deleted on request
   filesDeletedAt  DateTime?
   createdById     String?
@@ -1017,7 +1021,8 @@ model AuditLog {
 model ResumeUpload {
   id             String   @id @default(cuid())
   consultancyId  String
-  requisitionId  String
+  // Null when the resume was uploaded from the Candidates tab (T39) and is not for any requisition yet.
+  requisitionId  String?
   key            String
   fileName       String
   size           Int

@@ -1008,3 +1008,21 @@ Use the demo account (Explore as Admin).
 - [ ] On a phone-width screen the panel fits and Next is reachable.
 
 **Done when:** every area can be walked from first step to Finish without an error page.
+
+---
+
+## T39. Upload resumes from the Candidates tab
+
+- [ ] Candidates has an "Upload resumes" button. It opens a page with an uploader.
+- [ ] Upload one PDF resume: after "Upload and read" the details are filled in on the same page (name, company, phone, email, skills, work history). Fields the reader was unsure of say "check this".
+- [ ] Upload a .txt or an empty file: it is refused with a clear message and nothing is queued.
+- [ ] Upload three resumes at once: all three show under "Read and waiting for you", and the first one opens for review.
+- [ ] "Add to the pool" creates the person and opens their record with "Resume on file" and a working download link; the downloaded file is the original resume.
+- [ ] Upload the same person's resume again (same phone or email): the record is updated, no second record is made, and the page says so.
+- [ ] A person with the do-not-submit flag can still have a resume attached, and stays flagged.
+- [ ] On a requisition, "Add from the pool" for that person: their profile shows "Download original resume".
+- [ ] "Read the file again" and "Discard this resume" both work; a discarded resume is gone from the queue.
+- [ ] As a client user, /app/candidates/resumes and the download link do not open.
+- [ ] Admin "Delete resume files" on that candidate removes the file; the download link then goes away.
+
+**Done when:** every item above works on the hosted demo, after the database change has been applied.
