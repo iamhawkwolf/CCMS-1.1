@@ -17,6 +17,7 @@ import { runInvoiceReminders } from "./invoice-reminders";
 import { runReviewReminders } from "./review-reminders";
 import { runTaskReminders } from "./task-reminders";
 import { runGratuityReminders } from "./gratuity-reminders";
+import { runInvoicePlans } from "./invoice-plans";
 
 export interface JobDef { name: string; everyMinutes: number; run: (now: Date) => Promise<Record<string, number>> }
 
@@ -28,6 +29,7 @@ export const JOBS: readonly JobDef[] = [
   { name: "review-reminders", everyMinutes: 60, run: runReviewReminders },
   { name: "task-reminders", everyMinutes: 60, run: runTaskReminders },
   { name: "gratuity-reminders", everyMinutes: 6 * 60, run: runGratuityReminders },
+  { name: "invoice-plans", everyMinutes: 60, run: runInvoicePlans },
   { name: "invoice-reminders", everyMinutes: 60, run: runInvoiceReminders },
   { name: "hr-reminders", everyMinutes: 60, run: runHrReminders },
   { name: "vault-expiry", everyMinutes: 60, run: runVaultExpiry },

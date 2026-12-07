@@ -294,7 +294,7 @@ The `TimeEntry` table exists with no screen.
 
 **Done when:** a timer on a task shows in the timesheet and appears as a line on an hourly invoice.
 
-### T22. Fee plans, invoicing and payments (Status: Exists, to extend)
+### T22. Fee plans, invoicing and payments (Status: Built, not yet tested)
 Exists: GST invoices with CGST, SGST, IGST split, numbering, part payments, invoice reminders.
 - T22.1 Fee models per client: retainer, fixed fee, hourly, per head.
 - T22.2 Scheduled invoices (monthly retainer) generated automatically as drafts.

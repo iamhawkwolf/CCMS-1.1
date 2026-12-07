@@ -3,6 +3,8 @@ import { formatRupees } from "@/lib/billing/gst";
 import { loadFeatureCheck } from "@/lib/features/bulk";
 import { queueSafely } from "@/lib/notify";
 import { daysUntil, formatDate } from "@/lib/time";
+import { balanceOf } from "@/lib/invoicing/rules";
+import { settlementOf } from "@/lib/invoicing/service";
 import { invoiceBucket } from "./rules";
 
 /** WhatsApp reminders to the client's contact for unpaid invoices: once before the due date, weekly after. */
@@ -10,7 +12,7 @@ export async function runInvoiceReminders(now = new Date()): Promise<Record<stri
   const [invoices, isOn] = await Promise.all([
     db.invoice.findMany({
       where: { status: { in: ["SENT", "PARTIALLY_PAID"] }, client: { active: true } },
-      include: { payments: { select: { amountPaise: true } }, consultancy: { select: { name: true, plan: true } } },
+      include: { payments: { select: { amountPaise: true } }, creditNotes: { select: { totalPaise: true } }, consultancy: { select: { name: true, plan: true } } },
     }),
     loadFeatureCheck(),
   ]);
@@ -28,7 +30,8 @@ export async function runInvoiceReminders(now = new Date()): Promise<Record<stri
       out.noContact++;
       continue;
     }
-    const balance = inv.totalPaise - inv.payments.reduce((a, p) => a + p.amountPaise, 0);
+    const balance = balanceOf(settlementOf(inv)); // less payments, credit notes and TDS
+    if (balance <= 0) continue;
     const res = await queueSafely({
       consultancyId: inv.consultancyId,
       plan: inv.consultancy.plan,

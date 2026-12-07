@@ -642,3 +642,53 @@ Apply the new migration first (`npm run db:deploy`), then `npm run demo:reset`. 
 **Not built:** a "Time" button on every row of the task list (start from the task page, the timesheet or the strip), approval of timesheets, rounding rules, a budget per project other than the task and the client, a reminder when a timer has been running a long time, idle detection, profitability (T23.5).
 
 **Done when:** a timer on a task shows in the timesheet and appears as a line on an hourly invoice (the invoice half arrives with T22).
+
+## T22. Fee plans, invoicing and payments
+Apply the new migration first (`npm run db:deploy`), then `npm run demo:reset`. The demo then has a fee plan for each client (Acme retainer, Zenith hourly, Greenfield per head, Bluewave fixed), a drafted hourly invoice for Zenith built from the time tracked in T21, receipts for every payment already made, TDS on Acme's open invoice and a partial credit note on Zenith's overdue one. Nothing in the demo is ever sent: email and WhatsApp go to the log. **Online payment links need your Razorpay keys, so that part can only be tried with them (see the end).**
+
+**Fee plans (T22.1)**
+- [ ] Billing > **Fee plans** lists every client with its plan in words (for example "HR retainer: ₹25,000.00 a month, plus GST · due 15 days after issue"). As a consultant you see the plans but no forms. As an admin "Set up a plan" / "Change the plan" opens the form: billing model, rate, line text, SAC, due days, day of the month, head count, start and end dates, "Draft automatically" and "Plan is active". A rate of 0, a day of 32, a SAC with letters, or an end date before the start is refused with a plain message.
+- [ ] "Remove plan" deletes it (invoices already made stay).
+
+**Scheduled invoices (T22.2)**
+- [ ] On Acme, press **Draft December now** (the button names the current month): you land on a draft with one line "HR retainer, <month>" at the plan rate, CGST and SGST (Karnataka to Karnataka) added. Press it again: you land on the same draft, no second one. Fee plans shows "last drafted for <month>".
+- [ ] `npm run jobs:run -- --force` includes "invoice-plans": on or after the chosen day it drafts for each active plan that has not drafted this month (retainers and per head; hourly only when there is billable time), the admins get "Draft invoice ready: ..." in the Inbox once, and running it again drafts nothing more. A plan with "Draft automatically" ticked off, a plan paused, one that starts later or has ended, and a fixed fee are left alone. Greenfield per head bills the staff recorded for the client (or the head count typed in the plan). Nothing is sent to the client by the job.
+
+**Hourly lines from tracked time (T22.3)**
+- [ ] Zenith's drafted invoice has one line per task with quantity in hours (two decimals) at the plan rate, marked "tracked time". On the Time page, By client, that time now counts as invoiced and its entries say "On an invoice" and cannot be edited or removed.
+- [ ] On any draft invoice, "Tracked time" says how many hours are waiting; give a rate and "Add time as lines": lines appear, the totals change, the waiting time drops to none. Another draft shows none waiting (time is never billed twice). Remove a time line: the time is waiting again.
+
+**PDFs (T22.4, T22.6, T22.7)**
+- [ ] **Download PDF** on an invoice: your logo, name, address, GSTIN, the client, place of supply, a table of lines with SAC, quantity, rate and amount, GST split, total in figures and in words, bank and UPI details, and the payment link if there is one. A draft is stamped "DRAFT"; a cancelled one "CANCELLED". Credit notes, TDS, payments and the balance show under the total once they exist.
+- [ ] A payment's **Receipt** link opens a PDF with its number, who paid, for which invoice, the amount in words and the balance left. A credit note opens as a PDF too. All three open the same way from the client's page below.
+
+**Sending, UPI and the client's page (T22.4, T22.5, T22.10)**
+- [ ] On a draft press **Send invoice** with Email and WhatsApp ticked: it becomes "sent", the page shows "Client link: /i/...". Contacts with an email or phone get a queued message (see Notifications; the demo logs them). A client with no email or phone says so. Sending twice within the hour does not queue twice. A draft with no lines cannot be sent.
+- [ ] Open that link in a private window (no sign-in): the amount due, a "Pay with a UPI app" button (on a phone it opens a UPI app with the amount and invoice number filled in), bank and UPI details, a download button, and later the receipts. A draft's link, a wrong link and an invoice of a client with invoicing switched off show "not found".
+- [ ] The invoice reminders (WhatsApp, weekly after the due date) now count credit notes and TDS: a fully settled invoice gets none.
+
+**Payments and receipts (T22.6)**
+- [ ] **Record payment** on a sent invoice: pick the amount, method, date and reference. The page says "Receipt RCT/2026-27/000N issued". Part payment leaves the invoice "partially paid" with the balance. A bigger amount than the balance, or a future date, is refused. The client's contacts are emailed the receipt with their link. Paying the balance makes it "paid" and the Payments box says paid.
+- [ ] Receipt numbers run on their own series (RCT/year/0001) and never repeat.
+
+**TDS (T22.8)**
+- [ ] Acme's open invoice shows "TDS deducted (194J)" of 10% of the pre-GST amount, so the balance is that much lower. On any sent invoice enter a TDS amount and section: the balance drops and the status becomes "partially paid"; paying the rest makes it "paid". A TDS amount above what is still owed is refused. Entering 0 clears it. The PDF and the client's page show it.
+
+**Credit notes and cancelling (T22.7)**
+- [ ] As an admin on a sent invoice: **Credit note** with an amount before GST and a reason: "CN/2026-27/000N issued"; GST is split the way the invoice was; the balance falls. An amount that taxed would exceed the balance, or no reason, is refused. Ticking "Credit the whole invoice" on an unpaid, untouched invoice cancels it (status "void", reason shown, its tracked time freed to be billed again); on one with payments or earlier credits it is refused. Consultants do not see the credit note or cancel boxes.
+- [ ] As an admin on a draft: "Cancel this draft" with a reason marks it cancelled and keeps its number; the Time report shows its time as not invoiced again.
+
+**Ageing (T22.9)**
+- [ ] Billing > **Ageing**: a row per client with what is owed in four columns (not yet due, 0 to 30, 31 to 60, over 60 days past the due date), totals, and the list of unpaid invoices. Amounts are net of payments, credit notes and TDS; drafts and cancelled invoices are left out. A consultant sees only their clients.
+
+**Razorpay online link (T22.5), needs your keys**
+- [ ] Without `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET`: "Make an online payment link" is not offered and the box says what to add; sending an invoice still works and warns nothing breaks.
+- [ ] With test-mode keys in the server settings: "Make an online payment link" on a sent invoice gives a short link for the balance, shown on the page, the PDF and the client's page ("Pay online"). Pay it with a Razorpay test method. In the Razorpay dashboard add a webhook to `<your site>/api/razorpay/webhook` for the event `payment_link.paid` with the secret in `RAZORPAY_WEBHOOK_SECRET`. The payment then appears by itself as "RAZORPAY", the receipt is issued and the invoice becomes paid; sending the same event again records nothing new. A call with a wrong signature is refused (401); with no secret set the endpoint says 503. After a part payment, "Make a new link for the balance" replaces the old link.
+
+**Access and switches**
+- [ ] With "Invoicing and billing" switched off for a client, that client's invoices cannot be sent, paid or credited from the screens, and the scheduled job skips its plan. A consultant works only on assigned clients' invoices. Setting fees, credit notes and cancellations are admin only. Client users have none of these screens.
+
+**Not built:** instalments for a fixed fee (a draft is made once a month; add lines by hand for milestones), automatic late fees, refunds of an overpayment (an overpaid Razorpay amount is recorded up to the balance and flagged in the reference), a QR image for UPI, a WhatsApp template that carries the invoice link (the existing reminder text is used, the link goes by email), separate GST rates (18% only, as before), GST returns (T22 does not file anything), per-employee headcount rules for per-head plans. **M2 placement fees (T12):** the generic mechanism is a draft invoice line typed in by hand (description, quantity, rate); once the branches are merged, a "Bill this placement" button on a placed candidate should call `createDraft` in `src/lib/invoicing/service.ts` with a line for the fee.
+
+**Done when:** a retainer invoice is generated on the 1st, paid through a link, and a receipt is issued automatically.
+

@@ -1,6 +1,10 @@
 // Sample daily-operations data for the demo consultancy (M4): richer tasks now, and more as each M4 task lands.
 // Called from resetDemo() after the HR data. Only ever writes rows that belong to the demo consultancy.
+import { randomBytes } from "node:crypto";
 import type { Client, PrismaClient } from "@prisma/client";
+import { computeGst, invoiceNumber } from "@/lib/billing/gst";
+import { generateFromPlan } from "@/lib/invoicing/service";
+import { periodOf, previousPeriod, type PlanLike } from "@/lib/invoicing/rules";
 import { getStore } from "@/lib/storage";
 import { COMPLIANCE_RULES } from "@/lib/compliance/rules";
 import { addMonthsUtc } from "@/lib/hr/dates";
@@ -141,5 +145,46 @@ export async function seedOps(db: PrismaClient, i: OpsSeedInput): Promise<Record
   const monthUsed = (await db.timeEntry.aggregate({ where: { task: { clientId: clients.acme.id }, startedAt: { gte: new Date(monthFrom.getTime() - IST) } }, _sum: { minutes: true } }))._sum.minutes ?? 0;
   if (monthUsed > 0) await db.client.update({ where: { id: clients.acme.id }, data: { timeBudgetMinutes: Math.ceil((monthUsed * 1.15) / 60) * 60 } });
   counts.timeEntries = tracked;
+
+  // ---- T22 fee plans, receipts, TDS, credit note ----
+  // A fee plan for every client, one of each kind. Acme's retainer is not drafted yet so "Draft ... now" has something to do;
+  // Zenith's hourly plan is drafted from the time tracked above, so a timer shows up as a line on an invoice.
+  const planStart = at(-200);
+  const period = periodOf(now);
+  await db.feePlan.createMany({
+    data: [
+      { consultancyId: cid, clientId: clients.acme.id, feeModel: "RETAINER", description: "HR retainer", ratePaise: 2_500_000, dueDays: 15, dayOfMonth: 1, startsOn: planStart, lastPeriod: previousPeriod(period) },
+      { consultancyId: cid, clientId: clients.zenith.id, feeModel: "HOURLY", description: "HR advisory", ratePaise: 150_000, dueDays: 15, dayOfMonth: 1, startsOn: planStart },
+      { consultancyId: cid, clientId: clients.greenfield.id, feeModel: "PER_HEAD", description: "Payroll and HR support", ratePaise: 80_000, dueDays: 10, dayOfMonth: 5, startsOn: planStart, lastPeriod: previousPeriod(period) },
+      { consultancyId: cid, clientId: clients.bluewave.id, feeModel: "FIXED", description: "Placement fee", ratePaise: 6_000_000, dueDays: 30, dayOfMonth: 1, startsOn: planStart, autoDraft: false },
+    ],
+  });
+  counts.feePlans = 4;
+  const zPlan = await db.feePlan.findUnique({ where: { clientId: clients.zenith.id } });
+  if (zPlan) {
+    const r = await generateFromPlan(db, zPlan as unknown as PlanLike & { consultancyId: string; clientId: string }, period, now, { through: now });
+    if (r.ok && r.id && !r.skipped) { await db.feePlan.update({ where: { id: zPlan.id }, data: { lastPeriod: period } }); counts.hourlyInvoice = 1; }
+  }
+
+  // Every invoice that has been sent gets a link for the client, every payment a receipt, and the numbers carry on from there.
+  const sent = await db.invoice.findMany({ where: { consultancyId: cid, status: { not: "DRAFT" } }, select: { id: true } });
+  for (const inv of sent) await db.invoice.update({ where: { id: inv.id }, data: { shareToken: randomBytes(24).toString("base64url"), sentAt: at(-5) } });
+  const pays = await db.payment.findMany({ where: { invoice: { consultancyId: cid } }, orderBy: { paidAt: "asc" } });
+  let rn = 1;
+  for (const p of pays) await db.receipt.create({ data: { consultancyId: cid, invoiceId: p.invoiceId, paymentId: p.id, number: invoiceNumber("RCT", rn++, p.paidAt), amountPaise: p.amountPaise, issuedAt: p.paidAt } });
+  await db.consultancy.update({ where: { id: cid }, data: { nextReceiptNo: rn } });
+  counts.receipts = pays.length;
+
+  // Acme's open retainer invoice: the client deducted 10% TDS. Zenith's overdue invoice: part of it credited.
+  const acmeOpen = await db.invoice.findFirst({ where: { clientId: clients.acme.id, status: "SENT" }, orderBy: { issueDate: "desc" } });
+  if (acmeOpen) await db.invoice.update({ where: { id: acmeOpen.id }, data: { tdsPaise: Math.round(acmeOpen.subtotalPaise / 10), tdsSection: "194J", status: "PARTIALLY_PAID" } });
+  const zOverdue = await db.invoice.findFirst({ where: { clientId: clients.zenith.id, status: "SENT", sourceKey: null }, orderBy: { issueDate: "asc" } });
+  if (zOverdue) {
+    const gst = computeGst(500_000, "KA", zOverdue.placeOfSupply);
+    await db.creditNote.create({ data: { consultancyId: cid, invoiceId: zOverdue.id, number: invoiceNumber("CN", 1, now), reason: "Part of the placement fee waived: candidate left within the guarantee period", ...gst, issuedAt: at(-2), issuedById: i.adminId } });
+    await db.consultancy.update({ where: { id: cid }, data: { nextCreditNoteNo: 2 } });
+    await db.invoice.update({ where: { id: zOverdue.id }, data: { status: "PARTIALLY_PAID" } });
+    counts.creditNotes = 1;
+  }
   return counts;
 }

@@ -48,5 +48,7 @@ export const PERMISSION_TABLE: readonly PermissionRow[] = [
   { what: "Delete vault documents for good", admin: "yes", consultant: "no", client: "no" },
   { what: "Tasks: create, comment, attach, reassign one by one", admin: "All clients", consultant: "Assigned clients", client: "no" },
   { what: "Reassign many tasks at once", admin: "yes", consultant: "no", client: "no" },
+  { what: "Invoices: draft, send, record payments and TDS, time tracking", admin: "All clients", consultant: "Assigned clients", client: "no" },
+  { what: "Set each client's fees, issue credit notes, cancel invoices", admin: "yes", consultant: "no", client: "no" },
   { what: "Team: invite, deactivate, assign", admin: "yes", consultant: "no", client: "no" },
 ];

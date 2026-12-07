@@ -183,11 +183,15 @@ model Consultancy {
   plan             Plan     @default(STARTER)
   nextInvoiceNo    Int      @default(1)
   invoicePrefix    String   @default("INV")
+  // T22: separate number series for receipts and credit notes.
+  nextReceiptNo    Int      @default(1)
+  nextCreditNoteNo Int      @default(1)
   // Demo accounts never send a real WhatsApp message or email, and are the only data the demo reset touches.
   isDemo           Boolean  @default(false)
   createdAt        DateTime @default(now())
 
   users            User[]
+  feePlans         FeePlan[]
   invites          Invite[]
   clients          Client[]
   featureSettings  FeatureSetting[]
@@ -295,6 +299,7 @@ model Client {
   poshReports       PoshReport[]
   tasks          Task[]
   taskTemplates  TaskTemplate[]
+  feePlan        FeePlan?
   // T21: hours agreed per month for this client; staff are warned as the tracked time nears it.
   timeBudgetMinutes Int?
   complianceOption ClientComplianceOption?
@@ -675,11 +680,24 @@ model Invoice {
   paymentLinkUrl   String?
   lastReminderAt   DateTime?
   createdAt        DateTime      @default(now())
+  // T22: where it came from ("plan:<id>:2026-12" makes scheduled drafting safe to repeat), when it was sent, the secret in the client's
+  // link, the Razorpay payment link, TDS the client deducted, why it was cancelled, and a note printed on it.
+  sourceKey        String?       @unique
+  sentAt           DateTime?
+  shareToken       String?       @unique
+  razorpayLinkId   String?       @unique
+  tdsPaise         Int           @default(0)
+  tdsSection       String?
+  voidedAt         DateTime?
+  voidReason       String?
+  notes            String?
 
   consultancy      Consultancy   @relation(fields: [consultancyId], references: [id], onDelete: Cascade)
   client           Client        @relation(fields: [clientId], references: [id], onDelete: Cascade)
   lines            InvoiceLine[]
   payments         Payment[]
+  receipts         Receipt[]
+  creditNotes      CreditNote[]
 
   @@unique([consultancyId, number])
   @@index([consultancyId, status, dueDate])
@@ -693,6 +711,8 @@ model InvoiceLine {
   quantity    Decimal @db.Decimal(10, 2)
   ratePaise   Int
   amountPaise Int
+  // T22.3: the tracked time entries this line bills, so removing the line frees them again.
+  timeEntryIds String[] @default([])
 
   invoice     Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
 
@@ -706,9 +726,76 @@ model Payment {
   method     String // "UPI" | "RAZORPAY" | "BANK" | "CASH"
   reference  String?
   paidAt     DateTime @default(now())
+  // T22.5: the payment id at Razorpay, so a repeated webhook cannot record the same payment twice.
+  externalId String?  @unique
 
   invoice    Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  receipt    Receipt?
 
+  @@index([invoiceId])
+}
+
+// T22: what a client pays each period. One plan per client; the daily job drafts the invoice on the chosen day.
+model FeePlan {
+  id            String   @id @default(cuid())
+  consultancyId String
+  clientId      String   @unique
+  feeModel      FeeModel
+  description   String // the invoice line, e.g. "HR retainer"
+  ratePaise     Int // retainer: per month. Fixed: the whole fee. Hourly: per hour. Per head: per head per month.
+  sac           String   @default("998512")
+  dueDays       Int      @default(15)
+  dayOfMonth    Int      @default(1)
+  autoDraft     Boolean  @default(true)
+  startsOn      DateTime
+  endsOn        DateTime?
+  active        Boolean  @default(true)
+  headcount     Int? // per head: a fixed count; blank means the active staff recorded for the client
+  lastPeriod    String? // "2026-12": the month an invoice was last drafted for
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  consultancy   Consultancy @relation(fields: [consultancyId], references: [id], onDelete: Cascade)
+  client        Client      @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([consultancyId, active])
+}
+
+// T22.6: issued automatically when a payment is recorded; numbered in its own series.
+model Receipt {
+  id            String   @id @default(cuid())
+  consultancyId String
+  invoiceId     String
+  paymentId     String   @unique
+  number        String
+  amountPaise   Int
+  issuedAt      DateTime @default(now())
+
+  invoice       Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  payment       Payment  @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@unique([consultancyId, number])
+  @@index([invoiceId])
+}
+
+// T22.7: reduces what a client owes on an issued invoice; numbered in its own series. A full credit cancels the invoice.
+model CreditNote {
+  id            String   @id @default(cuid())
+  consultancyId String
+  invoiceId     String
+  number        String
+  reason        String
+  subtotalPaise Int
+  cgstPaise     Int      @default(0)
+  sgstPaise     Int      @default(0)
+  igstPaise     Int      @default(0)
+  totalPaise    Int
+  issuedAt      DateTime @default(now())
+  issuedById    String?
+
+  invoice       Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@unique([consultancyId, number])
   @@index([invoiceId])
 }
 
