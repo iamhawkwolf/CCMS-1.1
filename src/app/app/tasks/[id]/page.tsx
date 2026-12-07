@@ -11,6 +11,7 @@ import { ATTACHMENT_KINDS, KIND_LABEL, LINK_LABEL, RECURRENCES, RECURRENCE_LABEL
 import { assignableUsers, linkLabels, linkText, taskFor } from "@/lib/tasks/service";
 import { FILE_TYPES_HELP } from "@/lib/vault/rules";
 import { ActionForm } from "@/components/action-form";
+import { TaskTime } from "@/components/task-time";
 import { TasksTabs } from "@/components/tasks-tabs";
 import { Badge, ButtonLink, Card, DueBadge, ErrorLine, Field, PageHeader, fmtDate } from "@/components/ui";
 import {
@@ -166,6 +167,8 @@ export default async function TaskPage({ params, searchParams }: { params: Promi
               <button className="btn btn-sm" type="submit">Reassign</button>
             </form>
           </Card>
+
+          <TaskTime ctx={ctx} task={t} />
 
           <Card>
             <h2 className="h-section mb-3">Files</h2>

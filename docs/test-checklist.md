@@ -604,3 +604,41 @@ Apply the two new migrations first (`npm run db:deploy`), then `npm run demo:res
 **Not built:** a minimum-wage table that flags employees paid under it, gratuity amounts, rule changes arriving automatically from a government feed, a per-state "checked on" history beyond the version's own date. Every date and rate in the starter library is unchecked: **confirm each with your CA before relying on it.**
 
 **Done when:** a Karnataka client gets the correct filings with correct dates, and a changed rule updates only future tasks.
+
+## T21. Time tracking
+Apply the new migration first (`npm run db:deploy`), then `npm run demo:reset`. The demo then has about two weeks of finished time for Meera (Acme) and Karan (Zenith), some of it not billable, a typed-in entry that was corrected with a reason, a payroll task close to its 8 hour budget, and an hours budget on Acme that this month's time is close to. The switch is **Time tracking** under Settings > Features (Growth plan and up).
+
+**Timer from anywhere (T21.1)**
+- [ ] A **Time** entry is in the menu. Open a task: the right-hand column has a **Time** card with "Start timer". Press it: a strip appears at the top of every screen with the task, the client, a clock counting seconds and a **Stop** button; the task's card now says "Stop timer". Reload and move to another screen: the clock keeps counting from the real start time.
+- [ ] Start a timer on a second task: the first is stopped and recorded, only one runs. Press Stop: you land on the timesheet and the entry is in this week, at least 1 minute.
+- [ ] Time > Timesheet > "Start a timer" starts one from a pick list of your open tasks.
+- [ ] Leave a timer overnight (or edit its start in the database to 14 hours ago) and stop it: 12 hours are recorded with the note "Capped at 12 hours" and the page says so.
+- [ ] A consultant cannot start a timer on a task of a client they are not assigned to (the task page is not found).
+
+**Typed-in and edited time (T21.2)**
+- [ ] On the task's Time card, "Add time worked earlier": `1h 30m` today is saved as 1h 30m; `1:30`, `90m` and `1.5` give the same; `abc`, `0`, `25h` are refused with a plain message; a day in the future is refused.
+- [ ] "Edit or remove" on an entry: changing the time without a reason is refused; with a reason the entry says "Edited" and shows "Changed: ...". The audit log has the before and after. Moving it to another day puts it in that week's timesheet.
+- [ ] Removing an entry needs a reason; it goes and the audit log keeps the minutes and the reason.
+- [ ] A consultant cannot change another person's entry; an admin can. A running timer has no edit form.
+
+**Weekly timesheet (T21.3)**
+- [ ] Time > Timesheet shows this week, Monday to Sunday: a row per task with client, the minutes per day, the row total and a total row. The three boxes above show total, billable and not billable. "Earlier" and "Later" move a week; "This week" returns.
+- [ ] An admin sees a picker of staff and can open anyone's week (read and edit); a consultant sees only their own. Time recorded after 6:30 pm India time counts on the next day.
+
+**Budgets (T21.4)**
+- [ ] Task budget: the payroll task (8 hours) shows a red "Budget: ... % of the 8h budget used" (near or over the limit) on its Time card. Add time past 8 hours: it says "over". Tasks with no budget show nothing.
+- [ ] Client budget: Time > By client > "Monthly hours budget" (admin only) sets hours per month for a client; blank clears it. A client at or above 80% shows a red line on the By client page, on the Timesheet ("Hours budget this month") and in the strip while a timer runs on that client's task; stopping a timer that crosses a limit lands on the timesheet with the warning. A consultant sees no budget form.
+
+**Billable (T21.5)**
+- [ ] A task's Time card says whether new time is billable by default, with a link to change it; new timers and typed-in time start with that. Each entry's edit form has a Billable tick. Entries show a green "Billable" or a grey "Not billable" badge.
+
+**By client (T21.6)**
+- [ ] Time > By client shows the month: tracked, billable and "billable, not invoiced" boxes; per client the total, billable, not billable and not-invoiced time, a table of tasks, and who spent what. Month arrows and a client filter work. A client with no time that month is not listed. A consultant sees only assigned clients.
+- [ ] Entries carry an "invoice" marker for T22: once time is put on an hourly invoice it shows "On an invoice", cannot be edited or removed and leaves the "not invoiced" figure (this part is exercised with T22).
+
+**Access and switches**
+- [ ] With Time tracking switched off the menu entry and the strip disappear, the task page has no Time card, and the Time pages say it is switched off. A client user has none of these screens.
+
+**Not built:** a "Time" button on every row of the task list (start from the task page, the timesheet or the strip), approval of timesheets, rounding rules, a budget per project other than the task and the client, a reminder when a timer has been running a long time, idle detection, profitability (T23.5).
+
+**Done when:** a timer on a task shows in the timesheet and appears as a line on an hourly invoice (the invoice half arrives with T22).

@@ -5,6 +5,7 @@ import { FEATURES, planIncludes } from "@/lib/features/registry";
 import { resolveFeature, type SettingMap } from "@/lib/features/resolve";
 import { TopNav, type NavItem } from "@/components/topnav";
 import { DemoBanner } from "@/components/demo-banner";
+import { TimerBar } from "@/components/timer-bar";
 import { signOut } from "../actions-auth";
 
 // "Reset demo data" runs from this layout and needs more than the default serverless time limit.
@@ -35,6 +36,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     { href: "/app/tasks", label: "Tasks" },
     ...(visible("compliance_calendar") ? [{ href: "/app/compliance", label: "Compliance" }] : []),
     ...(visible("requisition_tracker") ? [{ href: "/app/requisitions", label: "Requisitions" }] : []),
+    ...(visible("time_tracking") ? [{ href: "/app/time", label: "Time" }] : []),
     ...(visible("invoicing") ? [{ href: "/app/invoices", label: "Invoices" }] : []),
     { href: "/app/documents", label: "Documents" },
     ...(visible("staff_profiles") || visible("document_vault") ? [{ href: visible("staff_profiles") ? "/app/employees" : "/app/vault", label: "People" }] : []),
@@ -45,7 +47,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <div className="frame">
       {ctx.isDemo && <DemoBanner canReset={ctx.role === "ADMIN"} />}
       <TopNav items={items} brand={ctx.consultancyName} initials={initialsOf(ctx.name)} who={`${ctx.name} · ${ctx.role === "ADMIN" ? "Admin" : "Consultant"}`} unread={unread} showSettings={ctx.role === "ADMIN"} signOut={signOut} />
-      <main className="min-w-0">{children}</main>
+      <main className="min-w-0">{visible("time_tracking") && <TimerBar ctx={ctx} />}{children}</main>
     </div>
   );
 }

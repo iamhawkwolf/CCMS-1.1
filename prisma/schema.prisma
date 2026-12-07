@@ -295,6 +295,8 @@ model Client {
   poshReports       PoshReport[]
   tasks          Task[]
   taskTemplates  TaskTemplate[]
+  // T21: hours agreed per month for this client; staff are warned as the tracked time nears it.
+  timeBudgetMinutes Int?
   complianceOption ClientComplianceOption?
   registrations  ClientRegistration[]
   requisitions   Requisition[]
@@ -478,6 +480,8 @@ model Task {
   createdById    String?
   // T20: the day a filing was actually made (the date on the acknowledgement); completedAt is when it was ticked off here.
   filedOn        DateTime?
+  // T21: whether time on this task is billed to the client by default.
+  billable       Boolean        @default(true)
   createdAt      DateTime       @default(now())
 
   consultancy    Consultancy    @relation(fields: [consultancyId], references: [id], onDelete: Cascade)
@@ -502,13 +506,25 @@ model TimeEntry {
   taskId    String
   userId    String
   startedAt DateTime
-  endedAt   DateTime?
+  endedAt   DateTime? // null while the timer is running
   minutes   Int       @default(0)
+  // T21: billable or not (defaults from the task), how it was recorded, a note, and a trail of edits (a reason is required).
+  billable  Boolean   @default(true)
+  source    String    @default("TIMER") // TIMER or MANUAL
+  note      String?
+  editedAt  DateTime?
+  editedById String?
+  editReason String?
+  // T22 fills this in when the entry is billed on an hourly invoice, so it is not billed twice. Loose link: no foreign key.
+  invoiceId String?
+  createdAt DateTime  @default(now())
 
   task      Task      @relation(fields: [taskId], references: [id], onDelete: Cascade)
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([taskId])
+  @@index([userId, startedAt])
+  @@index([invoiceId])
 }
 
 model Requisition {

@@ -283,7 +283,7 @@ The rules are now a library of versions (kind, state, due-date pattern, rates, a
 
 **Done when:** a Karnataka client gets the correct filings with correct dates, and a changed rule updates only future tasks.
 
-### T21. Time tracking (Status: Not started)
+### T21. Time tracking (Status: Built, not yet tested)
 The `TimeEntry` table exists with no screen.
 - T21.1 Start and stop a timer on a task from anywhere in the app.
 - T21.2 Manual time entry and edit with a reason.

@@ -107,5 +107,39 @@ export async function seedOps(db: PrismaClient, i: OpsSeedInput): Promise<Record
 
   // One employee reaches five years of service in about six weeks, so the gratuity reminder has something to say.
   if (i.employees.mohan) await db.employee.update({ where: { id: i.employees.mohan }, data: { joinedOn: addMonthsUtc(new Date(today.getTime() + 41 * DAY), -60) } });
+
+  // ---- T21 time tracking ----
+  // About two weeks of finished time for the two consultants (weekdays only), a typed-in entry that was edited with a reason,
+  // some non-billable time, and a monthly hours budget for Acme that the tracked time is close to.
+  const IST = 330 * 60_000;
+  const people: Array<[string, string]> = [[staff.meera, clients.acme.id], [staff.karan, clients.zenith.id]];
+  let tracked = 0;
+  for (const [userId, clientId] of people) {
+    const tasks = await db.task.findMany({ where: { consultancyId: cid, clientId, assigneeId: userId, parentId: null }, orderBy: { dueDate: "asc" }, take: 3, select: { id: true, title: true } });
+    if (tasks.length === 0) continue;
+    for (let back = 1; back <= 12; back++) {
+      const day = at(-back);
+      if (day.getUTCDay() === 0 || day.getUTCDay() === 6) continue;
+      const parts = back % 3 === 0 ? [[0, 150], [1, 90]] : back % 2 === 0 ? [[1, 120], [2, 45]] : [[0, 195]];
+      for (const [ti, minutes] of parts as Array<[number, number]>) {
+        const task = tasks[ti % tasks.length]!;
+        const startedAt = new Date(day.getTime() - IST + (9 + ti * 3) * 3_600_000);
+        await db.timeEntry.create({ data: { taskId: task.id, userId, startedAt, endedAt: new Date(startedAt.getTime() + minutes * 60_000), minutes, billable: !(back % 5 === 0 && ti === 1), source: "TIMER" } });
+        tracked++;
+      }
+    }
+  }
+  // The payroll task is close to its 8 hour budget.
+  await db.timeEntry.createMany({ data: [180, 150, 75].map((minutes, n) => { const startedAt = new Date(at(-(n + 1)).getTime() - IST + 14 * 3_600_000); return { taskId: payroll.id, userId: staff.meera, startedAt, endedAt: new Date(startedAt.getTime() + minutes * 60_000), minutes, billable: true, source: "TIMER" }; }) });
+  tracked += 3;
+  // One typed-in entry that was corrected afterwards, with the reason kept.
+  const fixedAt = new Date(at(-2).getTime() - IST + 9 * 3_600_000);
+  await db.timeEntry.create({ data: { taskId: payroll.id, userId: staff.meera, startedAt: fixedAt, endedAt: new Date(fixedAt.getTime() + 60 * 60_000), minutes: 60, billable: true, source: "MANUAL", note: "Call with the plant HR", editedAt: now, editedById: i.adminId, editReason: "Call ran an hour, not 30 minutes" } });
+  tracked++;
+  // Acme's monthly hours: a little above what is tracked so far this month, so the "near the limit" warning shows.
+  const monthFrom = new Date(`${new Date(now.getTime() + IST).toISOString().slice(0, 7)}-01T00:00:00.000Z`);
+  const monthUsed = (await db.timeEntry.aggregate({ where: { task: { clientId: clients.acme.id }, startedAt: { gte: new Date(monthFrom.getTime() - IST) } }, _sum: { minutes: true } }))._sum.minutes ?? 0;
+  if (monthUsed > 0) await db.client.update({ where: { id: clients.acme.id }, data: { timeBudgetMinutes: Math.ceil((monthUsed * 1.15) / 60) * 60 } });
+  counts.timeEntries = tracked;
   return counts;
 }
