@@ -2,6 +2,9 @@
 // Called from resetDemo() after the HR data. Only ever writes rows that belong to the demo consultancy.
 import type { Client, PrismaClient } from "@prisma/client";
 import { getStore } from "@/lib/storage";
+import { COMPLIANCE_RULES } from "@/lib/compliance/rules";
+import { addMonthsUtc } from "@/lib/hr/dates";
+import { refreshComplianceTasks } from "@/lib/services/compliance";
 import { anchorDayFor } from "@/lib/tasks/rules";
 
 export interface OpsSeedInput {
@@ -78,5 +81,31 @@ export async function seedOps(db: PrismaClient, i: OpsSeedInput): Promise<Record
     ],
   });
   counts.taskTemplates = 2;
+
+  // ---- T20 compliance depth ----
+  // Every finished filing records the day it was filed; a few were filed late so the on-time view has something to show.
+  const finished = await db.task.findMany({ where: { consultancyId: cid, complianceKind: { in: ["PF", "ESI", "PT", "TDS", "LWF"] }, status: "DONE" }, select: { id: true, dueDate: true, completedAt: true, complianceKind: true, clientId: true }, orderBy: { dueDate: "asc" } });
+  let late = 0;
+  for (const t of finished) {
+    const lateBy = t.complianceKind === "ESI" && t.clientId === clients.acme.id && late < 1 ? 4 : t.complianceKind === "TDS" && t.clientId === clients.zenith.id && late < 2 ? 2 : 0;
+    if (lateBy) late++;
+    const filed = new Date(t.dueDate.getTime() + (lateBy ? lateBy : -1) * DAY);
+    await db.task.update({ where: { id: t.id }, data: { filedOn: filed, completedAt: new Date(filed.getTime() + 6 * 3_600_000) } });
+  }
+  counts.filingsRecorded = finished.length;
+
+  // Reminder-type rules switched on, and licences with renewal tasks (the refresh makes those tasks).
+  await db.clientComplianceOption.createMany({ data: [{ clientId: clients.acme.id, minWage: true, bonus: true, gratuity: true }, { clientId: clients.greenfield.id, bonus: true }] });
+  await db.clientRegistration.createMany({
+    data: [
+      { clientId: clients.acme.id, kind: "SHOPS_EST", number: "SE/KA/2019/4411", issuedOn: at(-320), expiresOn: at(45) },
+      { clientId: clients.acme.id, kind: "CLRA_LICENCE", number: "CLRA/BLR/882", issuedOn: at(-165), expiresOn: at(200) },
+      { clientId: clients.zenith.id, kind: "SHOPS_EST", number: "SE/MH/2020/7712", issuedOn: at(-345), expiresOn: at(20), note: "Renewal form is with the labour office" },
+    ],
+  });
+  for (const [client, who] of [[clients.acme, staff.meera], [clients.zenith, staff.karan], [clients.greenfield, staff.meera]] as const) await refreshComplianceTasks(client, who, now, COMPLIANCE_RULES, db);
+
+  // One employee reaches five years of service in about six weeks, so the gratuity reminder has something to say.
+  if (i.employees.mohan) await db.employee.update({ where: { id: i.employees.mohan }, data: { joinedOn: addMonthsUtc(new Date(today.getTime() + 41 * DAY), -60) } });
   return counts;
 }

@@ -34,6 +34,15 @@ export async function completeTask(taskId: string): Promise<void> {
   refresh(taskId);
 }
 
+/** Mark a filing as filed: the day it was made, and (admin only) a reason when there is no acknowledgement. */
+export async function markFiledAction(taskId: string, form: FormData): Promise<void> {
+  const ctx = await requireStaff();
+  const res = await setStatus(db, ctx, taskId, "DONE", { filedOn: str(form, "filedOn") || undefined, overrideReason: str(form, "overrideReason") });
+  if (!res.ok) redirect(`/app/tasks/${taskId}?error=${encodeURIComponent(res.error)}`);
+  await audit(ctx.consultancyId, ctx.userId, "task.complete", "Task", taskId, { filedOn: str(form, "filedOn") || null, override: !!str(form, "overrideReason").trim() });
+  refresh(taskId);
+}
+
 /** Moves a task to another column of the board (or back). */
 export async function moveTask(taskId: string, status: string): Promise<void> {
   const ctx = await requireStaff();

@@ -88,13 +88,14 @@ export function findMentions(body: string, people: readonly Mentionable[]): stri
 
 // ---- finishing a task ---------------------------------------------------------------------------------------------
 
-export interface DoneCheck { openSubtasks: number; openChecklist: number }
+export interface DoneCheck { openSubtasks: number; openChecklist: number; /** A filing with no acknowledgement attached (T20.5). */ ackMissing?: boolean }
 
 /** Why a task cannot be marked done yet (empty = it can). */
 export function completionBlockers(c: DoneCheck): string[] {
   const out: string[] = [];
   if (c.openSubtasks > 0) out.push(`${c.openSubtasks} sub-task${c.openSubtasks === 1 ? " is" : "s are"} not done yet`);
   if (c.openChecklist > 0) out.push(`${c.openChecklist} checklist item${c.openChecklist === 1 ? " is" : "s are"} not ticked yet`);
+  if (c.ackMissing) out.push("the acknowledgement is not attached (add it under Files as Acknowledgement)");
   return out;
 }
 

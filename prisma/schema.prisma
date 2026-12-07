@@ -34,6 +34,10 @@ enum ComplianceKind {
   PT
   TDS
   LWF
+  // T20: reminders rather than filings (no acknowledgement is required to finish them).
+  BONUS
+  MINWAGE
+  LICENCE
 }
 
 enum RequisitionStatus {
@@ -291,6 +295,8 @@ model Client {
   poshReports       PoshReport[]
   tasks          Task[]
   taskTemplates  TaskTemplate[]
+  complianceOption ClientComplianceOption?
+  registrations  ClientRegistration[]
   requisitions   Requisition[]
   invoices       Invoice[]
   featureSettings FeatureSetting[]
@@ -470,6 +476,8 @@ model Task {
   templateId     String?
   escalatedAt    DateTime?
   createdById    String?
+  // T20: the day a filing was actually made (the date on the acknowledgement); completedAt is when it was ticked off here.
+  filedOn        DateTime?
   createdAt      DateTime       @default(now())
 
   consultancy    Consultancy    @relation(fields: [consultancyId], references: [id], onDelete: Cascade)
@@ -1488,4 +1496,78 @@ model TaskTemplate {
 
   @@index([clientId])
   @@index([consultancyId])
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// M4 / T20: compliance depth. The statutory rule library (platform wide), a log of changes to it, per-client options for
+// the reminder-type rules, and licences and registrations that expire.
+// ---------------------------------------------------------------------------------------------------------------------
+
+// One row per version of a rule. A change is a new row with a later effectiveFrom: history is never overwritten. (kind, code,
+// state) names one rule; code is the kind unless a kind has several rules (TDS has a deposit and a quarterly return).
+model ComplianceRuleDef {
+  id            String         @id @default(cuid())
+  kind          ComplianceKind
+  code          String
+  state         String // "*" = every state
+  title         String
+  frequency     Json
+  effectiveFrom DateTime
+  // [{ "label": "Employee share", "value": "12% of PF wages" }]
+  rates         Json           @default("[]")
+  source        String?
+  note          String?
+  verified      Boolean        @default(false)
+  verifiedOn    DateTime?
+  active        Boolean        @default(true)
+  createdById   String?
+  updatedById   String?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  @@index([kind, state])
+}
+
+model ComplianceRuleChange {
+  id               String         @id @default(cuid())
+  ruleId           String?
+  kind             ComplianceKind
+  state            String
+  // CREATED | UPDATED | RETIRED | IMPORTED
+  action           String
+  summary          String
+  effectiveFrom    DateTime
+  affectedClients  Int            @default(0)
+  changedById      String?
+  createdAt        DateTime       @default(now())
+
+  @@index([createdAt])
+}
+
+// Which of the reminder-type rules apply to a client. Off until someone switches them on.
+model ClientComplianceOption {
+  clientId  String   @id
+  minWage   Boolean  @default(false)
+  bonus     Boolean  @default(false)
+  gratuity  Boolean  @default(false)
+  updatedAt DateTime @updatedAt
+
+  client    Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+}
+
+// A licence or registration that must be renewed: shops and establishment, contract labour licence and so on.
+model ClientRegistration {
+  id        String    @id @default(cuid())
+  clientId  String
+  // SHOPS_EST | CLRA_LICENCE | FACTORY | TRADE | OTHER
+  kind      String
+  number    String?
+  issuedOn  DateTime?
+  expiresOn DateTime
+  note      String?
+  createdAt DateTime  @default(now())
+
+  client    Client    @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([clientId, expiresOn])
 }

@@ -567,3 +567,40 @@ Apply the new migration first (`npm run db:deploy`), then `npm run demo:reset`. 
 **Not built:** drag-and-drop on the board, a requisition page panel for linked tasks (the link is stored; add `<LinkedTasks type="REQUISITION" ...>` to the requisition page after the branches merge), picking a link while creating a task, a typing-time mention picker, task notifications by email.
 
 **Done when:** a filing task has an attached challan and a comment thread, repeats next month, and escalates when overdue.
+
+## T20. Compliance depth
+Apply the two new migrations first (`npm run db:deploy`), then `npm run demo:reset`. To try the rule screens as the platform owner, set `PLATFORM_ADMIN_EMAILS=admin@demo.test` in the server settings and restart. The demo then has, for Acme: the yearly bonus, minimum wage and gratuity reminders switched on, a Shops and Establishment licence running out in 45 days and a contract labour licence in 200 days (with renewal tasks), and filings that were filed on time and a few filed late; Zenith has a licence running out in 20 days, so its renewal task is already overdue; Mohan Das reaches five years of service in about six weeks.
+
+**Rule library (T20.1, T20.2)**
+- [ ] Compliance > **Rules** lists each rule with its due-date pattern in words, rates, a red "Not yet checked" mark and "In force". PF and ESI are all states; Professional Tax shows Karnataka, Maharashtra, Tamil Nadu, Andhra Pradesh, Telangana, West Bengal and Gujarat; LWF Karnataka, Maharashtra and Tamil Nadu; TDS has a monthly deposit and a quarterly return (24Q); there is a yearly bonus and a twice-yearly minimum wage check. As a consultant or an admin who is not the platform owner you can read it all but there are no forms.
+- [ ] As the platform owner (email in `PLATFORM_ADMIN_EMAILS`) the page offers "Import the starter rules". Press it: the rules become editable and a change "imported" appears under Recent changes. Pressing it again is refused.
+- [ ] Add a version: kind Professional Tax, state Karnataka, title "Professional Tax (Karnataka)", takes effect on 1 Jan next year, monthly on the 25th, tick nothing else. It says how many clients are affected and how many filings still to come were moved. The rule card now shows two versions: the old one "In force" and the new one "Starts ...". A real-looking date that does not exist (31 Apr), a day of 40, a half-yearly rule with one date, or a second version with the same start date is refused with a plain message.
+- [ ] Open a Karnataka client's tasks (Tasks list): the Professional Tax filings due before the start date keep their old dates; those falling due on or after it show the 25th. A filing that is done or already past due does not change.
+- [ ] A version already in force: Edit shows its date and frequency greyed out ("add a newer version"); title, rates, source, note and the "Checked" tick can change. A version that has not started can be edited fully or withdrawn; withdrawing one in force is refused.
+
+**Notice when a rule changes (T20.6)**
+- [ ] After the change above, the admin's Inbox shows "Rule change: Professional Tax (Karnataka)" naming how many of that account's clients are affected and which. Recent changes lists it with the number of clients across all accounts and "Yours: ...". Run the save again with no change: nothing new is announced.
+
+**Filed on time or late (T20.4)**
+- [ ] Compliance opens on **Filed on time**: one row per client, a column per month (last 6, or 12), with "on time", "late", "overdue" and "open" counts, and a percentage per client and overall. The Acme ESI row shows one late filing; Zenith shows late TDS and an overdue one. "Late and overdue" lists them with how many days. Choosing a client filters everything.
+- [ ] Mark a filing filed with an earlier "Filed on" date: it counts on time. With a date after the due date: late by that many days. A future date is refused.
+
+**Acknowledgement before filed (T20.5)**
+- [ ] On an open PF filing, press "Mark done" in the list: you land on the task and it says the acknowledgement is not attached. Attach a PDF as Acknowledgement, set "Filed on", press "Mark as filed": it is done and the page says "Filed on ...".
+- [ ] As an admin on a filing with no acknowledgement a field "file without an acknowledgement" appears: with a reason of 5 or more characters it finishes the filing, adds a comment "Marked filed without an acknowledgement: ..." and an audit entry. As a consultant the field is not there. Bonus, minimum wage and licence reminders can be marked done without an acknowledgement.
+
+**Licences and reminders (T20.3, T20.7)**
+- [ ] Compliance > **Licences and options**: Acme lists two licences with days left; Zenith's shows red. Add a licence (Trade licence, runs out in 40 days): a task "Renew Trade licence ... (runs out ...)" appears in Tasks due 30 days before. Change the expiry date: the old open renewal task is replaced, not duplicated. Remove it: its open task goes. A finished renewal task is kept.
+- [ ] Switch "Yearly bonus" on for Zenith and save: a "Statutory bonus payment" task due 30 November appears (and "Minimum wage revision check" tasks on 1 April and 1 October for a client with that ticked). Switching it off does not delete tasks already made.
+- [ ] `npm run jobs:run -- --force` runs "gratuity-reminders": the Inbox of the admin and Meera shows "Mohan Das completes five years on ..." once. Run again: nothing new. Mohan's client must have "Gratuity milestones" ticked (Acme does).
+- [ ] The existing compliance reminders (7, 3, 1, 0 days, then every 3 days when late, admins told when overdue) cover renewal, bonus and minimum wage tasks too.
+
+**State coverage (T20.8)**
+- [ ] Compliance > **State coverage** lists every state and territory with Professional Tax and Labour Welfare Fund status: Karnataka, Maharashtra and Tamil Nadu "Covered, not yet checked" for both; Delhi, Haryana, Rajasthan, UP, Uttarakhand and Himachal "Not charged" for Professional Tax; Bihar and others "Not covered". After the platform owner ticks "Checked" on the Karnataka versions in force, Karnataka shows "Checked". A state where one of your clients is located but a rule is missing is called out at the top.
+
+**Access and switches**
+- [ ] With "Compliance calendar" switched off the Compliance menu entry disappears and the pages say it is switched off. A consultant sees only assigned clients on the on-time view and licence list. A consultant cannot call the rule actions (they are sent back to the Rules page).
+
+**Not built:** a minimum-wage table that flags employees paid under it, gratuity amounts, rule changes arriving automatically from a government feed, a per-state "checked on" history beyond the version's own date. Every date and rate in the starter library is unchecked: **confirm each with your CA before relying on it.**
+
+**Done when:** a Karnataka client gets the correct filings with correct dates, and a changed rule updates only future tasks.

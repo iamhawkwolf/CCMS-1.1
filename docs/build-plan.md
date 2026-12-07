@@ -270,8 +270,8 @@ Board and list on `/app/tasks`, a task page with comments (@mentions notify), fi
 
 **Done when:** a filing task has an attached challan and a comment thread, repeats next month, and escalates when overdue.
 
-### T20. Compliance depth (Status: Exists, to extend)
-Exists: generates tasks from registrations and state; refresh without duplicates.
+### T20. Compliance depth (Status: Built, not yet tested)
+The rules are now a library of versions (kind, state, due-date pattern, rates, an effective-from date and a checked mark), kept in the database once the platform owner imports the starter set; until then the starter rules in `src/lib/compliance/rules.ts` are used. The platform owner is an admin whose email is in `PLATFORM_ADMIN_EMAILS`. A new version applies to filings falling due on or after its date; saving tells the admins of affected clients and moves only filings still to come. Filings need an acknowledgement attached (admin override with a reason); the "Filed on time" view compares the filing date with the due date. Licences and registrations make a renewal task 30 days before they run out; bonus, minimum wage and gratuity reminders are switched on per client. **Every starter date and rate is unchecked (`verified: false`) and must be confirmed against the state notifications with a CA before clients rely on it**; the coverage list says which states have a rule and which are checked. Not built: a minimum-wage table that flags underpaid employees, gratuity amount calculation, automatic fetching of rule changes.
 - T20.1 Rule library for PF, ESI, Professional Tax by state, TDS, LWF, with due dates and rates.
 - T20.2 Rules maintenance screen for the platform owner, with an effective-from date on every rule.
 - T20.3 Minimum wage, gratuity and bonus reminders.

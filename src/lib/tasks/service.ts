@@ -2,10 +2,11 @@
 // clients, consultants only the ones they are assigned to. Client users never reach any of this.
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { clientScope, getClientFor, type Ctx } from "@/lib/auth/context";
+import { isFilingKind } from "@/lib/compliance/rules";
 import { parseDateInput } from "@/lib/hr/dates";
 import { queueSafely } from "@/lib/notify";
 import { getStore, type FileStore } from "@/lib/storage";
-import { formatDate } from "@/lib/time";
+import { formatDate, istToday } from "@/lib/time";
 import { FILE_TYPES_HELP, MAX_FILE_BYTES, detectFile, safeFileName } from "@/lib/vault/rules";
 import {
   LINK_LABEL, MAX_CHECKLIST, MAX_COMMENT, MAX_SUBTASKS, MAX_TITLE, anchorDayFor, completionBlockers, expandTemplate, findMentions, isKind, isLinkType, isRecurrence, isStatus,
@@ -179,7 +180,9 @@ export async function updateTask(db: Db, ctx: Ctx, id: string, i: TaskEdit): Pro
 }
 
 /** Marks a task done or moves it between columns. Finishing a repeating task creates the next one, exactly once. */
-export async function setStatus(db: Db, ctx: Ctx, id: string, status: string): Promise<Result<{ nextId: string | null }>> {
+export interface DoneOptions { /** The day the filing was made, as typed ("2026-12-05"); defaults to today. Filings only. */ filedOn?: string; /** An admin finishing a filing that has no acknowledgement says why. */ overrideReason?: string }
+
+export async function setStatus(db: Db, ctx: Ctx, id: string, status: string, opts: DoneOptions = {}): Promise<Result<{ nextId: string | null }>> {
   if (!isStatus(status)) return { ok: false, error: "Unknown status" };
   const t = await db.task.findFirst({ where: taskWhere(ctx, { id }), include: { children: { select: { id: true, title: true, status: true, dueDate: true, assigneeId: true } }, checklist: true } });
   if (!t) return { ok: false, error: "That task was not found" };
@@ -188,10 +191,25 @@ export async function setStatus(db: Db, ctx: Ctx, id: string, status: string): P
     return { ok: true, nextId: null };
   }
   if (t.status === "DONE") return { ok: true, nextId: null };
-  const blockers = completionBlockers({ openSubtasks: t.children.filter((c) => c.status !== "DONE").length, openChecklist: t.checklist.filter((c) => !c.done).length });
+  // A filing is finished only with its acknowledgement attached (T20.5); an admin can finish it without, giving a reason.
+  const filing = isFilingKind(t.complianceKind);
+  const ackMissing = filing && (await db.taskAttachment.count({ where: { taskId: id, kind: "ACKNOWLEDGEMENT" } })) === 0;
+  const others = completionBlockers({ openSubtasks: t.children.filter((c) => c.status !== "DONE").length, openChecklist: t.checklist.filter((c) => !c.done).length });
+  const reason = (opts.overrideReason ?? "").replace(/\s+/g, " ").trim();
+  const overridden = ackMissing && others.length === 0 && ctx.role === "ADMIN" && reason.length >= 5;
+  const blockers = overridden ? others : completionBlockers({ openSubtasks: t.children.filter((c) => c.status !== "DONE").length, openChecklist: t.checklist.filter((c) => !c.done).length, ackMissing });
   if (blockers.length) return { ok: false, error: `Not done yet: ${blockers.join(", ")}.` };
   const now = new Date();
-  await db.task.update({ where: { id }, data: { status: "DONE", completedAt: now } });
+  let filedOn: Date | null = null;
+  if (filing) {
+    const today = istToday(now);
+    const typed = opts.filedOn ? parseDateInput(opts.filedOn) : today;
+    if (typed === "invalid" || !typed) return { ok: false, error: "Enter the day the filing was made" };
+    if (typed.getTime() > today.getTime()) return { ok: false, error: "The filing date cannot be in the future" };
+    filedOn = typed;
+  }
+  await db.task.update({ where: { id }, data: { status: "DONE", completedAt: now, filedOn } });
+  if (overridden) await db.taskComment.create({ data: { taskId: id, authorId: ctx.userId, body: `Marked filed without an acknowledgement: ${reason}`.slice(0, 2000), mentions: [] } });
   const nextId = await spawnNext(db, t, t.children, t.checklist.map((c) => c.text));
   return { ok: true, nextId };
 }

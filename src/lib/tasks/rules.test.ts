@@ -108,3 +108,10 @@ describe("linkHref", () => {
     expect(linkHref("INVOICE", null)).toBeNull();
   });
 });
+
+describe("completionBlockers for filings (T20.5)", () => {
+  it("asks for the acknowledgement", () => {
+    expect(completionBlockers({ openSubtasks: 0, openChecklist: 0, ackMissing: true })).toEqual(["the acknowledgement is not attached (add it under Files as Acknowledgement)"]);
+    expect(completionBlockers({ openSubtasks: 0, openChecklist: 0, ackMissing: false })).toEqual([]);
+  });
+});

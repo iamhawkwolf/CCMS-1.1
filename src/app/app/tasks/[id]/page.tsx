@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireStaff } from "@/lib/auth/context";
 import { can } from "@/lib/auth/permissions";
+import { isFilingKind } from "@/lib/compliance/rules";
+import { istToday } from "@/lib/time";
 import { isoDate } from "@/lib/hr/dates";
 import { ATTACHMENT_KINDS, KIND_LABEL, LINK_LABEL, RECURRENCES, RECURRENCE_LABEL, STATUS_LABEL, isRecurrence } from "@/lib/tasks/rules";
 import { assignableUsers, linkLabels, linkText, taskFor } from "@/lib/tasks/service";
@@ -12,7 +14,7 @@ import { ActionForm } from "@/components/action-form";
 import { TasksTabs } from "@/components/tasks-tabs";
 import { Badge, ButtonLink, Card, DueBadge, ErrorLine, Field, PageHeader, fmtDate } from "@/components/ui";
 import {
-  addChecklistAction, addSubtaskAction, attachAction, commentAction, completeTask, deleteTaskAction, moveTask, reassignAction, removeAttachmentAction, removeChecklistAction, toggleChecklistAction, updateTaskAction,
+  addChecklistAction, addSubtaskAction, attachAction, commentAction, completeTask, deleteTaskAction, markFiledAction, moveTask, reassignAction, removeAttachmentAction, removeChecklistAction, toggleChecklistAction, updateTaskAction,
 } from "../actions";
 
 export const metadata: Metadata = { title: "Task" };
@@ -42,6 +44,8 @@ export default async function TaskPage({ params, searchParams }: { params: Promi
   const currentLink = t.linkedType && t.linkedId ? `${t.linkedType}:${t.linkedId}` : "";
   const openChecklist = t.checklist.filter((c) => !c.done).length;
   const openSubs = t.children.filter((c) => c.status !== "DONE").length;
+  const filing = isFilingKind(t.complianceKind);
+  const hasAck = t.attachments.some((a) => a.kind === "ACKNOWLEDGEMENT");
 
   return (
     <>
@@ -63,12 +67,24 @@ export default async function TaskPage({ params, searchParams }: { params: Promi
               <div className="flex flex-wrap gap-2">
                 {t.status !== "TODO" && <form action={moveTask.bind(null, id, "TODO")}><button className="btn btn-sm" type="submit">{done ? "Reopen" : "Back to to do"}</button></form>}
                 {t.status === "TODO" && <form action={moveTask.bind(null, id, "IN_PROGRESS")}><button className="btn btn-sm" type="submit">Start</button></form>}
-                {!done && <form action={completeTask.bind(null, id)}><button className="btn btn-sm btn-primary" type="submit">Mark done</button></form>}
+                {!done && !filing && <form action={completeTask.bind(null, id)}><button className="btn btn-sm btn-primary" type="submit">Mark done</button></form>}
               </div>
             </div>
+            {!done && filing && (
+              <form action={markFiledAction.bind(null, id)} className="mt-4 grid gap-3 border-t pt-4 sm:grid-cols-2" style={{ borderColor: "var(--glass-border)" }}>
+                <Field label="Filed on" hint="The date on the acknowledgement"><input className="input" type="date" name="filedOn" required defaultValue={isoDate(istToday(new Date()))} max={isoDate(istToday(new Date()))} /></Field>
+                <div className="text-sm">
+                  <div className="eyebrow mb-1">Acknowledgement</div>
+                  {hasAck ? <Badge tone="green">Attached</Badge> : <Badge tone="red">Not attached yet</Badge>}
+                  {!hasAck && <p className="faint mt-1 text-xs">A filing is marked filed only with its acknowledgement. Attach it under Files, kind Acknowledgement.</p>}
+                </div>
+                {!hasAck && ctx.role === "ADMIN" && <div className="sm:col-span-2"><Field label="Admin only: file without an acknowledgement" hint="Say why (at least 5 characters). It is recorded in the comments and the audit log."><input className="input" name="overrideReason" maxLength={200} placeholder="Nil return: no acknowledgement issued" /></Field></div>}
+                <div className="sm:col-span-2"><button className="btn btn-sm btn-primary" type="submit">Mark as filed</button></div>
+              </form>
+            )}
             {!done && (openSubs > 0 || openChecklist > 0) && <p className="dim mt-3 text-sm">To finish: {[openSubs ? `${openSubs} sub-task${openSubs === 1 ? "" : "s"}` : "", openChecklist ? `${openChecklist} checklist item${openChecklist === 1 ? "" : "s"}` : ""].filter(Boolean).join(" and ")} still open.</p>}
             {isRecurrence(t.recurrence) && !done && <p className="faint mt-3 text-xs">Finishing this makes the next one ({RECURRENCE_LABEL[t.recurrence].toLowerCase()}) automatically.</p>}
-            {done && t.completedAt && <p className="faint mt-3 text-xs">Finished on {fmtDate(t.completedAt)}.</p>}
+            {done && t.completedAt && <p className="faint mt-3 text-xs">{filing && t.filedOn ? `Filed on ${fmtDate(t.filedOn)}, ticked off here on ${fmtDate(t.completedAt)}.` : `Finished on ${fmtDate(t.completedAt)}.`}</p>}
           </Card>
 
           <Card>
