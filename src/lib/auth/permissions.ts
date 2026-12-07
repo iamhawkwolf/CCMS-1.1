@@ -9,7 +9,9 @@ export type Action = "team.manage" | "clients.create" | "clients.assign" | "sett
   // M4: moving many tasks between people at once.
   | "tasks.bulk"
   // M5: setting up, preparing and sending the monthly report to a client.
-  | "reports.manage";
+  | "reports.manage"
+  // M6: the delivery screen for notifications: failures, retries and unsubscribed addresses.
+  | "notifications.manage";
 
 export const ACTION_ROLES: Record<Action, readonly Role[]> = {
   "team.manage": ["ADMIN"],
@@ -25,6 +27,7 @@ export const ACTION_ROLES: Record<Action, readonly Role[]> = {
   "vault.purge": ["ADMIN"],
   "tasks.bulk": ["ADMIN"],
   "reports.manage": ["ADMIN"],
+  "notifications.manage": ["ADMIN"],
 };
 
 export const can = (role: Role, action: Action): boolean => ACTION_ROLES[action].includes(role);

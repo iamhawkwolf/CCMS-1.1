@@ -364,7 +364,8 @@ Exists: requisition list, raise requisition, review profiles.
 
 ## M6. Launch
 
-### T25. Notifications engine, finished (Status: Exists, to extend)
+### T25. Notifications engine, finished (Status: Built, not yet tested)
+Built in M6: preferences enforced on send (channel, quiet hours, muted types), email unsubscribe link and page, delivery/failure screen with retry, inbox filters and paging, setup guide `docs/notifications-setup.md`. Meta template submission and provider keys need your own accounts.
 Exists: in-app inbox, WhatsApp through templates (printed, not sent, until Meta is set up), reminder jobs.
 - T25.1 Email channel through the provider from T3.
 - T25.2 All WhatsApp templates written, submitted to Meta (`npm run templates:print`) and approved; webhook set.

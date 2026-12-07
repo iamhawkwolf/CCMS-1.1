@@ -17,7 +17,7 @@ const initialsOf = (name: string): string => name.split(/\s+/).filter(Boolean).s
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const ctx = await requireStaff();
   const [unread, rows] = await Promise.all([
-    db.notification.count({ where: { channel: "IN_APP", to: ctx.userId, readAt: null } }),
+    db.notification.count({ where: { channel: "IN_APP", to: ctx.userId, readAt: null, status: { not: "SKIPPED" } } }),
     db.featureSetting.findMany({ where: { consultancyId: ctx.consultancyId }, select: { scope: true, key: true, enabled: true } }),
   ]);
   const account: SettingMap = {};

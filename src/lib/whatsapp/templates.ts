@@ -128,7 +128,7 @@ export const TEMPLATES = {
   },
   compliance_alert: {
     metaName: "ccms_compliance_alert",
-    body: "{{1}} reminder: {{2}} for {{3}} is due on {{4}} ({{5}}).",
+    body: "Reminder from {{1}}: {{2}} for {{3}} is due on {{4}} ({{5}}).",
     params: [
       { key: "consultancy", example: "Acme HR Advisors" },
       { key: "title", example: "PF contribution and ECR" },
@@ -139,7 +139,7 @@ export const TEMPLATES = {
   },
   monthly_report: {
     metaName: "ccms_monthly_report",
-    body: "Hello from {{1}}: the {{2}} report for {{3}} is ready. You can read and download it here: {{4}}",
+    body: "Hello from {{1}}: the {{2}} report for {{3}} is ready. You can read and download it here: {{4}} Thank you.",
     params: [
       { key: "consultancy", example: "Acme HR Advisors" },
       { key: "month", example: "November 2026" },

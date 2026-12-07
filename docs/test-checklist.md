@@ -781,3 +781,29 @@ Sign in as the demo client user (Acme) at the portal; the staff side is **Portal
 **Switches (T27.8)** Settings > Features now has "Client file uploads" and "Client approvals" under the client portal, each switchable for the account and per client. Switching one off hides its link and its page ("Not available") for that client only; switching the portal off hides everything.
 
 **Not built:** an "ask the client to approve" button on the invoice, offer and attendance screens themselves (use Portal > Approvals; the link field covers invoices; requisition and offer records are M2); uploads larger than 4 MB (needs direct-to-storage upload, T7.3); client users replying to a request thread (one comment with the answer); a client-side search.
+
+## T25. Notifications engine
+
+Needs the app running with a database. With `EMAIL_PROVIDER=console` the email body is printed in the server log instead of sent.
+
+**Preferences (T25.4)**
+- [ ] Inbox > Preferences: turn Email off, save, then trigger something that emails you (e.g. assign yourself a task as another user). The row appears in Inbox > Delivery counts as *skipped*, nothing is emailed. Turn it back on.
+- [ ] Set quiet hours that include the current Indian hour: the next email stays *waiting* and goes out after the end hour. Setting only one end, or the same hour twice, is refused.
+- [ ] Mute "Tasks given to me": no email or WhatsApp for assignments, the bell still shows them. Turn the bell off: new notices stop appearing and the unread count ignores them.
+- [ ] A client user does the same in the portal under Notifications and is held to it.
+
+**Unsubscribe and STOP (T25.5)**
+- [ ] An email to a client user has "To stop getting these emails, open ..." at the foot; an email to staff does not.
+- [ ] Open the link: a page asks to confirm; nothing changes until Unsubscribe is pressed. Afterwards new emails to that address are *skipped* ("unsubscribed"). An edited or truncated link says "This link is not valid".
+- [ ] Inbox > Delivery lists the address; **Allow emails again** removes it and email resumes. Only addresses this consultancy has emailed are listed.
+- [ ] WhatsApp STOP reply still blocks that number (unchanged).
+
+**Delivery screen (T25.3)** (admin only; a consultant does not see the tab and `?tab=delivery` shows the inbox)
+- [ ] With the email key missing and `EMAIL_PROVIDER=resend`, messages fail; they appear under "Needs a look" with "Email is not connected yet" and the fix. After fixing the key, **Retry now** or **Retry all failed** sends them; the action is in the audit log.
+- [ ] An invalid phone number shows "not a valid Indian mobile number" with no Retry button.
+
+**Inbox (T25.6)** Filter by kind, Unread only, Mark all read, and **Older** show the next 30. Skipped (bell-off) notices never appear.
+
+**Real delivery (T25.1, T25.2)** After following `docs/notifications-setup.md`: a real email and a real WhatsApp template message reach a test number; WhatsApp reply STOP is recorded.
+
+**Not built:** per-consultancy unsubscribe lists; push notifications; a digest email; automatic opt-out from email bounces (the Resend bounce webhook records the bounce but does not add to the unsubscribe list); submitting templates to Meta from inside the app (done by hand in WhatsApp Manager).

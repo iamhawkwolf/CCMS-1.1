@@ -1801,3 +1801,10 @@ model NotificationPref {
 
   user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
+
+// T25.5: addresses that unsubscribed from our emails through the link in the message. We never email these again. Lowercase.
+model EmailOptOut {
+  email     String   @id
+  reason    String?
+  createdAt DateTime @default(now())
+}

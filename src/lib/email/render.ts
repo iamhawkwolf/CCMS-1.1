@@ -14,7 +14,7 @@ export type EmailContent =
   | { kind: "password_reset"; name: string; url: string; minutes: number }
   | { kind: "password_changed"; name: string; signInUrl: string }
   | { kind: "share_link"; fromName: string; title: string; note: string | null; url: string; expiresOn: string | null }
-  | { kind: "notice"; title: string; body: string; url: string | null; label: string | null }
+  | { kind: "notice"; title: string; body: string; url: string | null; label: string | null; /** For people outside the consultancy: a link to stop these emails. */ unsubscribeUrl?: string | null }
   | { kind: "test"; name: string };
 
 export interface Rendered { subject: string; html: string; text: string }
@@ -106,7 +106,7 @@ export function renderEmail(c: EmailContent, brand: Brand): Rendered {
         foot: ["The link is for you. Please do not forward it."],
       });
     case "notice":
-      return layout(brand, { subject: c.title, heading: c.title, paragraphs: c.body ? [c.body] : [], button: c.url ? { label: c.label ?? "Open", url: c.url } : null });
+      return layout(brand, { subject: c.title, heading: c.title, paragraphs: c.body ? [c.body] : [], button: c.url ? { label: c.label ?? "Open", url: c.url } : null, foot: c.unsubscribeUrl ? [`To stop getting these emails, open ${c.unsubscribeUrl}`] : undefined });
     case "test":
       return layout(brand, { subject: "Test email from Banyanroot", heading: "Email is working", paragraphs: [`Hello ${c.name},`, "This is a test message. If you can read it, your email settings are right."] });
   }
