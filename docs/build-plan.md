@@ -324,7 +324,7 @@ Exists: GST invoices with CGST, SGST, IGST split, numbering, part payments, invo
 
 ## M5. Reports and portal
 
-### T23. Analytics (Status: Exists, to extend)
+### T23. Analytics (Status: Built, not yet tested)
 Exists: dashboard numbers and charts.
 - T23.1 Per-client report: open requisitions, profiles pending review, time to fill, ageing.
 - T23.2 Hiring funnel per requisition and per client with conversion at each stage.

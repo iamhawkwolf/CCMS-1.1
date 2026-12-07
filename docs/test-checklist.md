@@ -715,3 +715,27 @@ Apply the new migration first (`npm run db:deploy`), then `npm run demo:reset`. 
 - [ ] A new consultancy's Clients (admin) and Invoices lists show a button for the first step.
 
 **Not built:** bulk change of stage, tagging and delete-to-bin (candidates and requisitions are M2 code: wire up after merge; tasks and invoices have status change, reassign and send); activity timeline on candidate and requisition pages (post-merge); empty-state buttons on the requisition list (M2).
+
+## T23. Analytics
+
+**Open it:** the **Reports** link in the top bar (needs the "Reports and analytics" switch; each tab also needs its own module: hiring, billing, compliance calendar, staff profiles). Client users have no reports.
+
+**Filters and export (T23.8)**
+- [ ] Period menu (last 30 or 90 days, this month, this financial year from 1 April, last 12 months, or your own dates) and the client menu change every number on the tab; the line under the filters shows the exact dates. A backwards or unreadable custom range falls back to 90 days instead of an error.
+- [ ] Every chart has a "Table view" under it with the same numbers. **Download as Excel (CSV)** gives one file with all the tables of that tab; it opens in Excel with ₹ amounts as plain numbers, and appears in the audit log as "Exported". A consultant gets only their own clients' numbers; a client id from another consultancy gives "Not found".
+
+**Hiring (T23.1 to T23.3)**
+- [ ] Per client: open requisitions, profiles waiting for review, requisitions filled, average days to fill and age of the oldest open requisition. Check one client against its requisitions page by hand. In the demo, Acme's numbers should match the requisition list.
+- [ ] Funnel: counts fall step by step (submitted, shortlisted, interview, offered, joined) and a profile rejected after shortlisting still counts at shortlisted. "Of previous" and "of all submitted" percentages are right for the counts shown.
+- [ ] "Average days to fill" is from the day the requisition was raised to the day its first candidate joined; a requisition with nobody joined is left out. The funnel per requisition and the age buckets (0 to 15, 16 to 30, 31 to 60, over 60 days) match the requisitions.
+- [ ] "By who submitted the profile" and "by where the requisition came from" show submitted, reached interview, offered and joined. A candidate source (job board, referral) is not on a profile yet, so it is not shown.
+
+**Business (T23.4, T23.5)**
+- [ ] Revenue per client counts invoices issued in the period before GST, leaving out drafts and cancelled ones; Collected counts payments dated in the period; Receivable and Overdue are as of today, net of payments, credit notes and TDS. They agree with Invoices and with Billing > Ageing.
+- [ ] "Revenue against tracked hours" (needs time tracking on) shows hours tracked, billable hours and revenue per tracked hour for each client. A client with no time shows a dash.
+
+**Compliance (T23.6)** On-time rate uses the same rule as Compliance > Tracking (filed on or before the due date, using the "filed on" date). Per client, per filing and by month due agree with that screen for the same period.
+
+**HR (T23.7)** Headcount at the start and now, joiners (joined date in the period), leavers (exit date in the period) and attrition (leavers over the average of start and end headcount). Approved leave by type, by month the leave starts, and by weekday. Employees with no joined date count as present throughout.
+
+**Not built:** a candidate source or recruiter field on profiles (the reports use who submitted the profile and where the requisition came from; add a source field with the M2 candidate database and group by it in `performanceBy`); costs and salaries (revenue per hour is revenue, not profit); per-client module switches inside a report (a tab is shown when the module is on for the account); saving a report view (use your browser bookmark, the address holds the filters); charts are not printable pages (the monthly branded PDF is T24).
