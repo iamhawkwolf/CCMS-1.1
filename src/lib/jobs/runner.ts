@@ -1,6 +1,7 @@
 // Job runner. Safe to call from several places at once (a worker loop, an HTTP cron hit, a manual run):
 // each job takes a short database lease before running, so it never runs twice at the same moment,
 // and each job has a minimum interval, so calling the runner every minute is cheap.
+import { runRetentionJob } from "./retention";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { deliverPending } from "@/lib/notify";
@@ -26,6 +27,7 @@ export interface JobDef { name: string; everyMinutes: number; run: (now: Date) =
 export const JOBS: readonly JobDef[] = [
   { name: "calendar-rollover", everyMinutes: 6 * 60, run: runCalendarRollover },
   { name: "cleanup", everyMinutes: 24 * 60, run: runCleanup },
+  { name: "retention", everyMinutes: 24 * 60, run: runRetentionJob },
   { name: "compliance-alerts", everyMinutes: 60, run: runComplianceAlerts },
   { name: "review-reminders", everyMinutes: 60, run: runReviewReminders },
   { name: "task-reminders", everyMinutes: 60, run: runTaskReminders },
@@ -44,7 +46,7 @@ export const JOBS: readonly JobDef[] = [
     everyMinutes: 1,
     run: async (now) => {
       // Drain up to a few batches per pass so a backlog clears quickly.
-      const total = { claimed: 0, sent: 0, retried: 0, failed: 0, skipped: 0, waitingOnConfig: 0 };
+      const total = { claimed: 0, sent: 0, retried: 0, failed: 0, skipped: 0, waitingOnConfig: 0, deferred: 0 };
       for (let i = 0; i < 5; i++) {
         const s = await deliverPending({ now });
         for (const k of Object.keys(total) as Array<keyof typeof total>) total[k] += s[k];

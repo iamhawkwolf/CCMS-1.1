@@ -807,3 +807,23 @@ Needs the app running with a database. With `EMAIL_PROVIDER=console` the email b
 **Real delivery (T25.1, T25.2)** After following `docs/notifications-setup.md`: a real email and a real WhatsApp template message reach a test number; WhatsApp reply STOP is recorded.
 
 **Not built:** per-consultancy unsubscribe lists; push notifications; a digest email; automatic opt-out from email bounces (the Resend bounce webhook records the bounce but does not add to the unsubscribe list); submitting templates to Meta from inside the app (done by hand in WhatsApp Manager).
+
+## T28. Privacy and DPDP
+
+Admin: **Settings > Privacy and data**. A consultant does not get the page (redirected).
+
+**Policy pages (T28.1)** `/privacy` and `/terms` open without signing in and show the date; the text has `[square brackets]` to fill in. The employee joining-document link shows the consent sentence and a link to the privacy policy.
+
+**Consent register (T28.2)** After an employee uploads a document through a joining link, the register lists them once ("employment records", "upload link", wording 2026-12); uploading again adds no second row. Filter by name or kind. **Mark withdrawn** shows the date.
+
+**Retention (T28.3)** Shows four kinds with periods and on/off. Defaults: sent notices and unused resume uploads on, rejected candidates and former employees off. A period below the minimum is refused. With "Rejected candidates" on and a short period, run the job (`/api/cron` or the runner with `retention`): old rejected profiles disappear and each shows in "Requests handled" as a retention entry with initials only. Candidates who joined as employees are never removed this way.
+
+**Erase (T28.4)** Search a candidate by name, choose, give a reason and type ERASE. Afterwards: the profile is gone from its requisition, the resume file is gone from storage, the person no longer appears in search, messages sent to their email or phone are gone, and "Requests handled" has one line (initials like `P*** N***`, the reason). Without the reason or the word ERASE nothing happens. Repeat for an employee: the record remains as "Former employee (erased)" with dates and pay history; their documents, notes and ID numbers are gone; a candidate profile they came from is also gone. A candidate who became an employee cannot be erased on their own (message says so). A consultant cannot reach clients not assigned to them; another consultancy's person is never found.
+
+**Export (T28.5)** "Download their data" gives a JSON file with details, history, documents list and consents; PAN, Aadhaar and bank show only the last four characters. It is listed in "Requests handled" and in the access log.
+
+**Access log (T28.6)** Download a resume and a vault document, reveal a PAN, export a report CSV: each appears with who and when, newest first; filter by kind; **Older** pages.
+
+**Client storage (T28.8)** Mark a client "own storage": the badge shows. (No screen sends data to an outside AI today, so the effect is the guard; `src/lib/privacy/rules.test.ts` covers it.)
+
+**Not built:** see docs/privacy-and-security.md.

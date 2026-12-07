@@ -218,5 +218,15 @@ export async function seedOps(db: PrismaClient, i: OpsSeedInput): Promise<Record
     await db.clientUpload.create({ data: { consultancyId: cid, clientId: clients.acme.id, category: "ATTENDANCE", title: "Attendance, last month", note: "Includes the overtime sheet.", fileKey: key, fileName: "attendance.pdf", contentType: "application/pdf", size: 32, uploadedById: portalUser.id, createdAt: at(-7) } });
   }
   counts.portalItems = 3;
+
+  // T28: a couple of consent entries and a retention choice so the privacy screens are not empty.
+  await db.consentRecord.createMany({
+    data: [
+      { consultancyId: cid, subjectKind: "EMPLOYEE", subjectId: null, subjectLabel: "Priya", purpose: "employment_records", textVersion: "2026-12", source: "upload_link", givenAt: at(-12) },
+      { consultancyId: cid, subjectKind: "EMPLOYEE", subjectId: null, subjectLabel: "Rahul", purpose: "employment_records", textVersion: "2026-12", source: "upload_link", givenAt: at(-5) },
+    ],
+  });
+  await db.retentionRule.create({ data: { consultancyId: cid, recordType: "rejected_candidates", months: 24, enabled: false } });
+  counts.privacyItems = 3;
   return counts;
 }

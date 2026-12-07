@@ -376,7 +376,8 @@ Exists: in-app inbox, WhatsApp through templates (printed, not sent, until Meta 
 
 **Done when:** a real WhatsApp and a real email reach a test number, with retries visible when one fails.
 
-### T28. Privacy and DPDP (Status: Not started)
+### T28. Privacy and DPDP (Status: Built, not yet tested)
+Built in M6: see `docs/privacy-and-security.md`. Candidate-side consent wiring waits for the M2 merge.
 - T28.1 Privacy policy and terms pages, and a consent line on candidate and employee upload links.
 - T28.2 Consent register (from T6.8): who agreed to what, and when.
 - T28.3 Retention periods per record type with a clean-up job.

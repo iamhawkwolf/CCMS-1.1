@@ -203,6 +203,9 @@ model Consultancy {
   notifications    Notification[]
   auditLogs        AuditLog[]
   emailLogs        EmailLog[]
+  consentRecords   ConsentRecord[]
+  retentionRules   RetentionRule[]
+  privacyRequests  PrivacyRequest[]
   docTemplates     DocTemplate[]
   generatedDocs    GeneratedDoc[]
 }
@@ -307,6 +310,8 @@ model Client {
   monthlyReports MonthlyReport[]
   clientUploads  ClientUpload[]
   approvals      Approval[]
+  // T28.8: SHARED = our storage; OWN = the client's own storage, whose data is never sent to a third-party AI service.
+  storageMode       String                  @default("SHARED")
   // T21: hours agreed per month for this client; staff are warned as the tracked time nears it.
   timeBudgetMinutes Int?
   complianceOption ClientComplianceOption?
@@ -1807,4 +1812,56 @@ model EmailOptOut {
   email     String   @id
   reason    String?
   createdAt DateTime @default(now())
+}
+
+// T28.2: who agreed to what, and when. A person is named by kind and id (a candidate, an employee, a client user) plus a label that
+// is blanked if they are erased. The text version says which wording they saw.
+model ConsentRecord {
+  id            String    @id @default(cuid())
+  consultancyId String
+  subjectKind   String // CANDIDATE | EMPLOYEE | CLIENT_USER
+  subjectId     String?
+  subjectLabel  String
+  purpose       String // see CONSENT_PURPOSES
+  textVersion   String
+  source        String // upload_link | portal | staff_recorded
+  givenAt       DateTime  @default(now())
+  withdrawnAt   DateTime?
+  recordedById  String?
+
+  consultancy Consultancy @relation(fields: [consultancyId], references: [id], onDelete: Cascade)
+
+  @@index([consultancyId, givenAt])
+  @@index([subjectKind, subjectId])
+}
+
+// T28.3: how long to keep a kind of record. No row means the built-in default for that kind.
+model RetentionRule {
+  id            String      @id @default(cuid())
+  consultancyId String
+  recordType    String
+  months        Int
+  enabled       Boolean     @default(false)
+  updatedAt     DateTime    @default(now()) @updatedAt
+  consultancy   Consultancy @relation(fields: [consultancyId], references: [id])
+
+  @@unique([consultancyId, recordType])
+}
+
+// T28.4, T28.5: a request to erase or export a person's data, and what was done. Holds only a masked label, never the person's details.
+model PrivacyRequest {
+  id            String   @id @default(cuid())
+  consultancyId String
+  kind          String // ERASE | EXPORT | RETENTION
+  subjectKind   String
+  subjectRef    String // the id the record had; the record itself may be gone
+  maskedLabel   String
+  reason        String?
+  requestedById String?
+  doneAt        DateTime @default(now())
+  result        Json?
+
+  consultancy Consultancy @relation(fields: [consultancyId], references: [id], onDelete: Cascade)
+
+  @@index([consultancyId, doneAt])
 }
