@@ -137,6 +137,16 @@ export const TEMPLATES = {
       { key: "when", example: "in 3 days" },
     ],
   },
+  monthly_report: {
+    metaName: "ccms_monthly_report",
+    body: "Hello from {{1}}: the {{2}} report for {{3}} is ready. You can read and download it here: {{4}}",
+    params: [
+      { key: "consultancy", example: "Acme HR Advisors" },
+      { key: "month", example: "November 2026" },
+      { key: "client", example: "Acme Textiles" },
+      { key: "link", example: "https://app.example.in/r/abc123" },
+    ],
+  },
 } as const satisfies Record<string, TemplateDef>;
 
 export type TemplateKey = keyof typeof TEMPLATES;

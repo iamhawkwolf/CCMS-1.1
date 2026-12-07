@@ -739,3 +739,23 @@ Apply the new migration first (`npm run db:deploy`), then `npm run demo:reset`. 
 **HR (T23.7)** Headcount at the start and now, joiners (joined date in the period), leavers (exit date in the period) and attrition (leavers over the average of start and end headcount). Approved leave by type, by month the leave starts, and by weekday. Employees with no joined date count as present throughout.
 
 **Not built:** a candidate source or recruiter field on profiles (the reports use who submitted the profile and where the requisition came from; add a source field with the M2 candidate database and group by it in `performanceBy`); costs and salaries (revenue per hour is revenue, not profit); per-client module switches inside a report (a tab is shown when the module is on for the account); saving a report view (use your browser bookmark, the address holds the filters); charts are not printable pages (the monthly branded PDF is T24).
+
+## T24. Monthly branded report
+
+**Set up (T24.5)** (admin) Reports > **Monthly report**. Per client: "Set up the monthly report": switch on, the day to send (2 to 28), whether it waits for your approval, email addresses and WhatsApp numbers. A day of 1 or 31, a bad email or phone number, or switching it on with nobody to send to is refused with a plain message. Consultants see the history for their clients but cannot set up or send.
+
+**Preview and note (T24.1 to T24.3)**
+- [ ] Pick a month and **Prepare / preview** for Acme: a draft opens with Compliance (on time, late, overdue and the late ones listed), Hiring (raised, open, submitted, joined with names, waiting for review), Invoices (issued, received, outstanding, overdue) and People (headcount, joiners, leavers). Check a few numbers against the Compliance, Requisitions, Invoices and Employees screens for that month. A section is missing for a client with that module switched off.
+- [ ] **Open the PDF**: a branded PDF with the logo, name, address and colour, the note first, then the sections. Names containing `|`, `*` or `#` print as typed.
+- [ ] Write a note and **Save note**; it shows above the numbers on screen and in the PDF. **Refresh the numbers** after changing data. A sent report has no note box and cannot be changed.
+
+**Send (T24.4)**
+- [ ] **Send now**: status becomes "sent"; "n emails queued, n WhatsApp messages queued" and the report is in the portal. Sending again says it was already sent. The email says the report is ready with a link; the link opens a page for the client with the summary and a PDF download, and works without signing in. A draft's link shows nothing (404).
+- [ ] WhatsApp needs the template `ccms_monthly_report`, approved in Meta (`npm run templates:print`), and the site address (`APP_URL`). Without `APP_URL` the report still sends and says why the WhatsApp message was left out. With the client's WhatsApp reminders switched off the message is skipped.
+- [ ] **On the day**: the hourly job drafts last month's report on the 1st; on the send day it sends it (or, with "wait for me to approve", reminds the admins in the inbox instead). Run it twice: nothing is sent twice. The demo's Acme report for last month is already sent; Zenith's is a draft waiting for approval.
+
+**In the portal (T24.4)** Sign in as a client user (Acme): **Reports** appears in the top bar once a report is sent; the month opens the report page, "Download PDF" gives the same file as staff see. A client user can reach only their own company's reports. Nothing appears for a draft. A client with the portal or reports switched off sees "Not available".
+
+**History (T24.6)** Each client's card lists its reports with month, status, sent date and a PDF link, newest first.
+
+**Not built:** the PDF is not attached to the email (the provider has no attachments; the email carries a secret link to it instead); the secret link has no expiry or revoke (a new report has a new link); editing numbers by hand (the note is the place for commentary); reports for the current month (only completed months); quarterly or yearly reports.

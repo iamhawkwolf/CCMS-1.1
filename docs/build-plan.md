@@ -337,7 +337,7 @@ Exists: dashboard numbers and charts.
 
 **Done when:** a client's report shows time to fill and funnel numbers that match the underlying records.
 
-### T24. Monthly branded report (Status: Not started)
+### T24. Monthly branded report (Status: Built, not yet tested)
 - T24.1 Compile per client: compliance filed on time, requisitions and placements, pending items, invoices, headcount.
 - T24.2 Branded PDF with the consultancy's logo (T4).
 - T24.3 Preview and edit a summary note before sending.

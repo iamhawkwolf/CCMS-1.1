@@ -30,7 +30,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
   const clientId = clients.some((c) => c.id === sp.client) ? sp.client! : "";
   const f: Filters = { range, clientId: clientId || null };
   const query = `${rangeQuery(range)}${clientId ? `&client=${clientId}` : ""}`;
-  const monthlyOn = false; // switched on with T24
+  const monthlyOn = true;
 
   return (
     <>

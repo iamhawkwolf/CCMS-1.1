@@ -10,6 +10,7 @@ import { signOut } from "../actions-auth";
 export default async function PortalLayout({ children }: { children: React.ReactNode }) {
   const ctx = await requireClientUser();
   const sharedDocs = await db.vaultDoc.count({ where: { consultancyId: ctx.consultancyId, ...clientVisibleWhere(ctx.clientId) } });
+  const sentReports = await db.monthlyReport.count({ where: { consultancyId: ctx.consultancyId, clientId: ctx.clientId, status: "SENT" } });
   const [client, brand] = await Promise.all([
     db.client.findUniqueOrThrow({ where: { id: ctx.clientId }, select: { name: true } }),
     db.consultancy.findUniqueOrThrow({ where: { id: ctx.consultancyId }, select: { id: true, logoKey: true, logoUpdatedAt: true, brandColor: true } }),
@@ -27,6 +28,7 @@ export default async function PortalLayout({ children }: { children: React.React
           </span>
         </div>
         <div className="flex items-center gap-2">
+          {sentReports > 0 && <Link href="/portal/reports" className="btn btn-sm">Reports</Link>}
           {sharedDocs > 0 && <Link href="/portal/documents" className="btn btn-sm">Documents</Link>}
           <form action={signOut}><button className="btn btn-sm" type="submit">Sign out</button></form>
         </div>

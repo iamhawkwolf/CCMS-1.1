@@ -10,6 +10,8 @@ import { COMPLIANCE_RULES } from "@/lib/compliance/rules";
 import { addMonthsUtc } from "@/lib/hr/dates";
 import { refreshComplianceTasks } from "@/lib/services/compliance";
 import { anchorDayFor } from "@/lib/tasks/rules";
+import { previousPeriod as previousReportPeriod } from "@/lib/reports/rules";
+import { generateReport } from "@/lib/reports/service";
 
 export interface OpsSeedInput {
   consultancyId: string;
@@ -186,5 +188,20 @@ export async function seedOps(db: PrismaClient, i: OpsSeedInput): Promise<Record
     await db.invoice.update({ where: { id: zOverdue.id }, data: { status: "PARTIALLY_PAID" } });
     counts.creditNotes = 1;
   }
+  // T24: Acme gets the monthly report on the 5th (last month's is already sent and sits in the portal); Zenith has a draft waiting for a note.
+  const lastMonth = previousReportPeriod(now);
+  await db.reportPlan.createMany({
+    data: [
+      { consultancyId: cid, clientId: clients.acme.id, enabled: true, sendDay: 5, emails: ["hr@acme.example"], whatsapp: [] },
+      { consultancyId: cid, clientId: clients.zenith.id, enabled: true, sendDay: 7, holdForApproval: true, emails: ["accounts@zenith.example"], whatsapp: [] },
+    ],
+  });
+  const acmeReport = await generateReport(db, cid, clients.acme.id, lastMonth, i.adminId, now);
+  if (acmeReport.ok) {
+    await db.monthlyReport.update({ where: { id: acmeReport.id }, data: { status: "SENT", sentAt: at(-2), sentById: i.adminId, sentTo: { emails: ["hr@acme.example"], whatsapp: [] }, summaryNote: "A steady month. The ESI filing ran four days late because the portal was down; it is now filed. Two candidate profiles are waiting for your review." } });
+    await db.reportPlan.update({ where: { clientId: clients.acme.id }, data: { lastPeriod: lastMonth } });
+  }
+  await generateReport(db, cid, clients.zenith.id, lastMonth, i.adminId, now);
+  counts.monthlyReports = 2;
   return counts;
 }

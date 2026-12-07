@@ -302,6 +302,8 @@ model Client {
   tasks          Task[]
   taskTemplates  TaskTemplate[]
   feePlan        FeePlan?
+  reportPlan     ReportPlan?
+  monthlyReports MonthlyReport[]
   // T21: hours agreed per month for this client; staff are warned as the tracked time nears it.
   timeBudgetMinutes Int?
   complianceOption ClientComplianceOption?
@@ -1692,4 +1694,47 @@ model SavedFilter {
 
   @@unique([userId, scope, name])
   @@index([consultancyId, userId, scope])
+}
+
+// T24: the monthly report for one client: whether it goes out by itself, on which day, and to whom.
+model ReportPlan {
+  id              String   @id @default(cuid())
+  consultancyId   String
+  clientId        String   @unique
+  enabled         Boolean  @default(false)
+  // The day of the month (2 to 28) the previous month's report is sent.
+  sendDay         Int      @default(5)
+  // When on, the scheduled send waits for a person to approve the report instead of sending it.
+  holdForApproval Boolean  @default(false)
+  emails          String[] @default([])
+  whatsapp        String[] @default([])
+  lastPeriod      String?
+  updatedAt       DateTime @default(now()) @updatedAt
+
+  client          Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([consultancyId])
+}
+
+// T24: one report per client per month ("2026-11"). `data` is the numbers as compiled, so the PDF a client downloads later is the one that was sent.
+model MonthlyReport {
+  id            String    @id @default(cuid())
+  consultancyId String
+  clientId      String
+  period        String
+  status        String    @default("DRAFT") // DRAFT or SENT
+  summaryNote   String?
+  data          Json
+  // The secret in the client's link to the report (like an invoice link).
+  shareToken    String    @unique
+  createdById   String?
+  createdAt     DateTime  @default(now())
+  sentAt        DateTime?
+  sentById      String?
+  sentTo        Json?
+
+  client        Client    @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@unique([clientId, period])
+  @@index([consultancyId, period])
 }
