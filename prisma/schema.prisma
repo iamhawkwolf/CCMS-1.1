@@ -435,6 +435,8 @@ model Requisition {
   jds           JobDescription[]
   events        RequisitionEvent[]
   sharePacks    SharePack[]
+  jobLinks      JobLink[]
+  jobApplications JobApplication[]
 
   @@index([consultancyId, status])
   @@index([clientId])
@@ -484,6 +486,7 @@ enum CandidateSource {
   MANUAL
   REQUISITION
   IMPORT
+  JOB_LINK
 }
 
 enum ImportStatus {
@@ -534,6 +537,7 @@ model Candidate {
   consultancy     Consultancy     @relation(fields: [consultancyId], references: [id], onDelete: Cascade)
   profiles        Profile[]
   notes           CandidateNote[]
+  jobApplications JobApplication[]
 
   @@index([consultancyId, phoneKey])
   @@index([consultancyId, emailKey])
@@ -1228,4 +1232,82 @@ model DocLink {
   doc           GeneratedDoc @relation(fields: [docId], references: [id], onDelete: Cascade)
 
   @@index([docId])
+}
+
+// T34: a public job link a consultant sends to candidates (or posts), and the applications that come back through it.
+// Only a hash of the link's secret is stored; tokenEnc is an encrypted copy (ENCRYPTION_KEY, else SESSION_SECRET) so staff can copy the link again later.
+enum JobApplicationStatus {
+  RECEIVED
+  HELD
+}
+
+model JobLink {
+  id            String    @id @default(cuid())
+  consultancyId String
+  requisitionId String
+  tokenHash     String    @unique
+  tokenEnc      String?
+  // Which parts of the job the page shows (lib/joblink/rules.ts), and whether the client's name is shown (default: hidden).
+  fields        String[]  @default([])
+  showClient    Boolean   @default(false)
+  expiresAt     DateTime?
+  revokedAt     DateTime?
+  createdById   String?
+  createdAt     DateTime  @default(now())
+
+  requisition   Requisition      @relation(fields: [requisitionId], references: [id], onDelete: Cascade)
+  views         JobLinkView[]
+  applications  JobApplication[]
+
+  @@index([requisitionId, createdAt])
+  @@index([consultancyId])
+}
+
+model JobLinkView {
+  id        String   @id @default(cuid())
+  linkId    String
+  viewedAt  DateTime @default(now())
+  // A short tag of the visitor's address, never the address itself.
+  ipTag     String?
+  userAgent String?
+
+  link      JobLink  @relation(fields: [linkId], references: [id], onDelete: Cascade)
+
+  @@index([linkId, viewedAt])
+}
+
+// What a candidate typed on the apply form, with the consent they ticked and when. It never creates a Profile by itself:
+// the resume goes into the consultant's review queue (ResumeUpload) and nothing reaches the client until a consultant submits it.
+model JobApplication {
+  id            String               @id @default(cuid())
+  consultancyId String
+  requisitionId String
+  linkId        String?
+  candidateId   String?
+  status        JobApplicationStatus @default(RECEIVED)
+  name          String
+  phone         String
+  email         String
+  phoneKey      String?
+  emailKey      String?
+  currentCompany String?
+  noticeDays    Int?
+  expectedCtc   Int?
+  resumeName    String?
+  // The resume queue row this created (plain id: the row is deleted when the consultant submits or discards it).
+  uploadId      String?
+  consentAt     DateTime
+  consentVersion String
+  ipTag         String?
+  createdAt     DateTime             @default(now())
+
+  requisition   Requisition          @relation(fields: [requisitionId], references: [id], onDelete: Cascade)
+  link          JobLink?             @relation(fields: [linkId], references: [id], onDelete: SetNull)
+  candidate     Candidate?           @relation(fields: [candidateId], references: [id], onDelete: SetNull)
+
+  @@index([requisitionId, createdAt])
+  @@index([linkId])
+  @@index([candidateId])
+  @@index([consultancyId, phoneKey])
+  @@index([consultancyId, emailKey])
 }

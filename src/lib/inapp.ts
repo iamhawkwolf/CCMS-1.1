@@ -44,6 +44,10 @@ export function renderInApp(template: string, payload: unknown): InAppView {
       return { title: `Your joining date for ${str(p.role)}: ${str(p.when)}`, body: `From ${str(p.consultancy)}. Open the link for your offer and the details.`, href };
     case "profile_pack":
       return { title: `${str(p.count)} candidate profile${Number(p.count) === 1 ? "" : "s"} for ${str(p.requisition)}`, body: `Shared by ${str(p.consultancy)}. Open the secure link to review them.`, href };
+    case "job_link":
+      return { title: `A role that may suit you: ${str(p.role)}`, body: `From ${str(p.consultancy)}. Open the link to see the details and apply.`, href };
+    case "job_application_received":
+      return { title: `New application: ${str(p.candidate)}`, body: `${str(p.requisition)} · through the job link. The resume is waiting in your review queue.`, href };
     case "requisition_assigned":
       return { title: `Assigned to you: ${str(p.title)}`, body: [str(p.client), p.by ? `by ${str(p.by)}` : ""].filter(Boolean).join(" · "), href };
     case "requisition_status_changed": {

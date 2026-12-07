@@ -410,6 +410,23 @@ Exists: in-app inbox, WhatsApp through templates (printed, not sent, until Meta 
 
 ---
 
+## M7. Candidate-facing links
+
+### T34. Job link with an Apply button (Status: Built, not yet tested)
+- T34.1 "Job link" card on a requisition: choose what the page shows (role, location, experience, skills, openings, the approved JD), whether the client's name is shown (hidden by default), and an optional expiry. Make, change, regenerate (the old address stops working) or turn off.
+- T34.2 "Copy link" in one click, and "Send" by WhatsApp and/or email (new template `job_link_shared`, new email notice `job_link`).
+- T34.3 Public page at `/j/<secret>`: no login, contact details always masked, links removed, client name hidden unless ticked, an Apply button. Views are counted once per visitor per half hour; applications are counted per link.
+- T34.4 Apply form: name, phone, email, current company, notice period, expected pay, resume (PDF or Word, up to 10 MB, checked by its first bytes, kept private), and a consent tick recorded with the time and the wording version.
+- T34.5 An application creates or matches a person in the candidate pool (new people get "Online form" consent with the time) and puts the resume in "Resumes waiting for review", with what the person typed filled in. It never makes a profile and never reaches the client by itself.
+- T34.6 Per-address rate limit (20 uploads and submissions an hour), a hidden honeypot field, a confirmation page, and an "Applications through the job link" list on the requisition (source: Job link) with where each one stands.
+- Switch: `job_links` (Settings, per client, under the requisition tracker).
+
+Built notes: the link's secret is stored as a hash for opening the page, and also sealed with `ENCRYPTION_KEY` (or `SESSION_SECRET` when that is not set) so staff can copy the same link again. Nothing in the database can open the page by itself. A person already in the pool is matched but never changed by a public form; a match on someone marked do-not-submit is kept as a "held" application with no file and no review row. Scanned resumes are not sent to the outside scan reader from this form (an anonymous visitor must not spend the OCR budget): the consultant fills those in by hand. A resume uploaded but never submitted is left in storage (no listing exists to find it); see the report notes.
+
+**Done when:** a consultant makes a link, copies it, a candidate opens it without logging in and applies, and the resume appears in the review queue with the typed details filled in.
+
+---
+
 ## Later (not in this plan yet)
 - T30. Contract staffing: deployment, daily attendance, per-head billing (W10).
 - T31. Payroll integrations (SaachiHRMS, INDPayroll, greytHR, Tally); blocked on vendor API access.

@@ -17,7 +17,8 @@ export type FeatureKey =
   | "whatsapp_reminders"
   | "invoicing"
   | "time_tracking"
-  | "analytics";
+  | "analytics"
+  | "job_links";
 
 export interface FeatureDef {
   key: FeatureKey;
@@ -112,6 +113,14 @@ export const FEATURES: readonly FeatureDef[] = [
     description: "Per-client HR reports and the consultant business view.",
     minPlan: "PRO",
     defaultOn: true,
+  },
+  {
+    key: "job_links",
+    label: "Job links",
+    description: "Send candidates a public job page with an Apply button. Applications go to your review queue, never straight to the client.",
+    minPlan: "STARTER",
+    defaultOn: true,
+    parent: "requisition_tracker",
   },
 ];
 

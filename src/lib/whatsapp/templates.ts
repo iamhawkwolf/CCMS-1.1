@@ -64,6 +64,15 @@ export const TEMPLATES = {
       { key: "link", example: "https://app.example.com/p/abc123" },
     ],
   },
+  job_link_shared: {
+    metaName: "ccms_job_link_shared",
+    body: "Hello from {{1}}: we have a role that may suit you, {{2}}. See the details and apply here: {{3}}",
+    params: [
+      { key: "consultancy", example: "Acme HR Advisors" },
+      { key: "role", example: "Senior Accountant" },
+      { key: "link", example: "https://app.example.com/j/abc123" },
+    ],
+  },
   client_action: {
     metaName: "ccms_client_action",
     body: "Update from {{1}}: {{2}} has {{3}} {{4}} candidate(s) for {{5}}. Open the app for details.",

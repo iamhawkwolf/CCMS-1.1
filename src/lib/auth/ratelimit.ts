@@ -17,6 +17,8 @@ export const POLICIES = {
   resetIp: { max: 10, windowMs: 60 * MIN, lockMs: 60 * MIN },
   /** Wrong current password while signed in. */
   passwordChange: { max: 5, windowMs: 15 * MIN, lockMs: 15 * MIN },
+  /** Resume uploads and applications through a public job link (T34), per visitor address. */
+  jobApply: { max: 20, windowMs: 60 * MIN, lockMs: 60 * MIN },
 } as const satisfies Record<string, Policy>;
 
 export type PolicyName = keyof typeof POLICIES;
