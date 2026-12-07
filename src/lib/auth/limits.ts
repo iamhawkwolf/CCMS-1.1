@@ -36,3 +36,14 @@ export async function purgeStaleLimits(now = new Date()): Promise<number> {
   const r = await db.rateLimit.deleteMany({ where: { updatedAt: { lt: cutoff }, OR: [{ lockedUntil: null }, { lockedUntil: { lt: cutoff } }] } });
   return r.count;
 }
+
+/**
+ * For public link routes (shared letters, invoices, reports): 429 if this address has made too many requests lately, otherwise
+ * records one and returns null. Keeps someone from hammering links or making the server draw PDFs endlessly.
+ */
+export async function publicLinkGate(): Promise<Response | null> {
+  const ip = (await clientIp()) ?? "unknown";
+  if ((await blockedMs([keyFor("publicLink", ip)])) > 0) return new Response("Too many tries. Please wait a little and try again.", { status: 429, headers: { "cache-control": "no-store" } });
+  await hit("publicLink", ip);
+  return null;
+}

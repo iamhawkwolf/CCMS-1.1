@@ -827,3 +827,19 @@ Admin: **Settings > Privacy and data**. A consultant does not get the page (redi
 **Client storage (T28.8)** Mark a client "own storage": the badge shows. (No screen sends data to an outside AI today, so the effect is the guard; `src/lib/privacy/rules.test.ts` covers it.)
 
 **Not built:** see docs/privacy-and-security.md.
+
+## T29. Production readiness
+
+Most of this needs a deployed server; only the first four can be tried locally.
+
+- [ ] `/api/health` returns `{"status":"ok"}`; with the database stopped it returns 503 `{"status":"down"}`.
+- [ ] `/api/health?deep=1` without the bearer secret returns just `ok` (no details). With `Authorization: Bearer <CRON_SECRET>` it lists `jobs`, `failedMigrations`, `settings`; with the `deliver` job last run over 10 minutes ago it answers 503 `degraded`.
+- [ ] `/nothing-here` shows the branded "We could not find that page". A forced server error shows "That did not work" with a reference, never a stack trace.
+- [ ] `npm run env:check` lists problems for a development `.env` (localhost URL, example secrets) and is clean for a proper production one.
+- [ ] Response headers include `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Strict-Transport-Security`.
+- [ ] Open the same shared-letter, invoice or report link more than 80 times in an hour: "Too many tries" (429); try again after 30 minutes.
+- [ ] With `ERROR_WEBHOOK_URL` set to a test webhook, an unhandled error posts a message with no personal data.
+- [ ] `npm run load:check` on a local database prints the times and cleans up (the consultancy "Load check ..." is gone afterwards). Against a remote URL it refuses.
+- [ ] The steps in `docs/production-checklist.md` (domain, HTTPS, backups and a restore on a spare database, uptime monitor, scheduler) are done and ticked there.
+
+**Not built:** a hosted error tracker (Sentry is a documented step), automated backups (need your storage and a scheduler), a one-click admin password reset (by design: users reset their own), key rotation tooling.

@@ -389,7 +389,8 @@ Built in M6: see `docs/privacy-and-security.md`. Candidate-side consent wiring w
 
 **Done when:** a deletion request removes a candidate everywhere and leaves only a log entry.
 
-### T29. Production readiness (Status: Not started)
+### T29. Production readiness (Status: Built, not yet tested)
+Built in M6: health check, settings check, error pages, error webhook, security headers, public-link rate limits, route guard test, load-check script, runbook and checklist (`docs/production-checklist.md`, `docs/runbook.md`). Domain, hosting, backups, monitors and Sentry need your own accounts.
 - T29.1 Final server decision (Mumbai server or Vercel Pro with static IPs).
 - T29.2 Your own domain and HTTPS.
 - T29.3 Automated database backups and a restore tested on a spare database.
