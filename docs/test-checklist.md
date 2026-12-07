@@ -692,3 +692,26 @@ Apply the new migration first (`npm run db:deploy`), then `npm run demo:reset`. 
 
 **Done when:** a retainer invoice is generated on the 1st, paid through a link, and a receipt is issued automatically.
 
+
+## T26. Search, export and bulk actions
+
+**Search (T26.1, T26.6)**
+- [ ] Press `/` anywhere in the app: the search box in the top bar is focused. Type at least 2 letters, press Enter: results are grouped (clients, candidates, requisitions, employees, invoices, tasks). A phone number in any format (with +91, spaces or a leading 0) finds the candidate. A consultant sees only hits from assigned clients; a client user has no search.
+- [ ] Press `n` then `t`, `i` or `c` (outside a text box): new task, new invoice, new client open. Typing those letters in a form field does nothing special.
+
+**Export (T26.2)**
+- [ ] Open `/app/export` (or the Export button on Tasks and Invoices): pick a list, optionally a date range, download. The CSV opens in Excel with rupee amounts and accents correct and amounts as plain numbers. Employees never include pay or ID numbers. Each download appears in the audit log as "Exported". A consultant gets only their clients' rows.
+
+**Bulk actions (T26.3)**
+- [ ] Tasks: tick several, change their status in one go; as an admin also reassign them. Invoices: tick several drafts, **Send the ticked drafts**: a message says how many were sent and why any were left (no lines, invoicing off for that client).
+
+**Saved filters (T26.4)**
+- [ ] On Tasks or Invoices set filters, "Save these filters", name it: a chip appears; clicking it restores the filters; the × removes it. Views are private to you.
+
+**Activity timeline (T26.5)**
+- [ ] Task, invoice, client and employee pages end with an Activity card listing what happened, newest first, in plain words with who and when.
+
+**Empty states (T26.7)**
+- [ ] A new consultancy's Clients (admin) and Invoices lists show a button for the first step.
+
+**Not built:** bulk change of stage, tagging and delete-to-bin (candidates and requisitions are M2 code: wire up after merge; tasks and invoices have status change, reassign and send); activity timeline on candidate and requisition pages (post-merge); empty-state buttons on the requisition list (M2).

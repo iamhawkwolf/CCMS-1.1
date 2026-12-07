@@ -22,7 +22,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
       {error && <p role="alert" className="badge b-red mb-4" style={{ textTransform: "none" }}>{error}</p>}
       {limit !== null && <p className="faint mb-4 text-sm">{clients.length} of {limit} clients on your plan</p>}
       {clients.length === 0 ? (
-        <Empty title="No clients yet" hint={ctx.role === "ADMIN" ? "Add your first client company." : "Ask your admin to assign clients to you."} />
+        <Empty title="No clients yet" hint={ctx.role === "ADMIN" ? "Add your first client company." : "Ask your admin to assign clients to you."} action={ctx.role === "ADMIN" ? <ButtonLink href="/app/clients/new" primary>Add client</ButtonLink> : undefined} />
       ) : (
         <Card className="overflow-x-auto !p-2">
           <table className="table">

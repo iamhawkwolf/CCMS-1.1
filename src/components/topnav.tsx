@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import type { ReactNode } from "react";
 
 export interface NavItem { href: string; label: string }
 
@@ -44,7 +45,7 @@ export function Wordmark({ className = "" }: { className?: string }) {
 
 const stroke = { fill: "none", stroke: "currentColor", strokeWidth: 1.7, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 
-export function TopNav({ items, brand, initials, who, unread, showSettings, signOut }: { items: NavItem[]; brand: string; initials: string; who: string; unread: number; showSettings: boolean; signOut: () => Promise<void> }) {
+export function TopNav({ items, brand, initials, who, unread, showSettings, signOut, search }: { items: NavItem[]; brand: string; initials: string; who: string; unread: number; showSettings: boolean; signOut: () => Promise<void>; search?: ReactNode }) {
   const path = usePathname();
   const active = (href: string) => (href === "/app" ? path === "/app" : path.startsWith(href));
   return (
@@ -64,6 +65,7 @@ export function TopNav({ items, brand, initials, who, unread, showSettings, sign
       </nav>
 
       <div className="flex items-center gap-2">
+        {search}
         <Link href="/app/inbox" className="icon-btn" aria-label={unread ? `Inbox, ${unread} unread` : "Inbox"} aria-current={path.startsWith("/app/inbox") ? "page" : undefined}>
           <svg viewBox="0 0 24 24" {...stroke} aria-hidden><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10.3 21a1.94 1.94 0 0 0 3.4 0" /></svg>
           {unread > 0 && <span className="dot-count" aria-hidden>{unread > 9 ? "9+" : unread}</span>}

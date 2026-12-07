@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ActivityTimeline } from "@/components/activity-timeline";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
@@ -209,6 +210,7 @@ export default async function EmployeePage({ params }: { params: Promise<{ id: s
         </div>
       </div>
       <LinkedTasks ctx={ctx} type="EMPLOYEE" id={id} clientId={e.clientId} />
+      <div className="mt-6"><ActivityTimeline ctx={ctx} entity="Employee" id={id} /></div>
     </>
   );
 }

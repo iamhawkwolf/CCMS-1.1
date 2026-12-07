@@ -309,7 +309,7 @@ Exists: GST invoices with CGST, SGST, IGST split, numbering, part payments, invo
 
 **Done when:** a retainer invoice is generated on the 1st, paid through a link, and a receipt is issued automatically.
 
-### T26. Search, export and bulk actions (Status: Not started)
+### T26. Search, export and bulk actions (Status: Built, not yet tested)
 - T26.1 Global search across clients, requisitions, candidates, employees and invoices.
 - T26.2 Export lists to Excel or CSV (candidates, requisitions, invoices, tasks, employees).
 - T26.3 Bulk actions on lists: assign, change stage, tag, delete to bin.

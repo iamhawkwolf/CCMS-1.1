@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ActivityTimeline } from "@/components/activity-timeline";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
@@ -223,6 +224,7 @@ export default async function TaskPage({ params, searchParams }: { params: Promi
           {can(ctx.role, "tasks.bulk") && <ButtonLink href="/app/tasks/workload">See everyone&apos;s workload</ButtonLink>}
         </div>
       </div>
+      <div className="mt-6"><ActivityTimeline ctx={ctx} entity="Task" id={t.id} /></div>
     </>
   );
 }

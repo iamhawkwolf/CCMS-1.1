@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ActivityTimeline } from "@/components/activity-timeline";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
@@ -208,6 +209,7 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
       </div>
       <p className="mt-4"><Link className="underline text-sm" href="/app/invoices">All invoices</Link></p>
       <LinkedTasks ctx={ctx} type="INVOICE" id={id} clientId={inv.clientId} />
+      <div className="mt-6"><ActivityTimeline ctx={ctx} entity="Invoice" id={id} /></div>
     </>
   );
 }

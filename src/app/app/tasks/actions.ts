@@ -104,6 +104,27 @@ export async function bulkReassignAction(form: FormData): Promise<void> {
   redirect(`${back}${sep}notice=${encodeURIComponent(`${res.moved} task${res.moved === 1 ? "" : "s"} reassigned${res.skipped ? `. ${res.skipped} left as they were (already theirs, or the person is not on that client).` : "."}`)}`);
 }
 
+/** Anyone: the same status change for many ticked tasks (T26.3). Each task goes through the one-task rules, so a filing without its acknowledgement or a task with open sub-tasks is reported and left. */
+export async function bulkStatusAction(form: FormData): Promise<void> {
+  const ctx = await requireStaff();
+  const ids = [...new Set(form.getAll("id").map(String))].slice(0, 200);
+  const status = str(form, "status");
+  const back = str(form, "back").startsWith("/app/tasks") ? str(form, "back") : "/app/tasks";
+  const sep = back.includes("?") ? "&" : "?";
+  if (ids.length === 0) redirect(`${back}${sep}error=${encodeURIComponent("Tick the tasks first")}`);
+  let done = 0;
+  const left: string[] = [];
+  for (const id of ids) {
+    const res = await setStatus(db, ctx, id, status);
+    if (res.ok) { done++; await audit(ctx.consultancyId, ctx.userId, status === "DONE" ? "task.complete" : "task.move", "Task", id, { status, bulk: true }); }
+    else left.push(res.error);
+  }
+  refresh();
+  const label = status === "DONE" ? "marked done" : status === "IN_PROGRESS" ? "started" : "moved back to to-do";
+  if (done === 0) redirect(`${back}${sep}error=${encodeURIComponent(left[0] ?? "Nothing was changed")}`);
+  redirect(`${back}${sep}notice=${encodeURIComponent(`${done} task${done === 1 ? "" : "s"} ${label}.${left.length ? ` ${left.length} left as they were: ${left[0]}` : ""}`)}`);
+}
+
 // ---- comments, files, checklist, sub-tasks ----------------------------------------------------------------------
 
 export async function commentAction(taskId: string, _: FormState, form: FormData): Promise<FormState> {

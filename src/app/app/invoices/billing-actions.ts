@@ -190,3 +190,27 @@ export async function paymentLinkAction(invoiceId: string, _form?: FormData): Pr
   await audit(g.ctx.consultancyId, g.ctx.userId, "invoice.paylink", "Invoice", invoiceId);
   refresh(invoiceId);
 }
+
+/** Sends every ticked draft on its own and reports how many went and why the others did not (T26.3). */
+export async function bulkSendAction(form: FormData): Promise<void> {
+  const ctx = await requireStaff();
+  const back = String(form.get("back") ?? "");
+  const base = back.startsWith("/app/invoices") ? back : "/app/invoices";
+  const sep = base.includes("?") ? "&" : "?";
+  const ids = [...new Set(form.getAll("id").filter((v): v is string => typeof v === "string"))].slice(0, 100);
+  if (ids.length === 0) redirect(`${base}${sep}error=${encodeURIComponent("Tick at least one draft first")}`);
+  const email = form.get("email") === "on", whatsapp = form.get("whatsapp") === "on";
+  let sent = 0;
+  const left: string[] = [];
+  for (const id of ids) {
+    const g = await guard(id);
+    if ("error" in g) { left.push(`${id.slice(-6)}: ${g.error}`); continue; }
+    const res = await sendInvoice(db, g.ctx, id, { email, whatsapp });
+    if (!res.ok) { left.push(res.error); continue; }
+    await audit(ctx.consultancyId, ctx.userId, "invoice.send", "Invoice", id, { email: res.email, whatsapp: res.whatsapp });
+    sent++;
+  }
+  refresh();
+  const notice = [`${sent} invoice${sent === 1 ? "" : "s"} sent.`, ...(left.length ? [`${left.length} left as drafts:`, ...left.slice(0, 5)] : [])].join("\n");
+  redirect(`${base}${sep}notice=${encodeURIComponent(notice)}`);
+}

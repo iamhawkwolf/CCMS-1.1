@@ -5,6 +5,7 @@ import { FEATURES, planIncludes } from "@/lib/features/registry";
 import { resolveFeature, type SettingMap } from "@/lib/features/resolve";
 import { TopNav, type NavItem } from "@/components/topnav";
 import { DemoBanner } from "@/components/demo-banner";
+import { SearchBox } from "@/components/search-box";
 import { TimerBar } from "@/components/timer-bar";
 import { signOut } from "../actions-auth";
 
@@ -46,7 +47,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <div className="frame">
       {ctx.isDemo && <DemoBanner canReset={ctx.role === "ADMIN"} />}
-      <TopNav items={items} brand={ctx.consultancyName} initials={initialsOf(ctx.name)} who={`${ctx.name} · ${ctx.role === "ADMIN" ? "Admin" : "Consultant"}`} unread={unread} showSettings={ctx.role === "ADMIN"} signOut={signOut} />
+      <TopNav items={items} brand={ctx.consultancyName} initials={initialsOf(ctx.name)} who={`${ctx.name} · ${ctx.role === "ADMIN" ? "Admin" : "Consultant"}`} unread={unread} showSettings={ctx.role === "ADMIN"} signOut={signOut} search={<SearchBox />} />
       <main className="min-w-0">{visible("time_tracking") && <TimerBar ctx={ctx} />}{children}</main>
     </div>
   );

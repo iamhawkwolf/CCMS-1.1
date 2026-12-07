@@ -9,7 +9,8 @@ import { RECURRENCE_LABEL, STATUS_LABEL, isRecurrence } from "@/lib/tasks/rules"
 import { taskWhere } from "@/lib/tasks/service";
 import { Badge, ButtonLink, Card, DueBadge, Empty, ErrorLine, Notice, PageHeader, fmtDate } from "@/components/ui";
 import { TasksTabs } from "@/components/tasks-tabs";
-import { bulkReassignAction, completeTask, moveTask } from "./actions";
+import { SavedFilters } from "@/components/saved-filters";
+import { bulkReassignAction, bulkStatusAction, completeTask, moveTask } from "./actions";
 
 export const metadata: Metadata = { title: "Tasks" };
 
@@ -72,12 +73,14 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
     <>
       <PageHeader eyebrow="Tasks" title={board ? "Board" : showDone ? "Completed" : "Everything pending, earliest first"}>
         {!board && <Link className="btn btn-sm" href={showDone ? "/app/tasks" : "/app/tasks?show=done"}>{showDone ? "Show pending" : "Show completed"}</Link>}
+        <Link className="btn btn-sm" href="/app/export">Export</Link>
         <ButtonLink href="/app/tasks/new" primary>New task</ButtonLink>
       </PageHeader>
       <TasksTabs active={board ? "board" : "list"} />
       {sp.error && <ErrorLine>{sp.error}</ErrorLine>}
       {sp.notice && <div className="mb-4"><Notice tone="green">{sp.notice}</Notice></div>}
 
+      <SavedFilters ctx={ctx} scope="TASKS" current={{ view: sp.view, show: sp.show, who: sp.who === "all" ? undefined : sp.who, client: sp.client }} />
       <form method="get" className="mb-5 flex flex-wrap items-end gap-3" aria-label="Filter tasks">
         {board && <input type="hidden" name="view" value="board" />}
         {!board && showDone && <input type="hidden" name="show" value="done" />}
@@ -127,11 +130,11 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
         <>
           <Card className="overflow-x-auto !p-2">
             <table className="table">
-              <thead><tr>{canBulk && !showDone && <th aria-label="Select" />}<th>Task</th><th>Client</th><th>Due</th><th>Owner</th><th /></tr></thead>
+              <thead><tr>{!showDone && <th aria-label="Select" />}<th>Task</th><th>Client</th><th>Due</th><th>Owner</th><th /></tr></thead>
               <tbody>
                 {tasks.map((t) => (
                   <tr key={t.id}>
-                    {canBulk && !showDone && <td><input type="checkbox" name="id" value={t.id} form="bulk-form" aria-label={`Select ${t.title}`} /></td>}
+                    {!showDone && <td><input type="checkbox" name="id" value={t.id} form="bulk-form" aria-label={`Select ${t.title}`} /></td>}
                     <td>{title(t)}</td>
                     <td><Link href={`/app/clients/${t.client.id}`} className="hover:underline">{t.client.name}</Link></td>
                     <td><div>{fmtDate(t.dueDate)}</div><DueBadge due={t.dueDate} done={t.status === "DONE"} /></td>
@@ -142,17 +145,25 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
               </tbody>
             </table>
           </Card>
-          {canBulk && !showDone && (
-            <form id="bulk-form" action={bulkReassignAction} className="mt-4 flex flex-wrap items-end gap-3">
+          {!showDone && (
+            <form id="bulk-form" action={bulkStatusAction} className="mt-4 flex flex-wrap items-end gap-3">
               <input type="hidden" name="back" value={back} />
-              <label className="field"><span>Move the ticked tasks to</span>
-                <select className="input" name="assigneeId" defaultValue="">
-                  <option value="">Nobody (unassign)</option>
-                  {staff.map((s) => <option key={s.id} value={s.id}>{s.name}{staffName.get(ctx.userId) === s.name ? " (me)" : ""}</option>)}
-                </select>
+              <label className="field"><span>Change the ticked tasks to</span>
+                <select className="input" name="status" defaultValue="DONE"><option value="DONE">Done</option><option value="IN_PROGRESS">In progress</option><option value="TODO">To do</option></select>
               </label>
-              <button className="btn btn-sm btn-primary" type="submit">Reassign ticked tasks</button>
-              <span className="faint text-xs">Tasks for a client the person is not assigned to stay with their current owner.</span>
+              <button className="btn btn-sm btn-primary" type="submit">Change status</button>
+              {canBulk && (
+                <>
+                  <label className="field"><span>or move them to</span>
+                    <select className="input" name="assigneeId" defaultValue="">
+                      <option value="">Nobody (unassign)</option>
+                      {staff.map((s) => <option key={s.id} value={s.id}>{s.name}{staffName.get(ctx.userId) === s.name ? " (me)" : ""}</option>)}
+                    </select>
+                  </label>
+                  <button className="btn btn-sm" type="submit" formAction={bulkReassignAction}>Reassign</button>
+                </>
+              )}
+              <span className="faint text-xs">Tick tasks in the list first. A task that cannot be finished yet (open sub-tasks, a filing with no acknowledgement) is left as it is and reported.</span>
             </form>
           )}
           {tasks.length === 300 && <p className="faint mt-3 text-xs">Showing the first 300. Use the filters to narrow it down.</p>}

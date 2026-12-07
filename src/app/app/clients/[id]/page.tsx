@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ActivityTimeline } from "@/components/activity-timeline";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { db } from "@/lib/db";
@@ -125,6 +126,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
           )}
         </div>
       </div>
+      <div className="mt-6"><ActivityTimeline ctx={ctx} entity="Client" id={id} /></div>
     </>
   );
 }

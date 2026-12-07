@@ -192,6 +192,7 @@ model Consultancy {
 
   users            User[]
   feePlans         FeePlan[]
+  savedFilters     SavedFilter[]
   invites          Invite[]
   clients          Client[]
   featureSettings  FeatureSetting[]
@@ -232,6 +233,7 @@ model User {
   timeEntries    TimeEntry[]
   invitesSent    Invite[]           @relation("InvitesSent")
   passwordResets PasswordReset[]
+  savedFilters   SavedFilter[]
 
   @@index([consultancyId])
   @@index([clientId])
@@ -1673,4 +1675,21 @@ model ClientRegistration {
   client    Client    @relation(fields: [clientId], references: [id], onDelete: Cascade)
 
   @@index([clientId, expiresOn])
+}
+
+// T26.4: a list's filters kept under a name, so the same view is one click away. Personal to the person who saved it.
+model SavedFilter {
+  id            String   @id @default(cuid())
+  consultancyId String
+  userId        String
+  scope         String // "TASKS" or "INVOICES"
+  name          String
+  query         String // the address's query string, without the "?"
+  createdAt     DateTime @default(now())
+
+  consultancy   Consultancy @relation(fields: [consultancyId], references: [id], onDelete: Cascade)
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, scope, name])
+  @@index([consultancyId, userId, scope])
 }
