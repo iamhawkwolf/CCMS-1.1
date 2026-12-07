@@ -6,6 +6,7 @@ import { formatRupees } from "@/lib/billing/gst";
 import { logoSrc } from "@/lib/account/logo";
 import { paymentLines } from "@/lib/account/validate";
 import { BrandMark } from "@/components/brand-mark";
+import { LinkedTasks } from "@/components/linked-tasks";
 import { Badge, Card, Field, PageHeader, fmtDate } from "@/components/ui";
 import { markSent, recordPayment } from "../actions";
 
@@ -72,6 +73,7 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
           {inv.status === "DRAFT" && <p className="faint text-sm">Mark the invoice as sent to start collecting payments.</p>}
         </Card>
       </div>
+      <LinkedTasks ctx={ctx} type="INVOICE" id={id} clientId={inv.clientId} />
     </>
   );
 }

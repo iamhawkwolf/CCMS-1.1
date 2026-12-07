@@ -256,8 +256,8 @@ Seven starter templates live in code (`src/lib/hr/policy-templates.ts`), each wi
 
 ## M4. Daily operations
 
-### T19. Tasks upgrade (Status: Exists, to extend)
-Exists: list view, mark done, overdue marking.
+### T19. Tasks upgrade (Status: Built, not yet tested)
+Board and list on `/app/tasks`, a task page with comments (@mentions notify), files, checklist and sub-tasks, repeating custom tasks (next one made when you finish), per-client templates, workload view, single and admin bulk reassign, and links to an employee, invoice or requisition (shown on the employee and invoice pages). The `task-reminders` job reminds the owner at 7, 3, 1 and 0 days and tells the admins once when a task is a day late. Not built: drag-and-drop on the board (buttons instead), linking a task from the requisition page and picking the link while creating a task (set it on the task page, or via "Add a task" on a record), a mention picker (names are typed).
 - T19.1 Board view by status, plus the list.
 - T19.2 Comments with @mentions on a task.
 - T19.3 Attachments (challan, acknowledgement, working files).

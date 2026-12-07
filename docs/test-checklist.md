@@ -533,3 +533,37 @@ Apply the new migration first (`npm run db:deploy`), then `npm run demo:reset`. 
 **Not built:** the contents page has no page numbers (each policy starts on a new page, and the PDF footer numbers pages), policies written from scratch with no template, client sign-off or a portal view of the handbook, e-signatures beyond a typed name, translations, and automatic reminders for unacknowledged policies (the "Remind" button is manual). The wording of every template is a starting point and has not been checked by a lawyer.
 
 **Done when:** a policy is generated for a client, sent to employees, and acknowledgements are tracked.
+
+## T19. Tasks upgrade
+Apply the new migration first (`npm run db:deploy`), then `npm run demo:reset`. The demo then has, for Acme, a repeating "Monthly payroll run" (checklist, two sub-tasks, a comment thread that mentions Meera, a file), an overdue "Collect signed contracts" for Greenfield (nobody has escalated it yet), tasks linked to an employee and to an invoice, a finished PF filing with a challan, an acknowledgement and a comment, and two templates. Sign in as admin unless a step says otherwise.
+
+**Board and list (T19.1)**
+- [ ] Tasks > **List** shows pending tasks earliest first, with "2/4 ticked", "1/2 sub-tasks", comment and file counts under the title, and a ↻ on repeating ones. **Board** shows To do, In progress and Done (finished in the last 14 days) as three columns. "Start", "Back", "Done" and "Reopen" move a card; the filters (Owner, Client) work on both.
+- [ ] "Mark done" on the payroll task from the list does not finish it: you land on the task, which says the second sub-task and three checklist items are still open.
+
+**Comments, files, checklist, sub-tasks (T19.2 to T19.4)**
+- [ ] Open "Monthly payroll run". The thread shows two comments. Post "@Meera Iyer please check this": it says one person was told. Sign in as the consultant: Inbox shows "Santhosh R mentioned you on Monthly payroll run". "@Meera" alone also works (only one Meera). An email address such as a@b.com or "@Nobody" tells no one.
+- [ ] Attach a PDF as "Challan": it appears under Files with Open and Download; Open shows the PDF. A .exe, a renamed .txt or a file over 4 MB is refused. Remove it: it goes. A consultant of another client cannot open `/api/tasks/<id>/files/<file id>` (not found).
+- [ ] Tick checklist items; add three more, one per line; remove one. Add a sub-task with a due date and owner; "Done" on it from the table. A sub-task page cannot hold its own sub-tasks. Finish every sub-task and checklist item, then "Mark done" works.
+
+**Repeating and templates (T19.5, T19.6)**
+- [ ] Mark the payroll task done: a new "Monthly payroll run" appears due one month later on the same day, with the checklist reset, the sub-tasks copied (shifted a month) and the same owner. Reopen and finish it again: no second copy is made. A task due on the 31st repeats on the 28th/29th in February and returns to the 31st in March.
+- [ ] Tasks > **Templates**: Acme has "Monthly payroll run". "Create task" (pick an owner) opens a new task due in 7 days with the checklist and sub-tasks. Make your own: a blank name, or "Days to finish" of 500, is refused; sub-task lines like `Collect attendance | 2` become sub-tasks due 2 days after. Editing a template does not change tasks already made; deleting it leaves them.
+
+**Reminders and escalation (T19.7)**
+- [ ] Run `npm run jobs:run -- --force` (or the demo reset, which runs it once). The admin's Inbox shows "Overdue: Collect signed contracts from new joiners" once; Meera gets "... 4 days overdue". Run again: nothing is added twice. A task due in 3 days reminds its owner once at 7, 3, 1 and 0 days. Changing a task's due date or owner lets it be escalated again.
+- [ ] A task with no owner reminds the admins instead. Filings from the compliance calendar are not reminded by this job (they have their own).
+
+**Reassign and workload (T19.8)**
+- [ ] On a task, "Reassign" to Karan Shah on a client he is not assigned to (use Acme): refused. To an admin or a colleague on that client: works and the new owner gets an inbox note. As admin, tick several tasks in the list, choose a person and "Reassign ticked tasks": the message says how many moved and how many stayed (client the person is not on). The consultant has no tick boxes.
+- [ ] **Workload** shows each person's open, in progress, due in 7 days and overdue counts and the bar; clicking a name opens their tasks. "Unassigned" is a row.
+
+**Links (T19.9)**
+- [ ] Open employee Imran Qureshi: "Tasks about this" shows "Confirm Imran Qureshi after probation". "Add a task" opens the new-task form already linked. On an invoice page the retainer follow-up shows. On any task, "Linked to" can be changed to one of that client's invoices, employees or requisitions, or cleared; another client's record is not in the list and cannot be forced in.
+
+**Access**
+- [ ] A consultant sees and can open only tasks of assigned clients; another client's task page says not found. Filings from the compliance calendar cannot be deleted and keep their title and date when edited.
+
+**Not built:** drag-and-drop on the board, a requisition page panel for linked tasks (the link is stored; add `<LinkedTasks type="REQUISITION" ...>` to the requisition page after the branches merge), picking a link while creating a task, a typing-time mention picker, task notifications by email.
+
+**Done when:** a filing task has an attached challan and a comment thread, repeats next month, and escalates when overdue.

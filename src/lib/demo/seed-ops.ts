@@ -1,0 +1,82 @@
+// Sample daily-operations data for the demo consultancy (M4): richer tasks now, and more as each M4 task lands.
+// Called from resetDemo() after the HR data. Only ever writes rows that belong to the demo consultancy.
+import type { Client, PrismaClient } from "@prisma/client";
+import { getStore } from "@/lib/storage";
+import { anchorDayFor } from "@/lib/tasks/rules";
+
+export interface OpsSeedInput {
+  consultancyId: string;
+  adminId: string;
+  clients: { acme: Client; zenith: Client; bluewave: Client; greenfield: Client };
+  staff: { meera: string; karan: string };
+  employees: Record<string, string>;
+  now: Date;
+}
+
+const DAY = 86_400_000;
+
+// A tiny but valid-looking PDF: enough for the "Open" link to show something in the demo.
+const demoPdf = (title: string): Buffer => Buffer.from(`%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 120]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>endobj\n4 0 obj<</Length 60>>stream\nBT /F1 12 Tf 20 60 Td (${title.replace(/[()\\]/g, "")}) Tj ET\nendstream endobj\n5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n`);
+
+export async function seedOps(db: PrismaClient, i: OpsSeedInput): Promise<Record<string, number>> {
+  const { consultancyId: cid, clients, staff, now } = i;
+  const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  const at = (days: number) => new Date(today.getTime() + days * DAY);
+  const counts: Record<string, number> = {};
+
+  // ---- T19 tasks ----
+  const store = getStore();
+  const attach = async (taskId: string, kind: string, fileName: string, uploadedById: string) => {
+    const id = crypto.randomUUID().replace(/-/g, "");
+    const key = `tasks/${cid}/${taskId}/${id}.pdf`;
+    const bytes = demoPdf(fileName);
+    await store.put(key, bytes, "application/pdf");
+    await db.taskAttachment.create({ data: { id, taskId, kind, fileKey: key, fileName, contentType: "application/pdf", size: bytes.length, uploadedById } });
+  };
+
+  // A repeating payroll run with a checklist, sub-tasks, a comment thread that mentions someone, and a file.
+  const payrollDue = at(6);
+  const payroll = await db.task.create({
+    data: {
+      consultancyId: cid, clientId: clients.acme.id, title: "Monthly payroll run", description: "Attendance cut-off on the 25th. Payslips out by the 1st.", dueDate: payrollDue, status: "IN_PROGRESS", assigneeId: staff.meera,
+      recurrence: "MONTHLY", recurrenceDay: anchorDayFor(payrollDue, "MONTHLY"), budgetMinutes: 480, createdById: i.adminId,
+      checklist: { create: [{ text: "Collect attendance and leave", done: true, doneAt: at(-1), sortOrder: 0 }, { text: "Verify overtime and deductions", sortOrder: 1 }, { text: "Run payroll and check totals", sortOrder: 2 }, { text: "Send payslips", sortOrder: 3 }] },
+      children: { create: [{ consultancyId: cid, clientId: clients.acme.id, title: "Get the attendance sheet from the plant", dueDate: at(2), assigneeId: staff.meera, status: "DONE", completedAt: at(-1) }, { consultancyId: cid, clientId: clients.acme.id, title: "Approval from the finance controller", dueDate: at(5), assigneeId: staff.meera }] },
+    },
+  });
+  await db.taskComment.createMany({
+    data: [
+      { taskId: payroll.id, authorId: staff.meera, body: "Attendance is in. Two employees joined mid-month, so their pay is pro-rated.", createdAt: new Date(now.getTime() - 2 * DAY) },
+      { taskId: payroll.id, authorId: i.adminId, body: "Thanks. @Meera Iyer please check the overtime for Peenya before we run it.", mentions: [staff.meera], createdAt: new Date(now.getTime() - 1 * DAY) },
+    ],
+  });
+  await attach(payroll.id, "WORKING", "attendance-summary.pdf", staff.meera);
+  counts.tasksRepeating = 1;
+
+  // An overdue task with nobody chasing it: the reminder pass tells the admin ("escalation").
+  await db.task.create({ data: { consultancyId: cid, clientId: clients.greenfield.id, title: "Collect signed contracts from new joiners", description: "Three joiners are still missing signed copies.", dueDate: at(-4), assigneeId: staff.meera, createdById: i.adminId } });
+
+  // Tasks linked to an employee and an invoice.
+  const invoice = await db.invoice.findFirst({ where: { clientId: clients.acme.id, status: "SENT" }, select: { id: true } });
+  if (i.employees.imran) await db.task.create({ data: { consultancyId: cid, clientId: clients.acme.id, title: "Confirm Imran Qureshi after probation", dueDate: at(5), assigneeId: staff.meera, linkedType: "EMPLOYEE", linkedId: i.employees.imran, createdById: i.adminId } });
+  if (invoice) await db.task.create({ data: { consultancyId: cid, clientId: clients.acme.id, title: "Follow up on the retainer invoice", dueDate: at(10), assigneeId: staff.karan, linkedType: "INVOICE", linkedId: invoice.id, createdById: i.adminId } });
+  counts.tasksLinked = (i.employees.imran ? 1 : 0) + (invoice ? 1 : 0);
+
+  // A filing with a challan and a discussion: the most recent finished PF filing of Acme.
+  const filing = await db.task.findFirst({ where: { clientId: clients.acme.id, complianceKind: "PF", status: "DONE" }, orderBy: { dueDate: "desc" } });
+  if (filing) {
+    await attach(filing.id, "CHALLAN", "pf-challan.pdf", staff.meera);
+    await attach(filing.id, "ACKNOWLEDGEMENT", "pf-acknowledgement.pdf", staff.meera);
+    await db.taskComment.create({ data: { taskId: filing.id, authorId: staff.meera, body: "Filed on the portal. Challan and acknowledgement attached.", createdAt: filing.completedAt ?? now } });
+  }
+
+  // Per-client templates.
+  await db.taskTemplate.createMany({
+    data: [
+      { consultancyId: cid, clientId: clients.acme.id, name: "Monthly payroll run", title: "Monthly payroll run", description: "Attendance cut-off on the 25th.", dueInDays: 7, recurrence: "MONTHLY", checklist: ["Collect attendance and leave", "Verify overtime and deductions", "Run payroll and check totals", "Send payslips"], subtasks: [{ title: "Get the attendance sheet", dueInDays: 2 }, { title: "Approval from finance", dueInDays: 5 }], createdById: i.adminId },
+      { consultancyId: cid, clientId: clients.zenith.id, name: "Quarterly HR review", title: "Quarterly HR review", dueInDays: 14, recurrence: "QUARTERLY", checklist: ["Headcount and attrition", "Open compliance items", "Policy changes needed"], subtasks: [], createdById: i.adminId },
+    ],
+  });
+  counts.taskTemplates = 2;
+  return counts;
+}

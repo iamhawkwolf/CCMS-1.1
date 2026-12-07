@@ -33,6 +33,10 @@ export function renderInApp(template: string, payload: unknown): InAppView {
       return { title: `Please read and confirm: ${str(p.title)}`, body: `${str(p.consultancy)} has shared it with you. The link works until ${str(p.expires)}.`, href };
     case "policy_ack_reminder":
       return { title: `Reminder: please read and confirm ${str(p.title)}`, body: `The link works until ${str(p.expires)}.`, href };
+    case "task_assigned":
+      return { title: `${str(p.by)} gave you a task: ${str(p.title)}`, body: `${str(p.client)} · due ${str(p.dueDate)}`, href };
+    case "task_mention":
+      return { title: `${str(p.by)} mentioned you on ${str(p.title)}`, body: str(p.snippet), href };
     case "hr_reminder":
       return { title: str(p.title), body: str(p.body), href };
     default:

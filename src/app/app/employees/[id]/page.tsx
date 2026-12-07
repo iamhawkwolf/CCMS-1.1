@@ -12,6 +12,7 @@ import { ctcChange } from "@/lib/hr/jobs";
 import { employeeFor, kycView } from "@/lib/hr/service";
 import { isoDate } from "@/lib/hr/dates";
 import { ActionForm } from "@/components/action-form";
+import { LinkedTasks } from "@/components/linked-tasks";
 import { EmployeeFields } from "@/components/employee-fields";
 import { ModuleOff } from "@/components/people-tabs";
 import { VaultUpload } from "@/components/vault-upload";
@@ -207,6 +208,7 @@ export default async function EmployeePage({ params }: { params: Promise<{ id: s
           <Link className="faint text-xs underline" href={`/app/clients/${e.clientId}`}>Open {e.client.name}</Link>
         </div>
       </div>
+      <LinkedTasks ctx={ctx} type="EMPLOYEE" id={id} clientId={e.clientId} />
     </>
   );
 }
