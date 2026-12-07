@@ -203,5 +203,20 @@ export async function seedOps(db: PrismaClient, i: OpsSeedInput): Promise<Record
   }
   await generateReport(db, cid, clients.zenith.id, lastMonth, i.adminId, now);
   counts.monthlyReports = 2;
+
+  // T27: Acme's portal user has an offer to approve, an attendance sheet already approved, and one file they sent.
+  const portalUser = await db.user.findFirst({ where: { clientId: clients.acme.id, role: "CLIENT_USER" }, select: { id: true } });
+  await db.approval.createMany({
+    data: [
+      { consultancyId: cid, clientId: clients.acme.id, kind: "OFFER", title: "Offer letter for Sneha Rao, Senior Accountant", details: "Annual CTC 8.4 lakh, joining on the 1st of next month. Please approve so we can send it to the candidate.", requestedById: i.adminId, dueOn: at(3) },
+      { consultancyId: cid, clientId: clients.acme.id, kind: "ATTENDANCE", title: "Attendance sheet, last month", requestedById: staff.meera, status: "APPROVED", decidedById: portalUser?.id ?? null, decidedAt: at(-6), decisionComment: "Looks right." },
+    ],
+  });
+  if (portalUser) {
+    const key = `client-uploads/${cid}/${clients.acme.id}/demo-attendance.pdf`;
+    await getStore().put(key, Buffer.from(["%PDF-1.4", "% demo attendance sheet", ""].join("\n")), "application/pdf");
+    await db.clientUpload.create({ data: { consultancyId: cid, clientId: clients.acme.id, category: "ATTENDANCE", title: "Attendance, last month", note: "Includes the overtime sheet.", fileKey: key, fileName: "attendance.pdf", contentType: "application/pdf", size: 32, uploadedById: portalUser.id, createdAt: at(-7) } });
+  }
+  counts.portalItems = 3;
   return counts;
 }

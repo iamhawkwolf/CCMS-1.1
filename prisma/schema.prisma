@@ -234,6 +234,7 @@ model User {
   invitesSent    Invite[]           @relation("InvitesSent")
   passwordResets PasswordReset[]
   savedFilters   SavedFilter[]
+  notificationPref NotificationPref?
 
   @@index([consultancyId])
   @@index([clientId])
@@ -304,6 +305,8 @@ model Client {
   feePlan        FeePlan?
   reportPlan     ReportPlan?
   monthlyReports MonthlyReport[]
+  clientUploads  ClientUpload[]
+  approvals      Approval[]
   // T21: hours agreed per month for this client; staff are warned as the tracked time nears it.
   timeBudgetMinutes Int?
   complianceOption ClientComplianceOption?
@@ -1737,4 +1740,64 @@ model MonthlyReport {
 
   @@unique([clientId, period])
   @@index([consultancyId, period])
+}
+
+// T27: a file a client user sent to the consultancy (attendance sheet, joining forms). Private storage key, never a URL.
+model ClientUpload {
+  id            String    @id @default(cuid())
+  consultancyId String
+  clientId      String
+  category      String // ATTENDANCE, JOINING or OTHER
+  title         String
+  note          String?
+  fileKey       String
+  fileName      String
+  contentType   String
+  size          Int
+  uploadedById  String
+  createdAt     DateTime  @default(now())
+  seenAt        DateTime?
+  seenById      String?
+
+  client        Client    @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([consultancyId, clientId, createdAt])
+}
+
+// T27: something the consultancy asks the client to approve (an offer, an attendance sheet, an invoice, anything else) and what they answered.
+model Approval {
+  id              String    @id @default(cuid())
+  consultancyId   String
+  clientId        String
+  kind            String // OFFER, ATTENDANCE, INVOICE or OTHER
+  title           String
+  details         String?
+  // Loose link to the record this is about (checked in code, no foreign key): an invoice id, a requisition id and so on.
+  linkedType      String?
+  linkedId        String?
+  status          String    @default("PENDING") // PENDING, APPROVED, CHANGES_REQUESTED or CANCELLED
+  dueOn           DateTime?
+  requestedById   String?
+  createdAt       DateTime  @default(now())
+  decidedById     String?
+  decidedAt       DateTime?
+  decisionComment String?
+
+  client          Client    @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([consultancyId, clientId, status])
+}
+
+// T27.7 and T25.4: how one person (staff or client user) wants to be told. Hours are Indian time, 0 to 23; quiet hours may run past midnight.
+model NotificationPref {
+  userId           String   @id
+  emailOn          Boolean  @default(true)
+  whatsappOn       Boolean  @default(true)
+  inAppOn          Boolean  @default(true)
+  quietStart       Int?
+  quietEnd         Int?
+  mutedTemplates   String[] @default([])
+  updatedAt        DateTime @default(now()) @updatedAt
+
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }

@@ -347,7 +347,7 @@ Exists: dashboard numbers and charts.
 
 **Done when:** on the set date the client receives a branded PDF and finds the same file in the portal.
 
-### T27. Client portal depth (Status: Exists, to extend)
+### T27. Client portal depth (Status: Built, not yet tested)
 Exists: requisition list, raise requisition, review profiles.
 - T27.1 Portal home: what needs the client's action, open requisitions, upcoming interviews, invoices due.
 - T27.2 Consultancy branding on the portal.

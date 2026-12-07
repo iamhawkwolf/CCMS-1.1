@@ -11,6 +11,8 @@ export type FeatureKey =
   | "jd_watermark"
   | "number_masking"
   | "client_portal"
+  | "portal_uploads"
+  | "portal_approvals"
   | "compliance_calendar"
   | "whatsapp_reminders"
   | "invoicing"
@@ -65,6 +67,22 @@ export const FEATURES: readonly FeatureDef[] = [
     description: "Client users log in to raise requisitions and review profiles.",
     minPlan: "STARTER",
     defaultOn: true,
+  },
+  {
+    key: "portal_uploads",
+    label: "Client file uploads",
+    description: "Client users send attendance sheets and joining forms to you from the portal.",
+    minPlan: "STARTER",
+    defaultOn: true,
+    parent: "client_portal",
+  },
+  {
+    key: "portal_approvals",
+    label: "Client approvals",
+    description: "Ask client users to approve offers, attendance and invoices, or request changes, with comments.",
+    minPlan: "STARTER",
+    defaultOn: true,
+    parent: "client_portal",
   },
   {
     key: "compliance_calendar",

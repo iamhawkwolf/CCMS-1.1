@@ -40,6 +40,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     ...(visible("time_tracking") ? [{ href: "/app/time", label: "Time" }] : []),
     ...(visible("invoicing") ? [{ href: "/app/invoices", label: "Invoices" }] : []),
     ...(visible("analytics") ? [{ href: "/app/analytics", label: "Reports" }] : []),
+    ...(visible("client_portal") ? [{ href: "/app/portal", label: "Portal" }] : []),
     { href: "/app/documents", label: "Documents" },
     ...(visible("staff_profiles") || visible("document_vault") ? [{ href: visible("staff_profiles") ? "/app/employees" : "/app/vault", label: "People" }] : []),
     ...(can(ctx.role, "team.manage") ? [{ href: "/app/team", label: "Team" }] : []),

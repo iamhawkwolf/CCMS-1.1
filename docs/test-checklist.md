@@ -759,3 +759,25 @@ Apply the new migration first (`npm run db:deploy`), then `npm run demo:reset`. 
 **History (T24.6)** Each client's card lists its reports with month, status, sent date and a PDF link, newest first.
 
 **Not built:** the PDF is not attached to the email (the provider has no attachments; the email carries a secret link to it instead); the secret link has no expiry or revoke (a new report has a new link); editing numbers by hand (the note is the place for commentary); reports for the current month (only completed months); quarterly or yearly reports.
+
+## T27. Client portal depth
+
+Sign in as the demo client user (Acme) at the portal; the staff side is **Portal** in the top bar (admin or consultant on Acme).
+
+**Home (T27.1, T27.2)**
+- [ ] The portal shows the consultancy's logo, name and colour. Above the open roles, "Needs your attention" lists: requests waiting for approval, candidate profiles waiting for review, overdue invoices and invoices due within a week, each linking to where to act; with nothing waiting it says "You are all caught up". "Upcoming interviews" lists the next interviews on this company's candidates; "Invoices to pay" lists what is owed; "Latest report" links the last monthly report. Counts agree with the requisitions and invoices.
+- [ ] The raise-a-requisition form and the requisition list are unchanged. With the hiring tracker switched off for the client the home still shows the rest.
+
+**Invoices and payment (T27.6)** Invoices: totals to pay and overdue, a row per sent invoice (never a draft) with the status, an **Open** link (the same page the emailed link opens, with the UPI and online-pay buttons) and **Pay online** when a Razorpay link exists. Cancelled invoices show "cancelled". Another company's invoices never appear.
+
+**Send files (T27.4)** Send a PDF, JPG, PNG, Word, Excel or CSV up to 4 MB with a category and title: "Sent. Your consultant has been told." Staff see it under Portal > Files from clients (and in their inbox); **Mark received** shows "received" in the client's list. A renamed `.exe` or a text file called `.pdf` is refused; a file over 4 MB is refused. Staff downloads are written to the audit log. A client user cannot open another company's file (404). The consultancy's shared documents (Documents) work as before.
+
+**Approvals (T27.5)**
+- [ ] Staff: Portal > Approvals: pick the client, what it is (offer, attendance, invoice, other), a title, details, optionally one of the client's sent invoices and a reply-by date, then **Send request**. The client's users get an inbox notice and an email; "Approvals (1)" shows in their top bar.
+- [ ] Client: approve, or ask for changes (a comment is required). Once answered it cannot be answered again; staff are told in their inbox and see the answer and comment in the list. **Withdraw** removes a pending request. Staff cannot request an approval for an unassigned client.
+
+**Notification preferences (T27.7)** Notifications: tick the ways to be reached, set quiet hours (both ends or neither, whole hours, not the same hour) and mute individual reminder types. It saves and reopens with the same choices. These are enforced when messages are sent (see T25).
+
+**Switches (T27.8)** Settings > Features now has "Client file uploads" and "Client approvals" under the client portal, each switchable for the account and per client. Switching one off hides its link and its page ("Not available") for that client only; switching the portal off hides everything.
+
+**Not built:** an "ask the client to approve" button on the invoice, offer and attendance screens themselves (use Portal > Approvals; the link field covers invoices; requisition and offer records are M2); uploads larger than 4 MB (needs direct-to-storage upload, T7.3); client users replying to a request thread (one comment with the answer); a client-side search.
