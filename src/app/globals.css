@@ -175,6 +175,10 @@ label.field { display: grid; gap: .35rem; font-size: .8rem; font-weight: 500; co
   .tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -1rem; padding-inline: 1rem; -webkit-overflow-scrolling: touch; }
   .tabs::-webkit-scrollbar { display: none; }
   .tab { padding: .7rem 1rem; flex: none; }
+  .topbar { grid-template-columns: minmax(0, 1fr); }
+  .topbar .tabs { grid-row: 3; }
+  .topbar-actions { flex-wrap: wrap; grid-row: 2; justify-content: flex-start; }
+  .topbar-actions > :first-child { flex: 1 1 10rem; min-width: 0; }
   .btn { min-height: 2.75rem; }
   .btn-sm { min-height: 2.5rem; padding-inline: .95rem; }
   .frame, main { max-width: 100vw; }
