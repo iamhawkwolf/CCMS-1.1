@@ -179,6 +179,9 @@ label.field { display: grid; gap: .35rem; font-size: .8rem; font-weight: 500; co
   .topbar .tabs { grid-row: 3; }
   .topbar-actions { flex-wrap: wrap; grid-row: 2; justify-content: flex-start; }
   .topbar-actions > :first-child { flex: 1 1 10rem; min-width: 0; }
+  .topbar > a:first-child { min-height: 2.75rem; }
+  .chip { min-height: 2.75rem; display: inline-flex; align-items: center; }
+  a.gradient-text { display: inline-block; padding-block: .75rem; }
   .btn { min-height: 2.75rem; }
   .btn-sm { min-height: 2.5rem; padding-inline: .95rem; }
   .frame, main { max-width: 100vw; }
