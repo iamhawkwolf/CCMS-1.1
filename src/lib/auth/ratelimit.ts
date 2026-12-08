@@ -19,6 +19,8 @@ export const POLICIES = {
   passwordChange: { max: 5, windowMs: 15 * MIN, lockMs: 15 * MIN },
   /** Uploads and unknown-link tries on public links (new-joiner upload page), per address. */
   publicLink: { max: 80, windowMs: 60 * MIN, lockMs: 30 * MIN },
+  /** Resume uploads and applications through a public job link T40, per visitor address. */
+  jobApply: { max: 20, windowMs: 60 * MIN, lockMs: 60 * MIN },
 } as const satisfies Record<string, Policy>;
 
 export type PolicyName = keyof typeof POLICIES;

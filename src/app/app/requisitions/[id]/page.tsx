@@ -18,6 +18,8 @@ import { emailBaseUrl } from "@/lib/email/base-url";
 import { revokeSharedPack } from "../share-actions";
 import { InterviewPanel, type InterviewWithBits } from "../interview-panel";
 import { OfferPanel } from "../offer-panel";
+import { JobLinkPanel } from "../job-link-panel";
+import { listApplications, listJobLinks } from "@/lib/services/job-link";
 import type { Offer } from "@prisma/client";
 import { interviewLink } from "@/lib/services/interview";
 import { offerLink } from "@/lib/services/offer";
@@ -77,6 +79,8 @@ export default async function RequisitionPage({ params, searchParams }: { params
   // The same score for the resume just read, so the recruiter sees the fit before submitting.
   const num = (k: string): number | null => { const n = parseFloat(String(dv(k))); return Number.isFinite(n) ? n : null; };
   const draftFit = draft ? scoreCandidate(req, { skills: list("skills").length ? list("skills") : parseSkills(String(dv("skills"))), location: String(dv("location")) || null, experienceYears: num("experienceYears"), noticeDays: num("noticeDays"), expectedCtc: num("expectedCtc") }) : null;
+  const jobLinksOn = manageResumes && resolveFeature("job_links", ctx.plan, s.account, s.client).enabled;
+  const [jobLinks, jobApplications] = jobLinksOn ? await Promise.all([listJobLinks(ctx, id, packBase), listApplications(ctx, id)]) : [[], []];
   const tracker = trackerSummary(req.profiles.map((p) => ({ id: p.id, name: p.name, stage: p.stage, submittedAt: p.submittedAt })), new Date());
   const commentRows = await db.profileComment.findMany({ where: { profile: { requisitionId: id } }, orderBy: { createdAt: "asc" }, take: 500 });
   const threads = new Map<string, typeof commentRows>();
@@ -306,6 +310,8 @@ export default async function RequisitionPage({ params, searchParams }: { params
               )}
             </Card>
           )}
+
+          {jobLinksOn && <JobLinkPanel requisitionId={id} open={req.status === "OPEN"} links={jobLinks} applications={jobApplications} canSend={!!packBase} baseKnown={!!packBase} />}
 
           <Card>
             <h2 id="submit-profile" className="h-section mb-1 scroll-mt-24">Submit a profile</h2>

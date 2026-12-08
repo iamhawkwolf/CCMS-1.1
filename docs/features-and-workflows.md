@@ -153,6 +153,15 @@ These underpin every other module.
 6. Each open is logged, and the consultant sees who viewed and when.
 7. Link is revoked or expires.
 
+### W5b. Sending a candidate the job (job link)
+1. Consultant opens the requisition and makes a job link: picks what to show, whether to show the client's name (off by default), and an optional expiry.
+2. Consultant copies the link, or sends it by WhatsApp or email from the same card.
+3. The candidate opens it without logging in and sees the role with contact details hidden, then taps Apply.
+4. The candidate fills a short form, attaches a resume and ticks the consent box. The consent and its time are recorded.
+5. The person is added to the candidate pool (or matched to the record already there), and the resume joins the review queue.
+6. The consultant reviews it like any resume and submits the profile to the client when ready. Nothing reaches the client before that.
+7. The consultant sees views and applications per link, and can turn the link off or make a new one at any time.
+
 ### W6. Billing and collection
 1. Fee plan is set per client (retainer, fixed, hourly or per-head).
 2. Invoice is generated on schedule or on demand. Hourly lines pull from time tracked on tasks.

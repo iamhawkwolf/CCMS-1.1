@@ -25,7 +25,8 @@ export type FeatureKey =
   | "onboarding"
   | "leave"
   | "exit"
-  | "policies";
+  | "policies"
+  | "job_links";
 
 export interface FeatureDef {
   key: FeatureKey;
@@ -182,6 +183,14 @@ export const FEATURES: readonly FeatureDef[] = [
     minPlan: "STARTER",
     defaultOn: true,
     parent: "staff_profiles",
+  },
+  {
+    key: "job_links",
+    label: "Job links",
+    description: "Send candidates a public job page with an Apply button. Applications go to your review queue, never straight to the client.",
+    minPlan: "STARTER",
+    defaultOn: true,
+    parent: "requisition_tracker",
   },
 ];
 

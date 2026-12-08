@@ -98,7 +98,7 @@ export default async function CandidatePage({ params, searchParams }: { params: 
                 ["Current CTC", c.currentCtc === null ? null : `₹${c.currentCtc.toLocaleString("en-IN")}`],
                 ["Expected CTC", c.expectedCtc === null ? null : `₹${c.expectedCtc.toLocaleString("en-IN")}`],
                 ["Notice", c.noticeDays === null ? null : `${c.noticeDays} days`],
-                ["Added", `${fmtDate(c.createdAt)}${who(c.createdById) ? ` by ${who(c.createdById)}` : ""} (${c.source === "IMPORT" ? "imported" : c.source === "MANUAL" ? "added by hand" : "from a submission"})`],
+                ["Added", `${fmtDate(c.createdAt)}${who(c.createdById) ? ` by ${who(c.createdById)}` : ""} (${c.source === "IMPORT" ? "imported" : c.source === "MANUAL" ? "added by hand" : c.source === "JOB_LINK" ? "applied through a job link" : "from a submission"})`],
               ] as Array<[string, string | null]>).map(([k, val]) => val && <div key={k} className="flex justify-between gap-4"><dt className="faint">{k}</dt><dd className="text-right">{val}</dd></div>)}
             </dl>
             {c.skills.length > 0 && <div className="mt-3 flex flex-wrap gap-1.5">{c.skills.map((k) => <Badge key={k}>{k}</Badge>)}</div>}

@@ -27,6 +27,7 @@ const PUBLIC: Record<string, string> = {
   "ack/[token]/file/route.ts": "secret link, hashed and expiring, rate limited",
   "api/interviews/[token]/ics/route.ts": "signed token that names one interview, expiring",
   "api/offers/[token]/letter/route.ts": "signed token that names one offer, expiring",
+  "api/j/upload/route.ts": "public job link: per-address attempt limit (blockedMs) and a link that can be revoked or expire",
   "p/[token]/pdf/route.ts": "signed token that names one share pack, expiring, revocable",
   "r/[token]/pdf/route.ts": "secret link, rate limited, unsent reports never shown",
   "api/cron/route.ts": "CRON_SECRET bearer",

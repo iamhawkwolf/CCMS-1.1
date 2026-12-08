@@ -1335,3 +1335,50 @@ Most of this needs a deployed server; only the first four can be tried locally.
 - [ ] The steps in `docs/production-checklist.md` (domain, HTTPS, backups and a restore on a spare database, uptime monitor, scheduler) are done and ticked there.
 
 **Not built:** a hosted error tracker (Sentry is a documented step), automated backups (need your storage and a scheduler), a one-click admin password reset (by design: users reset their own), key rotation tooling.
+## T40. Job link with an Apply button
+Apply the new migration first (`npm run db:deploy`). Sign in as admin or consultant and open an open requisition, for example "Accounts Manager" at Acme Textiles. For the file steps keep a small PDF resume and a small Word (.docx) resume ready, and a plain text file renamed to `resume.pdf`. Set `APP_URL` (a local `http://localhost:3000` is fine) or the card cannot show the address. Use a private window for the candidate's side.
+
+**Making the link (T40.1, T40.2)**
+- [ ] A "Job link" card shows on the requisition (staff with the manage right only; a client user never sees it). With no link yet it offers: what the page shows (Role title ticked and greyed, Location, Experience and Skills ticked, Openings and Job description not), "Show the client's name" (not ticked), and "Expires after (days)" (30). "Make a job link".
+- [ ] After making it: a green "On" badge, the full address (`/j/` and a long random code) in a box, a "Copy link" button, and "0 views · 0 applications". Click "Copy link": the button says "Copied". Paste somewhere: it is the same address.
+- [ ] Open "What the page shows and when it expires", untick Skills, tick Openings, set the expiry to 5, Save: the address in the box stays the same.
+- [ ] "Make a new link": a message says the old one no longer works. The address in the box is different. Opening the old address (next section) shows a "not found" page.
+- [ ] "Turn off": the card goes back to the make form, with a note that the earlier link was turned off. Opening the address shows "not found".
+- [ ] On a requisition that is on hold, cancelled or filled: no link can be made ("Only an open requisition can have a job link").
+- [ ] Under Settings, switch off "Job links" for the client: the card disappears and an address already given out shows "not found". Switch it back on.
+
+**Sending (T40.2)**
+- [ ] With a live link, "Send it to someone": enter a phone number and press Send. A message says one message was queued. With no phone and no email the card says to enter one. A phone with 6 digits, or an email with no @, is refused.
+- [ ] With the WhatsApp provider on `console` and the worker running (`npm run jobs:run`), the console shows the message "Hello from <consultancy>: we have a role that may suit you, <role>. See the details and apply here: <link>". If WhatsApp is off for the client the message says it was skipped.
+- [ ] Enter an email too: the email arrives (or is logged on `EMAIL_PROVIDER=console`) as a notice with "A role that may suit you" and an "Open" link to the job page.
+- [ ] The role named in the message never carries the client's name unless "Show the client's name" is ticked.
+
+**The public page (T40.3)**
+- [ ] Open the address in a private window, signed out. The page shows the consultancy's name and logo, the role, and the ticked facts. It does not show the client's name, the budget, the recruiter or any contact detail. It has an "Apply for this role" button.
+- [ ] Tick "Job description" and save. Make sure an approved JD exists for the requisition (Job description card, approve it). The page now shows the JD. A phone number or email typed into the JD appears masked (`98XXXXXX10`, `p****a@a***.com`), a web address appears as "[link hidden]", and the client's name is replaced by "our client" even if you typed it in the JD.
+- [ ] Tick "Show the client's name", Save: the client's name now shows under the consultancy's name and in the title. Phone numbers and emails in the JD are still masked.
+- [ ] A made-up address (`/j/aaaaaaaaaaaaaaaaaaaaaaaaaaaa`), a turned-off link, an expired link and a link whose requisition is cancelled each show the same "not found" page, except a cancelled or filled requisition, which shows the role with "not taking applications any more" and no Apply button.
+- [ ] The card now says "1 view". Reload three times in a row: still 1. A different browser or device counts as another view.
+
+**Applying (T40.4, T40.5, T40.6)**
+- [ ] Press Apply. The form asks: full name, phone, email, current company, notice period (days), expected pay (₹ lakh a year), resume, and the consent box with its wording. It shows no other candidate and no list of applicants.
+- [ ] Press "Send my application" with the consent box empty: the browser or the page refuses. Fill everything, attach the text file renamed `resume.pdf`: a message says only PDF and Word resumes are accepted, and nothing is added in the app.
+- [ ] Try a notice period of 400 or -1, an expected pay of 1200000 (rupees typed in full), a phone of 12345 and an email without @: each is refused with a plain message and nothing is added.
+- [ ] Fill it in properly with the real PDF and send. A "Thank you, we have your application" page appears.
+- [ ] Staff side, on the requisition: "Resumes waiting for review" now lists the person. "Review" opens the Submit form with the name, phone, email, company, notice period and expected CTC as the candidate typed them, and skills, education and experience guessed from the resume. The card's count says "1 application", and "Applications through the job link" shows the person with "Source: Job link", the time of the application, the time consent was given, and "Waiting for your review".
+- [ ] In the client portal (sign in as the client user): the person is NOT visible. Nothing reaches the client until you press "Submit to client".
+- [ ] Candidates: the person is in the pool with "applied through a job link" and a consent record "Online form" with the time of the application.
+- [ ] Press "Submit to client" on the reviewed form: the profile appears, and the application row says "Submitted to client".
+- [ ] Apply again from the private window with the same phone number or email: the thank-you page shows, but no second row appears anywhere.
+- [ ] Apply with the phone number of someone already in the pool but a different name and company: the thank-you page shows, the application lists the name typed, the existing candidate's record is NOT changed (open it: same name and company as before).
+- [ ] Mark a pool candidate "do not submit" (Candidates page), then apply as them: the same thank-you page shows (it must not say anything about the flag). On the staff card the application shows "Held: do-not-submit" with no Review button, and no resume appears in the queue.
+- [ ] Press "Discard" on a waiting resume: the application row now says "Discarded".
+- [ ] Fill the hidden "Website" field (use the browser's developer tools to type into it) and submit: the thank-you page shows, and nothing is added anywhere.
+- [ ] Rate limit: with the form open, send 21 submissions (or uploads) from one address inside an hour. The next one says "Too many attempts. Try again in about N minutes."
+- [ ] A Word (.docx) resume works the same way as the PDF. A scanned (image-only) PDF is accepted and shows in the queue as "Scan: fill by hand"; it is not sent to the outside scan reader.
+
+**Safety**
+- [ ] View the page source of the public page: it has no email address, no phone number and no internal ids other than the consultancy's folder prefix used for the upload. The address bar secret is not in any link on the page except the Apply and Back links.
+- [ ] In the database, `JobLink.tokenHash` is a 64-character hex hash, never the address's code.
+
+**Done when:** a consultant makes a link, copies it, a candidate opens it without logging in and applies, and the resume appears in the review queue with the typed details filled in.
