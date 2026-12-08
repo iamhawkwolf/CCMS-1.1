@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { PausedCard } from "@/components/paused-card";
 import { loadPublicLink } from "@/lib/services/job-link";
 import { logoSrc, safeBrandColor } from "@/lib/account/logo";
 import { BrandMark } from "@/components/brand-mark";
@@ -14,6 +15,7 @@ export default async function ApplyPage({ params }: { params: Promise<{ token: s
   const { token } = await params;
   const pub = await loadPublicLink(token);
   if (!pub) notFound();
+  if (pub.paused) return <PausedCard />;
   const { job, consultancy: c } = pub;
   const accent = safeBrandColor(c.brandColor);
 

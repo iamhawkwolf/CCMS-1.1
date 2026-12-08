@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { PausedCard } from "@/components/paused-card";
+import { consultancyPaused } from "@/lib/owner/paused";
 import { db } from "@/lib/db";
 import { logoSrc, safeBrandColor } from "@/lib/account/logo";
 import { isoDate } from "@/lib/hr/dates";
@@ -21,6 +23,7 @@ const CLASS: Record<string, string> = { PENDING: "b-blue", APPROVED: "b-green", 
 export default async function MyLeave({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   const found = await lookupLeaveLink(db, token);
+  if (found.ok && (await consultancyPaused(found.consultancy.id))) return <PausedCard />;
   if (!found.ok) {
     return (
       <main className="mx-auto my-12 max-w-xl p-4">

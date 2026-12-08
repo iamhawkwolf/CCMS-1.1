@@ -518,6 +518,28 @@ Built notes: the link's secret is stored as a hash for opening the page, and als
 
 ---
 
+## M8. Owner console
+
+### T45. Owner console: customers, payments and Razorpay auto-debit (Status: Built, not yet tested)
+- T45.1 Owner area at `/owner` (its own layout, not inside `/app`). Only an admin whose sign-in email is in `PLATFORM_ADMIN_EMAILS` (the same list that edits the compliance rules) can open it; everyone else, including a customer's admin, sees the ordinary "not found" page. Every page and every server action checks the list again. An "Owner" tab shows in `/app` for the owner only.
+- T45.2 Customer list: name, plan, status (Active or Paused), users, clients, created, last sign-in, paid-until and payment state (Paid, Payment due, Overdue, No payment yet). The demo consultancy is left out (the list says how many demo accounts exist). A detail page per customer.
+- T45.3 Add a customer: consultancy name, plan, first admin's name and email, optional billing email. Uses the normal invitation (`issueInvite`), so no password passes through; the one-time link is shown once for the owner to send.
+- T45.4 Change plan (Starter, Growth, Pro). A live Razorpay auto-debit moves to the new amount from its next cycle; if Razorpay refuses, nothing changes and the message says why.
+- T45.5 Pause and switch back on. A paused consultancy's people cannot sign in or use `/app` and `/portal` (they land on an "account paused" page), its public links (shared letters, invoices, reports, share packs, job links, interview and offer pages, document requests, leave and policy links, invitations) show the same page, and all data is kept. Never automatic. The owner's own account and the demo cannot be paused.
+- T45.6 Payment ledger per customer: entries by hand (amount, date, UPI, bank or Razorpay, reference, period covered) that move paid-until forward, and the auto-debit charges, including failed ones.
+- T45.7 Late payment: from the first day past paid-until the customer's own admins see a banner in `/app`; after 7 days (one constant, `BILLING_GRACE_DAYS`) they count as Overdue on the owner list. Nothing is paused unless the owner does it.
+- T45.8 Auto-debit with Razorpay Subscriptions (UPI AutoPay and card e-mandate): one Razorpay plan per Banyanroot plan (Starter 999, Growth 2,499, Pro 4,999 rupees a month, from `docs/pricing.md`, GST not added), made on first use. "Set up auto-debit" makes the subscription and shows Razorpay's hosted authorisation link to send the customer. "Cancel auto-debit" stops future charges. Card and UPI details never reach Banyanroot. With no Razorpay keys the page says "Razorpay not set up" and the manual ledger keeps working.
+- T45.9 Billing webhook `/api/razorpay/billing-webhook` with its own secret (`RAZORPAY_BILLING_WEBHOOK_SECRET`; not the payment-link webhook). Signature checked before the body is read; each event id and each payment id is applied once. Charged: ledger row and paid-until moves on. Halted: overdue. Cancelled: overdue unless the paid period is still running. Failed payment: a failed row in the ledger. Authenticated, activated, pending: shown on the customer.
+- T45.10 Every owner action is written to the audit log of the customer it touches (`owner.*`).
+- Schema: migration `20261222000000_owner_console` (additive: `Consultancy.status, pausedAt, pausedReason, paidUntil, overdueSince, billingEmail`; new tables `BillingPayment`, `BillingSubscription`, `BillingRazorpayPlan`, `BillingEvent`). Not yet applied to the live database.
+- New settings: `RAZORPAY_BILLING_WEBHOOK_SECRET` (and the existing `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`); `npm run env:check` warns when auto-debit keys are set without it.
+
+Built notes: the Razorpay amount is the list price without GST; add GST on your own invoice, or change `PLAN_PRICE_PAISE` in `src/lib/owner/rules.ts` (the price is part of the Razorpay plan, so a changed price makes a new plan). A paused consultancy's background reminders and public form submissions (not the pages) are not stopped by T45. Live charging has not been tried: no Razorpay keys were available when this was built; test mode first.
+
+**Done when:** the owner adds a customer and sends the invitation link, records a payment by hand and sees paid-until move, pauses the customer (their admin can no longer sign in, their public links show the paused page), switches them back on, and in Razorpay test mode an auto-debit authorised from the hosted link is charged and shows in the ledger.
+
+---
+
 ## Later (not in this plan yet)
 - T41. Contract staffing: deployment, daily attendance, per-head billing (W10).
 - T42. Payroll integrations (SaachiHRMS, INDPayroll, greytHR, Tally); blocked on vendor API access.

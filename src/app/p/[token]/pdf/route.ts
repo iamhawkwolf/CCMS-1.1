@@ -1,4 +1,5 @@
 import { headers } from "next/headers";
+import { consultancyPaused, pausedResponse } from "@/lib/owner/paused";
 import { publicLinkGate } from "@/lib/auth/limits";
 import { loadPackForToken, recordPackView } from "@/lib/services/share-pack";
 import { buildProfilesPdf, pdfResponse } from "@/lib/services/sheet-pdf";
@@ -12,6 +13,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ token: s
   const loaded = await loadPackForToken(token);
   if (!loaded) return new Response("Not found", { status: 404 });
   const { pack, consultancy } = loaded;
+  if (await consultancyPaused(consultancy.id)) return pausedResponse();
   const inPack = pack.items.map((i) => i.profileId);
   const c = new URL(req.url).searchParams.get("c");
   if (c && !inPack.includes(c)) return new Response("Not found", { status: 404 });

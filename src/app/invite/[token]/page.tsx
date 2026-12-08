@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { PausedCard } from "@/components/paused-card";
+import { consultancyPaused } from "@/lib/owner/paused";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { lookupInvite } from "@/lib/team/service";
@@ -20,6 +22,7 @@ const ROLE = { ADMIN: "an admin", CONSULTANT: "a consultant", CLIENT_USER: "a cl
 export default async function InvitePage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   const found = await lookupInvite(db, token);
+  if (found.ok && (await consultancyPaused((await db.invite.findUnique({ where: { id: found.invite.id }, select: { consultancyId: true } }))?.consultancyId ?? ""))) return <PausedCard />;
 
   return (
     <main className="frame grid place-items-center">

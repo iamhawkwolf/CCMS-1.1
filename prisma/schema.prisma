@@ -10,6 +10,32 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+// T45: whether a consultancy can sign in. Suspended is the owner's decision, never automatic; the data is kept.
+enum ConsultancyStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum BillingMethod {
+  UPI
+  BANK
+  RAZORPAY
+}
+
+enum BillingPaymentStatus {
+  PAID
+  FAILED
+}
+
+enum BillingSubStatus {
+  CREATED
+  AUTHENTICATED
+  ACTIVE
+  PENDING
+  HALTED
+  CANCELLED
+}
+
 enum Plan {
   STARTER
   GROWTH
@@ -212,7 +238,16 @@ model Consultancy {
   nextCreditNoteNo Int      @default(1)
   // Demo accounts never send a real WhatsApp message or email, and are the only data the demo reset touches.
   isDemo           Boolean  @default(false)
+  // T45: owner console. What this consultancy pays Banyanroot, and whether the owner has paused it.
+  status           ConsultancyStatus @default(ACTIVE)
+  pausedAt         DateTime?
+  pausedReason     String?
+  paidUntil        DateTime?
+  overdueSince     DateTime? // set when an auto-debit is halted or cancelled, cleared by the next payment
+  billingEmail     String?
   createdAt        DateTime @default(now())
+  billingPayments  BillingPayment[]
+  billingSubscription BillingSubscription?
 
   users            User[]
   feePlans         FeePlan[]
@@ -1124,6 +1159,61 @@ model JobState {
   lastOk         Boolean?
   lastSummary    Json?
   lastError      String?
+}
+
+// T45: what a consultancy pays Banyanroot. One row per payment, by hand or by Razorpay auto-debit.
+model BillingPayment {
+  id                String               @id @default(cuid())
+  consultancyId     String
+  status            BillingPaymentStatus @default(PAID)
+  amountPaise       Int
+  paidOn            DateTime
+  method            BillingMethod
+  reference         String?
+  periodFrom        DateTime?
+  periodTo          DateTime?
+  auto              Boolean              @default(false)
+  razorpayPaymentId String?              @unique
+  note              String?
+  createdById       String?
+  createdAt         DateTime             @default(now())
+
+  consultancy       Consultancy          @relation(fields: [consultancyId], references: [id], onDelete: Cascade)
+
+  @@index([consultancyId, paidOn])
+}
+
+// T45: the Razorpay auto-debit mandate of one consultancy. No card or UPI details are kept, only Razorpay's ids.
+model BillingSubscription {
+  id                     String           @id @default(cuid())
+  consultancyId          String           @unique
+  razorpaySubscriptionId String           @unique
+  razorpayPlanId         String
+  plan                   Plan
+  status                 BillingSubStatus @default(CREATED)
+  authUrl                String?
+  currentPeriodEnd       DateTime?
+  createdAt              DateTime         @default(now())
+  updatedAt              DateTime         @updatedAt
+
+  consultancy            Consultancy      @relation(fields: [consultancyId], references: [id], onDelete: Cascade)
+}
+
+// T45: one Razorpay plan per Banyanroot plan and price, made on first use.
+model BillingRazorpayPlan {
+  plan           Plan
+  amountPaise    Int
+  razorpayPlanId String
+  createdAt      DateTime @default(now())
+
+  @@id([plan, amountPaise])
+}
+
+// T45: every billing webhook event we have handled, so a repeat delivery changes nothing.
+model BillingEvent {
+  id        String   @id // Razorpay's event id
+  type      String
+  createdAt DateTime @default(now())
 }
 
 model AuditLog {

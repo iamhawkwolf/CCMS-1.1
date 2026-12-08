@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { consultancyPaused, pausedResponse } from "@/lib/owner/paused";
 import { verifyToken } from "@/lib/auth/tokens";
 import { getStore } from "@/lib/storage";
 
@@ -8,6 +9,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ token: 
   const id = verifyToken("offer", token);
   const o = id ? await db.offer.findUnique({ where: { id }, select: { consultancyId: true, status: true, docId: true } }) : null;
   if (!o || !o.docId || (o.status !== "SENT" && o.status !== "ACCEPTED")) return new Response("Not found", { status: 404 });
+  if (await consultancyPaused(o.consultancyId)) return pausedResponse();
   const doc = await db.generatedDoc.findFirst({ where: { id: o.docId, consultancyId: o.consultancyId }, select: { fileKey: true, fileName: true } });
   const data = doc ? await getStore().get(doc.fileKey).catch(() => null) : null;
   if (!doc || !data) return new Response("Not found", { status: 404 });

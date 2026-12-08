@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { PausedCard } from "@/components/paused-card";
+import { consultancyPaused } from "@/lib/owner/paused";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { verifyToken } from "@/lib/auth/tokens";
@@ -25,6 +27,7 @@ export default async function InterviewPage({ params, searchParams }: { params: 
   const req = i.profile.requisition;
   const c = req.consultancy;
   if (!(await isFeatureOn("requisition_tracker", c.id, c.plan, req.clientId))) notFound();
+  if (await consultancyPaused(c.id)) return <PausedCard />;
   const blind = await isFeatureOn("blind_mode", c.id, c.plan, req.clientId);
   const accent = safeBrandColor(c.brandColor);
   const open = i.slots.filter((s) => !s.takenAt && s.startsAt.getTime() > Date.now());

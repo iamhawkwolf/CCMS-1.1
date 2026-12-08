@@ -36,3 +36,17 @@ describe("checkEnv", () => {
     expect(checkEnv({ ...good, VERCEL: "1" }, true).some((x) => x.key === "BLOB_READ_WRITE_TOKEN" && x.level === "error")).toBe(true);
   });
 });
+
+describe("checkEnv: Razorpay auto-debit (T45)", () => {
+  it("wants both keys together", () => {
+    expect(checkEnv({ ...good, RAZORPAY_KEY_ID: "k" }, true).find((p) => p.key === "RAZORPAY_KEY_SECRET")?.level).toBe("error");
+  });
+  it("warns when auto-debit has no webhook secret", () => {
+    const p = checkEnv({ ...good, RAZORPAY_KEY_ID: "k", RAZORPAY_KEY_SECRET: "s" }, true);
+    expect(p.find((x) => x.key === "RAZORPAY_BILLING_WEBHOOK_SECRET")?.level).toBe("warn");
+    expect(checkEnv({ ...good, RAZORPAY_KEY_ID: "k", RAZORPAY_KEY_SECRET: "s", RAZORPAY_BILLING_WEBHOOK_SECRET: "w" }, true).some((x) => x.key === "RAZORPAY_BILLING_WEBHOOK_SECRET")).toBe(false);
+  });
+  it("says nothing when Razorpay is not used", () => {
+    expect(checkEnv(good, true).some((x) => x.key.startsWith("RAZORPAY"))).toBe(false);
+  });
+});

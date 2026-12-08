@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { PausedCard } from "@/components/paused-card";
+import { consultancyPaused } from "@/lib/owner/paused";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { verifyToken } from "@/lib/auth/tokens";
@@ -26,6 +28,7 @@ export default async function OfferPage({ params, searchParams }: { params: Prom
   if (!o || ["DRAFT", "PENDING_APPROVAL", "CHANGES_REQUESTED", "APPROVED"].includes(o.status)) notFound();
   const c = o.profile.requisition.consultancy;
   if (!(await isFeatureOn("requisition_tracker", c.id, c.plan, o.profile.requisition.clientId))) notFound();
+  if (await consultancyPaused(c.id)) return <PausedCard />;
   const accent = safeBrandColor(c.brandColor);
   const open = o.status === "SENT" && o.validUntil >= istToday(new Date());
   const parts = componentsOf(o);

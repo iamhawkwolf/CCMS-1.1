@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { PausedCard } from "@/components/paused-card";
+import { consultancyPaused } from "@/lib/owner/paused";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
@@ -22,6 +24,7 @@ export default async function SharedPack({ params, searchParams }: { params: Pro
   const loaded = await loadPackForToken(token);
   if (!loaded) notFound();
   const { pack, consultancy } = loaded;
+  if (await consultancyPaused(consultancy.id)) return <PausedCard />;
   const req = pack.requisition;
 
   const inPack = new Set(pack.items.map((i) => i.profileId));

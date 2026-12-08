@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { PausedCard } from "@/components/paused-card";
+import { consultancyPaused } from "@/lib/owner/paused";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
@@ -17,6 +19,7 @@ export default async function SharedJd({ params }: { params: Promise<{ token: st
 
   const req = link.jd.requisition;
   const consultancy = await db.consultancy.findUniqueOrThrow({ where: { id: req.consultancyId } });
+  if (await consultancyPaused(consultancy.id)) return <PausedCard />;
   const s = await loadSettings(req.consultancyId, req.clientId);
   if (!resolveFeature("requisition_tracker", consultancy.plan, s.account, s.client).enabled) notFound();
 

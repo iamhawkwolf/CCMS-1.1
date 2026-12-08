@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
+import { PausedCard } from "@/components/paused-card";
+import { consultancyPaused } from "@/lib/owner/paused";
 import { logoSrc, safeBrandColor } from "@/lib/account/logo";
 import { loadByToken } from "@/lib/reports/service";
 import { monthLabel, readData } from "@/lib/reports/rules";
@@ -15,6 +17,7 @@ export default async function PublicReport({ params }: { params: Promise<{ token
   const { token } = await params;
   const r = await loadByToken(db, token);
   if (!r) notFound();
+  if (await consultancyPaused(r.consultancyId)) return <PausedCard />;
   const c = r.client.consultancy;
   const accent = safeBrandColor(c.brandColor);
   return (

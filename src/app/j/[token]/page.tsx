@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
+import { PausedCard } from "@/components/paused-card";
 import { loadPublicLink, recordView } from "@/lib/services/job-link";
 import { ipFromForwarded } from "@/lib/auth/ratelimit";
 import { logoSrc, safeBrandColor } from "@/lib/account/logo";
@@ -17,6 +18,7 @@ export default async function JobPage({ params }: { params: Promise<{ token: str
   const { token } = await params;
   const pub = await loadPublicLink(token);
   if (!pub) notFound();
+  if (pub.paused) return <PausedCard />;
   const { job, consultancy: c } = pub;
 
   const h = await headers();

@@ -24,6 +24,8 @@ export async function getCtx(): Promise<Ctx | null> {
   const u = await db.user.findUnique({ where: { id: session.userId }, include: { consultancy: true } });
   // A cookie made before the last password change or reset no longer matches, so that device is signed out.
   if (!u || !u.active || u.sessionVersion !== session.version) return null;
+  // T45: a consultancy the owner has paused cannot use the app or the portal. Its data is kept.
+  if (u.consultancy.status === "SUSPENDED") return null;
   return {
     userId: u.id,
     name: u.name,
@@ -37,10 +39,23 @@ export async function getCtx(): Promise<Ctx | null> {
   };
 }
 
+/** True when the signed-in person's consultancy is paused, so the sign-in screens can say so instead of looping. */
+export async function sessionIsPaused(): Promise<boolean> {
+  const session = await readSession();
+  if (!session) return false;
+  const u = await db.user.findUnique({ where: { id: session.userId }, select: { consultancy: { select: { status: true } } } });
+  return u?.consultancy.status === "SUSPENDED";
+}
+
+/** Where a request without a usable sign-in goes: the paused notice for a paused consultancy, otherwise the login page. */
+async function signInPath(): Promise<string> {
+  return (await sessionIsPaused()) ? "/paused" : "/login";
+}
+
 /** Consultancy staff only (ADMIN or CONSULTANT). Client users are sent to the portal. */
 export async function requireStaff(): Promise<Ctx> {
   const ctx = await getCtx();
-  if (!ctx) redirect("/login");
+  if (!ctx) redirect(await signInPath());
   if (ctx.role === "CLIENT_USER") redirect("/portal");
   return ctx;
 }
@@ -60,7 +75,7 @@ export async function requireCan(action: Action): Promise<Ctx> {
 
 export async function requireClientUser(): Promise<Ctx & { clientId: string }> {
   const ctx = await getCtx();
-  if (!ctx) redirect("/login");
+  if (!ctx) redirect(await signInPath());
   if (ctx.role !== "CLIENT_USER" || !ctx.clientId) redirect("/app");
   return ctx as Ctx & { clientId: string };
 }

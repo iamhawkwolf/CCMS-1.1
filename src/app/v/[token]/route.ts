@@ -1,4 +1,5 @@
 import { publicLinkGate } from "@/lib/auth/limits";
+import { consultancyPaused, pausedResponse } from "@/lib/owner/paused";
 import { db } from "@/lib/db";
 import { detectFile } from "@/lib/vault/rules";
 import { openVaultLink, vaultFile } from "@/lib/vault/service";
@@ -11,6 +12,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ token: 
   const gone = () => new Response("This link is not available. It may have expired or been withdrawn.", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" } });
   const found = await openVaultLink(db, token);
   if (!found) return gone();
+  if (await consultancyPaused(found.consultancyId)) return pausedResponse();
   const data = await vaultFile(found.version.fileKey);
   if (!data) return gone();
   const inline = detectFile(found.version.fileName, new Uint8Array(data))?.inline ?? false;

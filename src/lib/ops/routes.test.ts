@@ -34,6 +34,7 @@ const PUBLIC: Record<string, string> = {
   "api/email/webhook/route.ts": "provider signature",
   "api/whatsapp/webhook/route.ts": "provider signature and verify token",
   "api/razorpay/webhook/route.ts": "provider signature",
+  "api/razorpay/billing-webhook/route.ts": "provider signature, with its own secret (customers' auto-debit, not their clients' payments)",
 };
 
 const SIGNED_IN = /getCtx\(|requireStaff\(|requireCan\(|requireClientUser\(|requireAdmin\(/;
