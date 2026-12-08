@@ -182,6 +182,7 @@ label.field { display: grid; gap: .35rem; font-size: .8rem; font-weight: 500; co
   .topbar > a:first-child { min-height: 2.75rem; }
   .chip { min-height: 2.75rem; display: inline-flex; align-items: center; }
   a.gradient-text { display: inline-block; padding-block: .75rem; }
+  .table td a:not(.btn):not(.chip) { display: inline-block; padding-block: .65rem; }
   .btn { min-height: 2.75rem; }
   .btn-sm { min-height: 2.5rem; padding-inline: .95rem; }
   .frame, main { max-width: 100vw; }
