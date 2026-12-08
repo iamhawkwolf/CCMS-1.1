@@ -34,6 +34,10 @@ enum ComplianceKind {
   PT
   TDS
   LWF
+  // T20: reminders rather than filings (no acknowledgement is required to finish them).
+  BONUS
+  MINWAGE
+  LICENCE
 }
 
 enum RequisitionStatus {
@@ -201,14 +205,18 @@ model Consultancy {
   setupDismissedAt DateTime?
   plan             Plan     @default(STARTER)
   nextInvoiceNo    Int      @default(1)
-  nextCreditNoteNo Int      @default(1)
   creditNotes      CreditNote[]
   invoicePrefix    String   @default("INV")
+  // T22: separate number series for receipts and credit notes.
+  nextReceiptNo    Int      @default(1)
+  nextCreditNoteNo Int      @default(1)
   // Demo accounts never send a real WhatsApp message or email, and are the only data the demo reset touches.
   isDemo           Boolean  @default(false)
   createdAt        DateTime @default(now())
 
   users            User[]
+  feePlans         FeePlan[]
+  savedFilters     SavedFilter[]
   invites          Invite[]
   clients          Client[]
   featureSettings  FeatureSetting[]
@@ -219,6 +227,9 @@ model Consultancy {
   notifications    Notification[]
   auditLogs        AuditLog[]
   emailLogs        EmailLog[]
+  consentRecords   ConsentRecord[]
+  retentionRules   RetentionRule[]
+  privacyRequests  PrivacyRequest[]
   docTemplates     DocTemplate[]
   generatedDocs    GeneratedDoc[]
   candidates       Candidate[]
@@ -259,6 +270,8 @@ model User {
   passwordResets PasswordReset[]
   ownedRequisitions Requisition[] @relation("RequisitionOwner")
   savedViews     SavedView[]
+  savedFilters   SavedFilter[]
+  notificationPref NotificationPref?
 
   @@index([consultancyId])
   @@index([clientId])
@@ -331,6 +344,18 @@ model Client {
   poshCommittee     PoshCommittee?
   poshReports       PoshReport[]
   tasks          Task[]
+  taskTemplates  TaskTemplate[]
+  feePlan        FeePlan?
+  reportPlan     ReportPlan?
+  monthlyReports MonthlyReport[]
+  clientUploads  ClientUpload[]
+  approvals      Approval[]
+  // T28.8: SHARED = our storage; OWN = the client's own storage, whose data is never sent to a third-party AI service.
+  storageMode       String                  @default("SHARED")
+  // T21: hours agreed per month for this client; staff are warned as the tracked time nears it.
+  timeBudgetMinutes Int?
+  complianceOption ClientComplianceOption?
+  registrations  ClientRegistration[]
   requisitions   Requisition[]
   invoices       Invoice[]
   featureSettings FeatureSetting[]
@@ -500,15 +525,37 @@ model Task {
   // Simple recurrence for non-compliance tasks, e.g. "MONTHLY". Next task is created when this one is done.
   recurrence     String?
   budgetMinutes  Int?
+  // T19: the day of the month a MONTHLY/QUARTERLY/YEARLY task is anchored to, so 31 Jan then 28 Feb returns to the 31st.
+  recurrenceDay  Int?
+  // T19: sub-task of another task; link to a requisition, employee or invoice (loose link, checked in code: no foreign key so
+  // the link can point at records on either side of a merge); the template it was made from; when the admin was told it is late.
+  parentId       String?
+  linkedType     String?
+  linkedId       String?
+  templateId     String?
+  escalatedAt    DateTime?
+  createdById    String?
+  // T20: the day a filing was actually made (the date on the acknowledgement); completedAt is when it was ticked off here.
+  filedOn        DateTime?
+  // T21: whether time on this task is billed to the client by default.
+  billable       Boolean        @default(true)
   createdAt      DateTime       @default(now())
 
   consultancy    Consultancy    @relation(fields: [consultancyId], references: [id], onDelete: Cascade)
   client         Client         @relation(fields: [clientId], references: [id], onDelete: Cascade)
   assignee       User?          @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
   timeEntries    TimeEntry[]
+  parent         Task?          @relation("TaskChildren", fields: [parentId], references: [id], onDelete: Cascade)
+  children       Task[]         @relation("TaskChildren")
+  comments       TaskComment[]
+  attachments    TaskAttachment[]
+  checklist      TaskChecklistItem[]
 
   @@index([consultancyId, status, dueDate])
   @@index([clientId])
+  @@index([parentId])
+  @@index([linkedType, linkedId])
+  @@index([assigneeId, status])
 }
 
 model TimeEntry {
@@ -516,13 +563,25 @@ model TimeEntry {
   taskId    String
   userId    String
   startedAt DateTime
-  endedAt   DateTime?
+  endedAt   DateTime? // null while the timer is running
   minutes   Int       @default(0)
+  // T21: billable or not (defaults from the task), how it was recorded, a note, and a trail of edits (a reason is required).
+  billable  Boolean   @default(true)
+  source    String    @default("TIMER") // TIMER or MANUAL
+  note      String?
+  editedAt  DateTime?
+  editedById String?
+  editReason String?
+  // T22 fills this in when the entry is billed on an hourly invoice, so it is not billed twice. Loose link: no foreign key.
+  invoiceId String?
+  createdAt DateTime  @default(now())
 
   task      Task      @relation(fields: [taskId], references: [id], onDelete: Cascade)
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([taskId])
+  @@index([userId, startedAt])
+  @@index([invoiceId])
 }
 
 model Requisition {
@@ -918,11 +977,23 @@ model Invoice {
   paymentLinkUrl   String?
   lastReminderAt   DateTime?
   createdAt        DateTime      @default(now())
+  // T22: where it came from ("plan:<id>:2026-12" makes scheduled drafting safe to repeat), when it was sent, the secret in the client's
+  // link, the Razorpay payment link, TDS the client deducted, why it was cancelled, and a note printed on it.
+  sourceKey        String?       @unique
+  sentAt           DateTime?
+  shareToken       String?       @unique
+  razorpayLinkId   String?       @unique
+  tdsPaise         Int           @default(0)
+  tdsSection       String?
+  voidedAt         DateTime?
+  voidReason       String?
+  notes            String?
 
   consultancy      Consultancy   @relation(fields: [consultancyId], references: [id], onDelete: Cascade)
   client           Client        @relation(fields: [clientId], references: [id], onDelete: Cascade)
   lines            InvoiceLine[]
   payments         Payment[]
+  receipts         Receipt[]
   creditNotes      CreditNote[]
 
   @@unique([consultancyId, number])
@@ -937,6 +1008,8 @@ model InvoiceLine {
   quantity    Decimal @db.Decimal(10, 2)
   ratePaise   Int
   amountPaise Int
+  // T22.3: the tracked time entries this line bills, so removing the line frees them again.
+  timeEntryIds String[] @default([])
 
   invoice     Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
 
@@ -950,12 +1023,59 @@ model Payment {
   method     String // "UPI" | "RAZORPAY" | "BANK" | "CASH"
   reference  String?
   paidAt     DateTime @default(now())
+  // T22.5: the payment id at Razorpay, so a repeated webhook cannot record the same payment twice.
+  externalId String?  @unique
 
   invoice    Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  receipt    Receipt?
 
   @@index([invoiceId])
 }
 
+// T22: what a client pays each period. One plan per client; the daily job drafts the invoice on the chosen day.
+model FeePlan {
+  id            String   @id @default(cuid())
+  consultancyId String
+  clientId      String   @unique
+  feeModel      FeeModel
+  description   String // the invoice line, e.g. "HR retainer"
+  ratePaise     Int // retainer: per month. Fixed: the whole fee. Hourly: per hour. Per head: per head per month.
+  sac           String   @default("998512")
+  dueDays       Int      @default(15)
+  dayOfMonth    Int      @default(1)
+  autoDraft     Boolean  @default(true)
+  startsOn      DateTime
+  endsOn        DateTime?
+  active        Boolean  @default(true)
+  headcount     Int? // per head: a fixed count; blank means the active staff recorded for the client
+  lastPeriod    String? // "2026-12": the month an invoice was last drafted for
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  consultancy   Consultancy @relation(fields: [consultancyId], references: [id], onDelete: Cascade)
+  client        Client      @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([consultancyId, active])
+}
+
+// T22.6: issued automatically when a payment is recorded; numbered in its own series.
+model Receipt {
+  id            String   @id @default(cuid())
+  consultancyId String
+  invoiceId     String
+  paymentId     String   @unique
+  number        String
+  amountPaise   Int
+  issuedAt      DateTime @default(now())
+
+  invoice       Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  payment       Payment  @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@unique([consultancyId, number])
+  @@index([invoiceId])
+}
+
+// T22.7: reduces what a client owes on an issued invoice; numbered in its own series. A full credit cancels the invoice.
 // Outbox: everything the system wants to send goes here first, then the worker delivers it.
 // IN_APP rows double as the user's inbox (`to` is the user id).
 model Notification {
@@ -1903,4 +2023,328 @@ model PoshReport {
   client    Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
 
   @@unique([clientId, year])
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// M4 / T19: tasks upgrade. Comments with @mentions, attachments, checklists and per-client templates.
+// ---------------------------------------------------------------------------------------------------------------------
+
+model TaskComment {
+  id        String   @id @default(cuid())
+  taskId    String
+  authorId  String
+  body      String
+  // User ids named with @ in the body (resolved when the comment is saved).
+  mentions  String[]
+  createdAt DateTime @default(now())
+
+  task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@index([taskId, createdAt])
+}
+
+model TaskAttachment {
+  id           String   @id @default(cuid())
+  taskId       String
+  // CHALLAN | ACKNOWLEDGEMENT | WORKING | OTHER (T20 requires an ACKNOWLEDGEMENT before a filing is marked filed)
+  kind         String   @default("WORKING")
+  fileKey      String // storage key, never a URL
+  fileName     String
+  contentType  String
+  size         Int
+  uploadedById String?
+  createdAt    DateTime @default(now())
+
+  task         Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@index([taskId])
+}
+
+model TaskChecklistItem {
+  id        String    @id @default(cuid())
+  taskId    String
+  text      String
+  done      Boolean   @default(false)
+  doneAt    DateTime?
+  sortOrder Int       @default(0)
+
+  task      Task      @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@index([taskId, sortOrder])
+}
+
+// A repeatable set-up for one client: a task with its checklist and sub-tasks, applied with one click.
+model TaskTemplate {
+  id            String   @id @default(cuid())
+  consultancyId String
+  clientId      String
+  name          String
+  title         String
+  description   String?
+  // Days from the day it is applied to the due date.
+  dueInDays     Int      @default(7)
+  recurrence    String?
+  // ["Collect attendance", ...] and [{ "title": "...", "dueInDays": 3 }, ...]
+  checklist     Json     @default("[]")
+  subtasks      Json     @default("[]")
+  createdById   String?
+  createdAt     DateTime @default(now())
+
+  client        Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([clientId])
+  @@index([consultancyId])
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// M4 / T20: compliance depth. The statutory rule library (platform wide), a log of changes to it, per-client options for
+// the reminder-type rules, and licences and registrations that expire.
+// ---------------------------------------------------------------------------------------------------------------------
+
+// One row per version of a rule. A change is a new row with a later effectiveFrom: history is never overwritten. (kind, code,
+// state) names one rule; code is the kind unless a kind has several rules (TDS has a deposit and a quarterly return).
+model ComplianceRuleDef {
+  id            String         @id @default(cuid())
+  kind          ComplianceKind
+  code          String
+  state         String // "*" = every state
+  title         String
+  frequency     Json
+  effectiveFrom DateTime
+  // [{ "label": "Employee share", "value": "12% of PF wages" }]
+  rates         Json           @default("[]")
+  source        String?
+  note          String?
+  verified      Boolean        @default(false)
+  verifiedOn    DateTime?
+  active        Boolean        @default(true)
+  createdById   String?
+  updatedById   String?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  @@index([kind, state])
+}
+
+model ComplianceRuleChange {
+  id               String         @id @default(cuid())
+  ruleId           String?
+  kind             ComplianceKind
+  state            String
+  // CREATED | UPDATED | RETIRED | IMPORTED
+  action           String
+  summary          String
+  effectiveFrom    DateTime
+  affectedClients  Int            @default(0)
+  changedById      String?
+  createdAt        DateTime       @default(now())
+
+  @@index([createdAt])
+}
+
+// Which of the reminder-type rules apply to a client. Off until someone switches them on.
+model ClientComplianceOption {
+  clientId  String   @id
+  minWage   Boolean  @default(false)
+  bonus     Boolean  @default(false)
+  gratuity  Boolean  @default(false)
+  updatedAt DateTime @updatedAt
+
+  client    Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+}
+
+// A licence or registration that must be renewed: shops and establishment, contract labour licence and so on.
+model ClientRegistration {
+  id        String    @id @default(cuid())
+  clientId  String
+  // SHOPS_EST | CLRA_LICENCE | FACTORY | TRADE | OTHER
+  kind      String
+  number    String?
+  issuedOn  DateTime?
+  expiresOn DateTime
+  note      String?
+  createdAt DateTime  @default(now())
+
+  client    Client    @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([clientId, expiresOn])
+}
+
+// T26.4: a list's filters kept under a name, so the same view is one click away. Personal to the person who saved it.
+model SavedFilter {
+  id            String   @id @default(cuid())
+  consultancyId String
+  userId        String
+  scope         String // "TASKS" or "INVOICES"
+  name          String
+  query         String // the address's query string, without the "?"
+  createdAt     DateTime @default(now())
+
+  consultancy   Consultancy @relation(fields: [consultancyId], references: [id], onDelete: Cascade)
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, scope, name])
+  @@index([consultancyId, userId, scope])
+}
+
+// T24: the monthly report for one client: whether it goes out by itself, on which day, and to whom.
+model ReportPlan {
+  id              String   @id @default(cuid())
+  consultancyId   String
+  clientId        String   @unique
+  enabled         Boolean  @default(false)
+  // The day of the month (2 to 28) the previous month's report is sent.
+  sendDay         Int      @default(5)
+  // When on, the scheduled send waits for a person to approve the report instead of sending it.
+  holdForApproval Boolean  @default(false)
+  emails          String[] @default([])
+  whatsapp        String[] @default([])
+  lastPeriod      String?
+  updatedAt       DateTime @default(now()) @updatedAt
+
+  client          Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([consultancyId])
+}
+
+// T24: one report per client per month ("2026-11"). `data` is the numbers as compiled, so the PDF a client downloads later is the one that was sent.
+model MonthlyReport {
+  id            String    @id @default(cuid())
+  consultancyId String
+  clientId      String
+  period        String
+  status        String    @default("DRAFT") // DRAFT or SENT
+  summaryNote   String?
+  data          Json
+  // The secret in the client's link to the report (like an invoice link).
+  shareToken    String    @unique
+  createdById   String?
+  createdAt     DateTime  @default(now())
+  sentAt        DateTime?
+  sentById      String?
+  sentTo        Json?
+
+  client        Client    @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@unique([clientId, period])
+  @@index([consultancyId, period])
+}
+
+// T27: a file a client user sent to the consultancy (attendance sheet, joining forms). Private storage key, never a URL.
+model ClientUpload {
+  id            String    @id @default(cuid())
+  consultancyId String
+  clientId      String
+  category      String // ATTENDANCE, JOINING or OTHER
+  title         String
+  note          String?
+  fileKey       String
+  fileName      String
+  contentType   String
+  size          Int
+  uploadedById  String
+  createdAt     DateTime  @default(now())
+  seenAt        DateTime?
+  seenById      String?
+
+  client        Client    @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([consultancyId, clientId, createdAt])
+}
+
+// T27: something the consultancy asks the client to approve (an offer, an attendance sheet, an invoice, anything else) and what they answered.
+model Approval {
+  id              String    @id @default(cuid())
+  consultancyId   String
+  clientId        String
+  kind            String // OFFER, ATTENDANCE, INVOICE or OTHER
+  title           String
+  details         String?
+  // Loose link to the record this is about (checked in code, no foreign key): an invoice id, a requisition id and so on.
+  linkedType      String?
+  linkedId        String?
+  status          String    @default("PENDING") // PENDING, APPROVED, CHANGES_REQUESTED or CANCELLED
+  dueOn           DateTime?
+  requestedById   String?
+  createdAt       DateTime  @default(now())
+  decidedById     String?
+  decidedAt       DateTime?
+  decisionComment String?
+
+  client          Client    @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([consultancyId, clientId, status])
+}
+
+// T27.7 and T25.4: how one person (staff or client user) wants to be told. Hours are Indian time, 0 to 23; quiet hours may run past midnight.
+model NotificationPref {
+  userId           String   @id
+  emailOn          Boolean  @default(true)
+  whatsappOn       Boolean  @default(true)
+  inAppOn          Boolean  @default(true)
+  quietStart       Int?
+  quietEnd         Int?
+  mutedTemplates   String[] @default([])
+  updatedAt        DateTime @default(now()) @updatedAt
+
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// T25.5: addresses that unsubscribed from our emails through the link in the message. We never email these again. Lowercase.
+model EmailOptOut {
+  email     String   @id
+  reason    String?
+  createdAt DateTime @default(now())
+}
+
+// T28.2: who agreed to what, and when. A person is named by kind and id (a candidate, an employee, a client user) plus a label that
+// is blanked if they are erased. The text version says which wording they saw.
+model ConsentRecord {
+  id            String    @id @default(cuid())
+  consultancyId String
+  subjectKind   String // CANDIDATE | EMPLOYEE | CLIENT_USER
+  subjectId     String?
+  subjectLabel  String
+  purpose       String // see CONSENT_PURPOSES
+  textVersion   String
+  source        String // upload_link | portal | staff_recorded
+  givenAt       DateTime  @default(now())
+  withdrawnAt   DateTime?
+  recordedById  String?
+
+  consultancy Consultancy @relation(fields: [consultancyId], references: [id], onDelete: Cascade)
+
+  @@index([consultancyId, givenAt])
+  @@index([subjectKind, subjectId])
+}
+
+// T28.3: how long to keep a kind of record. No row means the built-in default for that kind.
+model RetentionRule {
+  id            String      @id @default(cuid())
+  consultancyId String
+  recordType    String
+  months        Int
+  enabled       Boolean     @default(false)
+  updatedAt     DateTime    @default(now()) @updatedAt
+  consultancy   Consultancy @relation(fields: [consultancyId], references: [id])
+
+  @@unique([consultancyId, recordType])
+}
+
+// T28.4, T28.5: a request to erase or export a person's data, and what was done. Holds only a masked label, never the person's details.
+model PrivacyRequest {
+  id            String   @id @default(cuid())
+  consultancyId String
+  kind          String // ERASE | EXPORT | RETENTION
+  subjectKind   String
+  subjectRef    String // the id the record had; the record itself may be gone
+  maskedLabel   String
+  reason        String?
+  requestedById String?
+  doneAt        DateTime @default(now())
+  result        Json?
+
+  consultancy Consultancy @relation(fields: [consultancyId], references: [id], onDelete: Cascade)
+
+  @@index([consultancyId, doneAt])
 }

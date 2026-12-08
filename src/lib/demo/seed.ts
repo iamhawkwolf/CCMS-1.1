@@ -5,6 +5,7 @@
 // Dates are relative to "now", so the data always looks current (some tasks overdue, some due soon).
 import { ensureStarters } from "@/lib/docs/service";
 import { seedHr } from "./seed-hr";
+import { seedOps } from "./seed-ops";
 import bcrypt from "bcryptjs";
 import { randomBytes } from "node:crypto";
 import type { Client, PrismaClient, ProfileStage, User } from "@prisma/client";
@@ -306,7 +307,10 @@ export async function resetDemo(db: PrismaClient, now = new Date()): Promise<Dem
   // M3: employees and the rest of the HR sample data.
   const hr = await seedHr(db, { consultancyId: c.id, adminId: admin.id, clients: { acme, zenith, bluewave, greenfield }, staff: { meera: meera.id, karan: karan.id }, now });
 
-  return { consultancyId: c.id, adminId: admin.id, counts: { clients: 4, users: 4, tasks: taskCount, requisitions: reqs.length, profiles: profileCount, invoices: invoiceDefs.length, ...hr.counts } };
+  // M4: daily operations (richer tasks, and more as each M4 task lands).
+  const ops = await seedOps(db, { consultancyId: c.id, adminId: admin.id, clients: { acme, zenith, bluewave, greenfield }, staff: { meera: meera.id, karan: karan.id }, employees: hr.employees, now });
+
+  return { consultancyId: c.id, adminId: admin.id, counts: { clients: 4, users: 4, tasks: taskCount, requisitions: reqs.length, profiles: profileCount, invoices: invoiceDefs.length, ...hr.counts, ...ops } };
 }
 
 /** True when a demo consultancy already exists. */

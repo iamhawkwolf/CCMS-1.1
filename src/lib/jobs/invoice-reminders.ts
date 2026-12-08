@@ -3,6 +3,8 @@ import { formatRupees } from "@/lib/billing/gst";
 import { loadFeatureCheck } from "@/lib/features/bulk";
 import { queueSafely } from "@/lib/notify";
 import { daysUntil, formatDate } from "@/lib/time";
+import { balanceOf } from "@/lib/invoicing/rules";
+import { settlementOf } from "@/lib/invoicing/service";
 import { invoiceBucket } from "./rules";
 
 /** WhatsApp reminders to the client's contact for unpaid invoices: once before the due date, weekly after. */
@@ -28,8 +30,7 @@ export async function runInvoiceReminders(now = new Date()): Promise<Record<stri
       out.noContact++;
       continue;
     }
-    // Credit notes reduce what is owed, so the reminder never asks for money that was credited back.
-    const balance = inv.totalPaise - inv.creditNotes.reduce((a, c) => a + c.totalPaise, 0) - inv.payments.reduce((a, p) => a + p.amountPaise, 0);
+    const balance = balanceOf(settlementOf(inv)); // less payments, credit notes and TDS
     if (balance <= 0) continue;
     const res = await queueSafely({
       consultancyId: inv.consultancyId,

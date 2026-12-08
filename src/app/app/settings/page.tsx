@@ -53,6 +53,13 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
 
           <Card>
             <div className="flex flex-wrap items-center justify-between gap-2">
+              <div><h2 className="h-section">Privacy and data</h2><p className="dim text-sm">Consent register, erase or export a person, retention periods, who viewed sensitive data.</p></div>
+              <Link href="/app/privacy" className="btn btn-sm">Open</Link>
+            </div>
+          </Card>
+
+          <Card>
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="h-section">Consultancy profile</h2>
               <Link href="/app/settings/account" className="btn btn-sm">Edit profile and logo</Link>
             </div>

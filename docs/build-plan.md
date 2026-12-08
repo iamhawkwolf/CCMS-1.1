@@ -272,8 +272,8 @@ Seven starter templates live in code (`src/lib/hr/policy-templates.ts`), each wi
 
 ## M4. Daily operations
 
-### T19. Tasks upgrade (Status: Exists, to extend)
-Exists: list view, mark done, overdue marking.
+### T19. Tasks upgrade (Status: Built, not yet tested)
+Board and list on `/app/tasks`, a task page with comments (@mentions notify), files, checklist and sub-tasks, repeating custom tasks (next one made when you finish), per-client templates, workload view, single and admin bulk reassign, and links to an employee, invoice or requisition (shown on the employee and invoice pages). The `task-reminders` job reminds the owner at 7, 3, 1 and 0 days and tells the admins once when a task is a day late. Not built: drag-and-drop on the board (buttons instead), linking a task from the requisition page and picking the link while creating a task (set it on the task page, or via "Add a task" on a record), a mention picker (names are typed).
 - T19.1 Board view by status, plus the list.
 - T19.2 Comments with @mentions on a task.
 - T19.3 Attachments (challan, acknowledgement, working files).
@@ -286,8 +286,8 @@ Exists: list view, mark done, overdue marking.
 
 **Done when:** a filing task has an attached challan and a comment thread, repeats next month, and escalates when overdue.
 
-### T20. Compliance depth (Status: Exists, to extend)
-Exists: generates tasks from registrations and state; refresh without duplicates.
+### T20. Compliance depth (Status: Built, not yet tested)
+The rules are now a library of versions (kind, state, due-date pattern, rates, an effective-from date and a checked mark), kept in the database once the platform owner imports the starter set; until then the starter rules in `src/lib/compliance/rules.ts` are used. The platform owner is an admin whose email is in `PLATFORM_ADMIN_EMAILS`. A new version applies to filings falling due on or after its date; saving tells the admins of affected clients and moves only filings still to come. Filings need an acknowledgement attached (admin override with a reason); the "Filed on time" view compares the filing date with the due date. Licences and registrations make a renewal task 30 days before they run out; bonus, minimum wage and gratuity reminders are switched on per client. **Every starter date and rate is unchecked (`verified: false`) and must be confirmed against the state notifications with a CA before clients rely on it**; the coverage list says which states have a rule and which are checked. Not built: a minimum-wage table that flags underpaid employees, gratuity amount calculation, automatic fetching of rule changes.
 - T20.1 Rule library for PF, ESI, Professional Tax by state, TDS, LWF, with due dates and rates.
 - T20.2 Rules maintenance screen for the platform owner, with an effective-from date on every rule.
 - T20.3 Minimum wage, gratuity and bonus reminders.
@@ -299,7 +299,7 @@ Exists: generates tasks from registrations and state; refresh without duplicates
 
 **Done when:** a Karnataka client gets the correct filings with correct dates, and a changed rule updates only future tasks.
 
-### T21. Time tracking (Status: Not started)
+### T21. Time tracking (Status: Built, not yet tested)
 The `TimeEntry` table exists with no screen.
 - T21.1 Start and stop a timer on a task from anywhere in the app.
 - T21.2 Manual time entry and edit with a reason.
@@ -310,7 +310,7 @@ The `TimeEntry` table exists with no screen.
 
 **Done when:** a timer on a task shows in the timesheet and appears as a line on an hourly invoice.
 
-### T22. Fee plans, invoicing and payments (Status: Exists, to extend)
+### T22. Fee plans, invoicing and payments (Status: Built, not yet tested)
 Exists: GST invoices with CGST, SGST, IGST split, numbering, part payments, invoice reminders.
 - T22.1 Fee models per client: retainer, fixed fee, hourly, per head.
 - T22.2 Scheduled invoices (monthly retainer) generated automatically as drafts.
@@ -325,7 +325,7 @@ Exists: GST invoices with CGST, SGST, IGST split, numbering, part payments, invo
 
 **Done when:** a retainer invoice is generated on the 1st, paid through a link, and a receipt is issued automatically.
 
-### T26. Search, export and bulk actions (Status: Not started)
+### T26. Search, export and bulk actions (Status: Built, not yet tested)
 - T26.1 Global search across clients, requisitions, candidates, employees and invoices.
 - T26.2 Export lists to Excel or CSV (candidates, requisitions, invoices, tasks, employees).
 - T26.3 Bulk actions on lists: assign, change stage, tag, delete to bin.
@@ -340,7 +340,7 @@ Exists: GST invoices with CGST, SGST, IGST split, numbering, part payments, invo
 
 ## M5. Reports and portal
 
-### T23. Analytics (Status: Exists, to extend)
+### T23. Analytics (Status: Built, not yet tested)
 Exists: dashboard numbers and charts.
 - T23.1 Per-client report: open requisitions, profiles pending review, time to fill, ageing.
 - T23.2 Hiring funnel per requisition and per client with conversion at each stage.
@@ -353,7 +353,7 @@ Exists: dashboard numbers and charts.
 
 **Done when:** a client's report shows time to fill and funnel numbers that match the underlying records.
 
-### T24. Monthly branded report (Status: Not started)
+### T24. Monthly branded report (Status: Built, not yet tested)
 - T24.1 Compile per client: compliance filed on time, requisitions and placements, pending items, invoices, headcount.
 - T24.2 Branded PDF with the consultancy's logo (T4).
 - T24.3 Preview and edit a summary note before sending.
@@ -363,7 +363,7 @@ Exists: dashboard numbers and charts.
 
 **Done when:** on the set date the client receives a branded PDF and finds the same file in the portal.
 
-### T27. Client portal depth (Status: Exists, to extend)
+### T27. Client portal depth (Status: Built, not yet tested)
 Exists: requisition list, raise requisition, review profiles.
 - T27.1 Portal home: what needs the client's action, open requisitions, upcoming interviews, invoices due.
 - T27.2 Consultancy branding on the portal.
@@ -461,7 +461,8 @@ Found when the first real CV was uploaded (4 Dec 2026): the form below the uploa
 
 ## M6. Launch
 
-### T25. Notifications engine, finished (Status: Exists, to extend)
+### T25. Notifications engine, finished (Status: Built, not yet tested)
+Built in M6: preferences enforced on send (channel, quiet hours, muted types), email unsubscribe link and page, delivery/failure screen with retry, inbox filters and paging, setup guide `docs/notifications-setup.md`. Meta template submission and provider keys need your own accounts.
 Exists: in-app inbox, WhatsApp through templates (printed, not sent, until Meta is set up), reminder jobs.
 - T25.1 Email channel through the provider from T3.
 - T25.2 All WhatsApp templates written, submitted to Meta (`npm run templates:print`) and approved; webhook set.
@@ -472,7 +473,8 @@ Exists: in-app inbox, WhatsApp through templates (printed, not sent, until Meta 
 
 **Done when:** a real WhatsApp and a real email reach a test number, with retries visible when one fails.
 
-### T28. Privacy and DPDP (Status: Not started)
+### T28. Privacy and DPDP (Status: Built, not yet tested)
+Built in M6: see `docs/privacy-and-security.md`. Candidate-side consent wiring waits for the M2 merge.
 - T28.1 Privacy policy and terms pages, and a consent line on candidate and employee upload links.
 - T28.2 Consent register (from T6.8): who agreed to what, and when.
 - T28.3 Retention periods per record type with a clean-up job.
@@ -484,7 +486,8 @@ Exists: in-app inbox, WhatsApp through templates (printed, not sent, until Meta 
 
 **Done when:** a deletion request removes a candidate everywhere and leaves only a log entry.
 
-### T29. Production readiness (Status: Not started)
+### T29. Production readiness (Status: Built, not yet tested)
+Built in M6: health check, settings check, error pages, error webhook, security headers, public-link rate limits, route guard test, load-check script, runbook and checklist (`docs/production-checklist.md`, `docs/runbook.md`). Domain, hosting, backups, monitors and Sentry need your own accounts.
 - T29.1 Final server decision (Mumbai server or Vercel Pro with static IPs).
 - T29.2 Your own domain and HTTPS.
 - T29.3 Automated database backups and a restore tested on a spare database.

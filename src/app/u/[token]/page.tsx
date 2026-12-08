@@ -7,6 +7,7 @@ import { FILE_TYPES_HELP } from "@/lib/vault/rules";
 import { ActionForm } from "@/components/action-form";
 import { BrandMark } from "@/components/brand-mark";
 import { fmtDate } from "@/components/ui";
+import { consentLine } from "@/lib/privacy/rules";
 import { uploadForRequestAction } from "../actions";
 
 export const metadata: Metadata = { title: "Your joining documents", robots: { index: false, follow: false } };
@@ -38,6 +39,7 @@ export default async function JoinerUpload({ params }: { params: Promise<{ token
         <p className="eyebrow">{consultancy.name} for {clientName}</p>
         <h1 className="h-display mt-1">Hello {employee.firstName}, your joining documents</h1>
         <p className="dim mt-2 text-sm">Please upload clear photos or scans. Accepted: {FILE_TYPES_HELP}. This link works until {fmtDate(request.expiresAt)}. Your documents go only to your HR team.</p>
+        <p className="faint mt-2 text-xs">{consentLine(consultancy.name, "employment_records")} <a className="underline" href="/privacy" target="_blank" rel="noreferrer">Privacy policy</a></p>
         {request.complete ? <p role="status" className="badge b-green mt-4" style={{ textTransform: "none" }}>Everything required has been received. Thank you! You can add more below if you need to.</p> : <p className="faint mt-4 text-sm">{left} required item{left === 1 ? "" : "s"} still to upload.</p>}
         <ul className="mt-5 grid gap-4">
           {request.items.map((i) => {

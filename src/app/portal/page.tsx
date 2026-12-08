@@ -5,6 +5,7 @@ import { requireClientUser } from "@/lib/auth/context";
 import { isFeatureOn } from "@/lib/features/server";
 import { Badge, Card, Empty, Field, PageHeader, fmtDate } from "@/components/ui";
 import { STATUS_LABEL } from "@/lib/requisition/rules";
+import { PortalOverview } from "@/components/portal-overview";
 import { raiseRequisition } from "./actions";
 
 export const metadata: Metadata = { title: "Your hiring" };
@@ -14,12 +15,13 @@ export default async function PortalHome({ searchParams }: { searchParams: Promi
   const { error } = await searchParams;
   const [portalOn, reqOn] = await Promise.all([isFeatureOn("client_portal", ctx.consultancyId, ctx.plan, ctx.clientId), isFeatureOn("requisition_tracker", ctx.consultancyId, ctx.plan, ctx.clientId)]);
   if (!portalOn) return <Empty title="Portal unavailable" hint={`Your portal is not switched on. Please contact ${ctx.consultancyName}.`} />;
-  if (!reqOn) return <Empty title="Nothing here yet" hint={`Hiring tracking is not enabled for your account. Please contact ${ctx.consultancyName}.`} />;
+  if (!reqOn) return <><PortalOverview ctx={ctx} /><Empty title="Nothing here yet" hint={`Hiring tracking is not enabled for your account. Please contact ${ctx.consultancyName}.`} /></>;
 
   const reqs = await db.requisition.findMany({ where: { clientId: ctx.clientId, consultancyId: ctx.consultancyId }, orderBy: { createdAt: "desc" }, include: { profiles: { select: { stage: true } } } });
 
   return (
     <>
+      <PortalOverview ctx={ctx} />
       <PageHeader eyebrow="Your hiring" title="Open roles and candidates" />
       {error && <p role="alert" className="badge b-red mb-4" style={{ textTransform: "none" }}>{error}</p>}
       <div className="grid gap-5 lg:grid-cols-[2fr_1fr]">

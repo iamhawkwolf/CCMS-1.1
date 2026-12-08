@@ -1,4 +1,5 @@
 import { headers } from "next/headers";
+import { publicLinkGate } from "@/lib/auth/limits";
 import { loadPackForToken, recordPackView } from "@/lib/services/share-pack";
 import { buildProfilesPdf, pdfResponse } from "@/lib/services/sheet-pdf";
 
@@ -6,6 +7,8 @@ import { buildProfilesPdf, pdfResponse } from "@/lib/services/sheet-pdf";
 // link is "not found", and only candidates in this pack can be downloaded. ?c=<profile> gives one; none gives the whole pack.
 export async function GET(req: Request, { params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
+  const limited = await publicLinkGate();
+  if (limited) return limited;
   const loaded = await loadPackForToken(token);
   if (!loaded) return new Response("Not found", { status: 404 });
   const { pack, consultancy } = loaded;

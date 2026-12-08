@@ -16,6 +16,8 @@ import { cloudConfig, sendTemplate } from "@/lib/whatsapp/cloud";
 import { renderInApp } from "@/lib/inapp";
 import { emailBaseUrl } from "@/lib/email/base-url";
 import { sendEmail } from "@/lib/email/send";
+import { GateCache, gateFor, inAppAllowed } from "@/lib/notifications/gate";
+import { makeUnsubToken } from "@/lib/notifications/optout";
 
 export const MAX_ATTEMPTS = 5;
 const RETRY_MS = [60_000, 5 * 60_000, 15 * 60_000, 60 * 60_000, 3 * 60 * 60_000];
@@ -59,6 +61,10 @@ export async function queueNotification(n: QueueInput, now = new Date()): Promis
         data = { ...base, to, scheduledFor: nextSendWindow(n.scheduledFor ?? now) };
       }
     }
+  } else if (n.channel === "IN_APP" && !(await inAppAllowed(n.to))) {
+    // The person turned their in-app notices off (T25.4): keep the record out of their inbox.
+    data = { ...base, to: n.to, status: "SKIPPED", error: "Recipient turned in-app notices off" };
+    outcome = "skipped";
   } else {
     data = { ...base, to: n.to, scheduledFor: n.scheduledFor ?? now };
   }
@@ -82,13 +88,13 @@ export async function queueSafely(n: QueueInput, now = new Date()): Promise<Queu
   }
 }
 
-export interface DeliverySummary { claimed: number; sent: number; retried: number; failed: number; skipped: number; waitingOnConfig: number }
+export interface DeliverySummary { claimed: number; sent: number; retried: number; failed: number; skipped: number; waitingOnConfig: number; deferred: number }
 
 type Row = { id: string; channel: NotificationChannel; to: string; template: string; payload: Prisma.JsonValue; attempts: number; consultancyId: string; clientId: string | null };
 
 export async function deliverPending(opts: { now?: Date; limit?: number; fetchImpl?: typeof fetch } = {}): Promise<DeliverySummary> {
   const now = opts.now ?? new Date();
-  const summary: DeliverySummary = { claimed: 0, sent: 0, retried: 0, failed: 0, skipped: 0, waitingOnConfig: 0 };
+  const summary: DeliverySummary = { claimed: 0, sent: 0, retried: 0, failed: 0, skipped: 0, waitingOnConfig: 0, deferred: 0 };
 
   // A worker that died mid-send leaves rows in SENDING. Put them back so they are not lost.
   await db.notification.updateMany({ where: { status: "SENDING", claimedAt: { lt: new Date(now.getTime() - STUCK_AFTER_MS) } }, data: { status: "PENDING", claimedAt: null } });
@@ -124,7 +130,8 @@ export async function deliverPending(opts: { now?: Date; limit?: number; fetchIm
     if (!featureCache.has(key)) featureCache.set(key, await isFeatureOn("whatsapp_reminders", row.consultancyId, (await consultancyOf(row.consultancyId)).plan, row.clientId));
     return featureCache.get(key)!;
   };
-  const ctx: DeliveryCtx = { whatsappOn, isDemo: async (row) => (await consultancyOf(row.consultancyId)).isDemo };
+  const gates = new GateCache();
+  const ctx: DeliveryCtx = { whatsappOn, isDemo: async (row) => (await consultancyOf(row.consultancyId)).isDemo, gates };
 
   const queue = [...claimed];
   const workers = Array.from({ length: Math.min(5, queue.length) }, async () => {
@@ -138,9 +145,9 @@ async function finish(id: string, data: Prisma.NotificationUpdateInput): Promise
   await db.notification.update({ where: { id }, data: { claimedAt: null, ...data } });
 }
 
-interface DeliveryCtx { whatsappOn: (r: Row) => Promise<boolean>; isDemo: (r: Row) => Promise<boolean> }
+interface DeliveryCtx { whatsappOn: (r: Row) => Promise<boolean>; isDemo: (r: Row) => Promise<boolean>; gates: GateCache }
 
-async function deliverOne(row: Row, now: Date, s: DeliverySummary, { whatsappOn, isDemo }: DeliveryCtx, fetchImpl?: typeof fetch): Promise<void> {
+async function deliverOne(row: Row, now: Date, s: DeliverySummary, { whatsappOn, isDemo, gates }: DeliveryCtx, fetchImpl?: typeof fetch): Promise<void> {
   try {
     if (row.channel === "IN_APP") {
       await finish(row.id, { status: "SENT", sentAt: now, attempts: { increment: 1 } });
@@ -156,12 +163,29 @@ async function deliverOne(row: Row, now: Date, s: DeliverySummary, { whatsappOn,
       return;
     }
 
+    // What the recipient chose (T25.4) and whether they unsubscribed or replied STOP (T25.5), before anything is sent.
+    let unsubscribeLink = false;
+    if (row.channel === "EMAIL" || row.channel === "WHATSAPP") {
+      const g = await gateFor({ channel: row.channel, to: row.to, template: row.template }, now, gates);
+      if (g.decision.action === "skip") {
+        await finish(row.id, { status: "SKIPPED", error: g.decision.reason });
+        s.skipped++;
+        return;
+      }
+      if (g.decision.action === "defer") {
+        await finish(row.id, { status: "PENDING", scheduledFor: g.decision.until, error: g.decision.reason });
+        s.deferred++;
+        return;
+      }
+      unsubscribeLink = g.unsubscribeLink;
+    }
+
     if (row.channel === "EMAIL") {
       // Same wording as the inbox, sent through the email provider under the consultancy's name and logo.
       const view = renderInApp(row.template, row.payload);
       const base = await emailBaseUrl();
       const out = await sendEmail(
-        { consultancyId: row.consultancyId, to: row.to, content: { kind: "notice", title: view.title, body: view.body, url: view.href && base ? `${base}${view.href}` : null, label: null } },
+        { consultancyId: row.consultancyId, to: row.to, content: { kind: "notice", title: view.title, body: view.body, url: view.href && base ? `${base}${view.href}` : null, label: null, unsubscribeUrl: unsubscribeLink && base ? `${base}/unsubscribe?t=${makeUnsubToken(row.to)}` : null } },
         { fetchImpl },
       );
       const attempts = row.attempts + 1;

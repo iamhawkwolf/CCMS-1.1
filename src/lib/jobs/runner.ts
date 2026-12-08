@@ -1,6 +1,7 @@
 // Job runner. Safe to call from several places at once (a worker loop, an HTTP cron hit, a manual run):
 // each job takes a short database lease before running, so it never runs twice at the same moment,
 // and each job has a minimum interval, so calling the runner every minute is cheap.
+import { runRetentionJob } from "./retention";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { deliverPending } from "@/lib/notify";
@@ -18,6 +19,10 @@ import { runInterviewReminders } from "./interview-reminders";
 import { runOfferJobs } from "./offer-jobs";
 import { runRequisitionAlerts } from "./requisition-alerts";
 import { runReviewReminders } from "./review-reminders";
+import { runTaskReminders } from "./task-reminders";
+import { runGratuityReminders } from "./gratuity-reminders";
+import { runInvoicePlans } from "./invoice-plans";
+import { runMonthlyReports } from "./monthly-reports";
 
 export interface JobDef { name: string; everyMinutes: number; run: (now: Date) => Promise<Record<string, number>> }
 
@@ -25,11 +30,16 @@ export interface JobDef { name: string; everyMinutes: number; run: (now: Date) =
 export const JOBS: readonly JobDef[] = [
   { name: "calendar-rollover", everyMinutes: 6 * 60, run: runCalendarRollover },
   { name: "cleanup", everyMinutes: 24 * 60, run: runCleanup },
+  { name: "retention", everyMinutes: 24 * 60, run: runRetentionJob },
   { name: "compliance-alerts", everyMinutes: 60, run: runComplianceAlerts },
   { name: "review-reminders", everyMinutes: 60, run: runReviewReminders },
   { name: "requisition-alerts", everyMinutes: 60, run: runRequisitionAlerts },
   { name: "interview-reminders", everyMinutes: 30, run: runInterviewReminders },
   { name: "offers", everyMinutes: 60, run: runOfferJobs },
+  { name: "task-reminders", everyMinutes: 60, run: runTaskReminders },
+  { name: "gratuity-reminders", everyMinutes: 6 * 60, run: runGratuityReminders },
+  { name: "invoice-plans", everyMinutes: 60, run: runInvoicePlans },
+  { name: "monthly-reports", everyMinutes: 60, run: runMonthlyReports },
   { name: "invoice-reminders", everyMinutes: 60, run: runInvoiceReminders },
   { name: "hr-reminders", everyMinutes: 60, run: runHrReminders },
   { name: "vault-expiry", everyMinutes: 60, run: runVaultExpiry },
@@ -42,7 +52,7 @@ export const JOBS: readonly JobDef[] = [
     everyMinutes: 1,
     run: async (now) => {
       // Drain up to a few batches per pass so a backlog clears quickly.
-      const total = { claimed: 0, sent: 0, retried: 0, failed: 0, skipped: 0, waitingOnConfig: 0 };
+      const total = { claimed: 0, sent: 0, retried: 0, failed: 0, skipped: 0, waitingOnConfig: 0, deferred: 0 };
       for (let i = 0; i < 5; i++) {
         const s = await deliverPending({ now });
         for (const k of Object.keys(total) as Array<keyof typeof total>) total[k] += s[k];

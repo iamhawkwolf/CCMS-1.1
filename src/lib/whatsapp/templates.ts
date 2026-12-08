@@ -56,7 +56,7 @@ export const TEMPLATES = {
   },
   profile_pack_shared: {
     metaName: "ccms_profile_pack_shared",
-    body: "Hello from {{1}}: {{2}} candidate profile(s) for your {{3}} requisition are ready. Open them securely here: {{4}}",
+    body: "Hello from {{1}}: {{2}} candidate profile(s) for your {{3}} requisition are ready. Open them securely here: {{4}} Thank you.",
     params: [
       { key: "consultancy", example: "Acme HR Advisors" },
       { key: "count", example: "3" },
@@ -77,7 +77,7 @@ export const TEMPLATES = {
   },
   interview_update: {
     metaName: "ccms_interview_update",
-    body: "Update from {{1}}: your interview for {{2}} {{3}}. Details and calendar link: {{4}}",
+    body: "Update from {{1}}: your interview for {{2}} {{3}}. Details and calendar link: {{4}} Thank you.",
     params: [
       { key: "consultancy", example: "Acme HR Advisors" },
       { key: "role", example: "Senior Accountant" },
@@ -87,7 +87,7 @@ export const TEMPLATES = {
   },
   offer_sent: {
     metaName: "ccms_offer_sent",
-    body: "Hello from {{1}}: your offer for {{2}} is ready. Please read it and answer by {{3}}: {{4}}",
+    body: "Hello from {{1}}: your offer for {{2}} is ready. Please read it and answer by {{3}}: {{4}} Thank you.",
     params: [
       { key: "consultancy", example: "Acme HR Advisors" },
       { key: "role", example: "Senior Accountant" },
@@ -169,13 +169,23 @@ export const TEMPLATES = {
   },
   compliance_alert: {
     metaName: "ccms_compliance_alert",
-    body: "{{1}} reminder: {{2}} for {{3}} is due on {{4}} ({{5}}).",
+    body: "Reminder from {{1}}: {{2}} for {{3}} is due on {{4}} ({{5}}).",
     params: [
       { key: "consultancy", example: "Acme HR Advisors" },
       { key: "title", example: "PF contribution and ECR" },
       { key: "client", example: "Acme Textiles" },
       { key: "dueDate", example: "15 Nov 2026" },
       { key: "when", example: "in 3 days" },
+    ],
+  },
+  monthly_report: {
+    metaName: "ccms_monthly_report",
+    body: "Hello from {{1}}: the {{2}} report for {{3}} is ready. You can read and download it here: {{4}} Thank you.",
+    params: [
+      { key: "consultancy", example: "Acme HR Advisors" },
+      { key: "month", example: "November 2026" },
+      { key: "client", example: "Acme Textiles" },
+      { key: "link", example: "https://app.example.in/r/abc123" },
     ],
   },
 } as const satisfies Record<string, TemplateDef>;

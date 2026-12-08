@@ -1026,3 +1026,312 @@ Use the demo account (Explore as Admin).
 - [ ] Admin "Delete resume files" on that candidate removes the file; the download link then goes away.
 
 **Done when:** every item above works on the hosted demo, after the database change has been applied.
+## T19. Tasks upgrade
+Apply the new migration first (`npm run db:deploy`), then `npm run demo:reset`. The demo then has, for Acme, a repeating "Monthly payroll run" (checklist, two sub-tasks, a comment thread that mentions Meera, a file), an overdue "Collect signed contracts" for Greenfield (nobody has escalated it yet), tasks linked to an employee and to an invoice, a finished PF filing with a challan, an acknowledgement and a comment, and two templates. Sign in as admin unless a step says otherwise.
+
+**Board and list (T19.1)**
+- [ ] Tasks > **List** shows pending tasks earliest first, with "2/4 ticked", "1/2 sub-tasks", comment and file counts under the title, and a ↻ on repeating ones. **Board** shows To do, In progress and Done (finished in the last 14 days) as three columns. "Start", "Back", "Done" and "Reopen" move a card; the filters (Owner, Client) work on both.
+- [ ] "Mark done" on the payroll task from the list does not finish it: you land on the task, which says the second sub-task and three checklist items are still open.
+
+**Comments, files, checklist, sub-tasks (T19.2 to T19.4)**
+- [ ] Open "Monthly payroll run". The thread shows two comments. Post "@Meera Iyer please check this": it says one person was told. Sign in as the consultant: Inbox shows "Santhosh R mentioned you on Monthly payroll run". "@Meera" alone also works (only one Meera). An email address such as a@b.com or "@Nobody" tells no one.
+- [ ] Attach a PDF as "Challan": it appears under Files with Open and Download; Open shows the PDF. A .exe, a renamed .txt or a file over 4 MB is refused. Remove it: it goes. A consultant of another client cannot open `/api/tasks/<id>/files/<file id>` (not found).
+- [ ] Tick checklist items; add three more, one per line; remove one. Add a sub-task with a due date and owner; "Done" on it from the table. A sub-task page cannot hold its own sub-tasks. Finish every sub-task and checklist item, then "Mark done" works.
+
+**Repeating and templates (T19.5, T19.6)**
+- [ ] Mark the payroll task done: a new "Monthly payroll run" appears due one month later on the same day, with the checklist reset, the sub-tasks copied (shifted a month) and the same owner. Reopen and finish it again: no second copy is made. A task due on the 31st repeats on the 28th/29th in February and returns to the 31st in March.
+- [ ] Tasks > **Templates**: Acme has "Monthly payroll run". "Create task" (pick an owner) opens a new task due in 7 days with the checklist and sub-tasks. Make your own: a blank name, or "Days to finish" of 500, is refused; sub-task lines like `Collect attendance | 2` become sub-tasks due 2 days after. Editing a template does not change tasks already made; deleting it leaves them.
+
+**Reminders and escalation (T19.7)**
+- [ ] Run `npm run jobs:run -- --force` (or the demo reset, which runs it once). The admin's Inbox shows "Overdue: Collect signed contracts from new joiners" once; Meera gets "... 4 days overdue". Run again: nothing is added twice. A task due in 3 days reminds its owner once at 7, 3, 1 and 0 days. Changing a task's due date or owner lets it be escalated again.
+- [ ] A task with no owner reminds the admins instead. Filings from the compliance calendar are not reminded by this job (they have their own).
+
+**Reassign and workload (T19.8)**
+- [ ] On a task, "Reassign" to Karan Shah on a client he is not assigned to (use Acme): refused. To an admin or a colleague on that client: works and the new owner gets an inbox note. As admin, tick several tasks in the list, choose a person and "Reassign ticked tasks": the message says how many moved and how many stayed (client the person is not on). The consultant has no tick boxes.
+- [ ] **Workload** shows each person's open, in progress, due in 7 days and overdue counts and the bar; clicking a name opens their tasks. "Unassigned" is a row.
+
+**Links (T19.9)**
+- [ ] Open employee Imran Qureshi: "Tasks about this" shows "Confirm Imran Qureshi after probation". "Add a task" opens the new-task form already linked. On an invoice page the retainer follow-up shows. On any task, "Linked to" can be changed to one of that client's invoices, employees or requisitions, or cleared; another client's record is not in the list and cannot be forced in.
+
+**Access**
+- [ ] A consultant sees and can open only tasks of assigned clients; another client's task page says not found. Filings from the compliance calendar cannot be deleted and keep their title and date when edited.
+
+**Not built:** drag-and-drop on the board, a requisition page panel for linked tasks (the link is stored; add `<LinkedTasks type="REQUISITION" ...>` to the requisition page after the branches merge), picking a link while creating a task, a typing-time mention picker, task notifications by email.
+
+**Done when:** a filing task has an attached challan and a comment thread, repeats next month, and escalates when overdue.
+
+## T20. Compliance depth
+Apply the two new migrations first (`npm run db:deploy`), then `npm run demo:reset`. To try the rule screens as the platform owner, set `PLATFORM_ADMIN_EMAILS=admin@demo.test` in the server settings and restart. The demo then has, for Acme: the yearly bonus, minimum wage and gratuity reminders switched on, a Shops and Establishment licence running out in 45 days and a contract labour licence in 200 days (with renewal tasks), and filings that were filed on time and a few filed late; Zenith has a licence running out in 20 days, so its renewal task is already overdue; Mohan Das reaches five years of service in about six weeks.
+
+**Rule library (T20.1, T20.2)**
+- [ ] Compliance > **Rules** lists each rule with its due-date pattern in words, rates, a red "Not yet checked" mark and "In force". PF and ESI are all states; Professional Tax shows Karnataka, Maharashtra, Tamil Nadu, Andhra Pradesh, Telangana, West Bengal and Gujarat; LWF Karnataka, Maharashtra and Tamil Nadu; TDS has a monthly deposit and a quarterly return (24Q); there is a yearly bonus and a twice-yearly minimum wage check. As a consultant or an admin who is not the platform owner you can read it all but there are no forms.
+- [ ] As the platform owner (email in `PLATFORM_ADMIN_EMAILS`) the page offers "Import the starter rules". Press it: the rules become editable and a change "imported" appears under Recent changes. Pressing it again is refused.
+- [ ] Add a version: kind Professional Tax, state Karnataka, title "Professional Tax (Karnataka)", takes effect on 1 Jan next year, monthly on the 25th, tick nothing else. It says how many clients are affected and how many filings still to come were moved. The rule card now shows two versions: the old one "In force" and the new one "Starts ...". A real-looking date that does not exist (31 Apr), a day of 40, a half-yearly rule with one date, or a second version with the same start date is refused with a plain message.
+- [ ] Open a Karnataka client's tasks (Tasks list): the Professional Tax filings due before the start date keep their old dates; those falling due on or after it show the 25th. A filing that is done or already past due does not change.
+- [ ] A version already in force: Edit shows its date and frequency greyed out ("add a newer version"); title, rates, source, note and the "Checked" tick can change. A version that has not started can be edited fully or withdrawn; withdrawing one in force is refused.
+
+**Notice when a rule changes (T20.6)**
+- [ ] After the change above, the admin's Inbox shows "Rule change: Professional Tax (Karnataka)" naming how many of that account's clients are affected and which. Recent changes lists it with the number of clients across all accounts and "Yours: ...". Run the save again with no change: nothing new is announced.
+
+**Filed on time or late (T20.4)**
+- [ ] Compliance opens on **Filed on time**: one row per client, a column per month (last 6, or 12), with "on time", "late", "overdue" and "open" counts, and a percentage per client and overall. The Acme ESI row shows one late filing; Zenith shows late TDS and an overdue one. "Late and overdue" lists them with how many days. Choosing a client filters everything.
+- [ ] Mark a filing filed with an earlier "Filed on" date: it counts on time. With a date after the due date: late by that many days. A future date is refused.
+
+**Acknowledgement before filed (T20.5)**
+- [ ] On an open PF filing, press "Mark done" in the list: you land on the task and it says the acknowledgement is not attached. Attach a PDF as Acknowledgement, set "Filed on", press "Mark as filed": it is done and the page says "Filed on ...".
+- [ ] As an admin on a filing with no acknowledgement a field "file without an acknowledgement" appears: with a reason of 5 or more characters it finishes the filing, adds a comment "Marked filed without an acknowledgement: ..." and an audit entry. As a consultant the field is not there. Bonus, minimum wage and licence reminders can be marked done without an acknowledgement.
+
+**Licences and reminders (T20.3, T20.7)**
+- [ ] Compliance > **Licences and options**: Acme lists two licences with days left; Zenith's shows red. Add a licence (Trade licence, runs out in 40 days): a task "Renew Trade licence ... (runs out ...)" appears in Tasks due 30 days before. Change the expiry date: the old open renewal task is replaced, not duplicated. Remove it: its open task goes. A finished renewal task is kept.
+- [ ] Switch "Yearly bonus" on for Zenith and save: a "Statutory bonus payment" task due 30 November appears (and "Minimum wage revision check" tasks on 1 April and 1 October for a client with that ticked). Switching it off does not delete tasks already made.
+- [ ] `npm run jobs:run -- --force` runs "gratuity-reminders": the Inbox of the admin and Meera shows "Mohan Das completes five years on ..." once. Run again: nothing new. Mohan's client must have "Gratuity milestones" ticked (Acme does).
+- [ ] The existing compliance reminders (7, 3, 1, 0 days, then every 3 days when late, admins told when overdue) cover renewal, bonus and minimum wage tasks too.
+
+**State coverage (T20.8)**
+- [ ] Compliance > **State coverage** lists every state and territory with Professional Tax and Labour Welfare Fund status: Karnataka, Maharashtra and Tamil Nadu "Covered, not yet checked" for both; Delhi, Haryana, Rajasthan, UP, Uttarakhand and Himachal "Not charged" for Professional Tax; Bihar and others "Not covered". After the platform owner ticks "Checked" on the Karnataka versions in force, Karnataka shows "Checked". A state where one of your clients is located but a rule is missing is called out at the top.
+
+**Access and switches**
+- [ ] With "Compliance calendar" switched off the Compliance menu entry disappears and the pages say it is switched off. A consultant sees only assigned clients on the on-time view and licence list. A consultant cannot call the rule actions (they are sent back to the Rules page).
+
+**Not built:** a minimum-wage table that flags employees paid under it, gratuity amounts, rule changes arriving automatically from a government feed, a per-state "checked on" history beyond the version's own date. Every date and rate in the starter library is unchecked: **confirm each with your CA before relying on it.**
+
+**Done when:** a Karnataka client gets the correct filings with correct dates, and a changed rule updates only future tasks.
+
+## T21. Time tracking
+Apply the new migration first (`npm run db:deploy`), then `npm run demo:reset`. The demo then has about two weeks of finished time for Meera (Acme) and Karan (Zenith), some of it not billable, a typed-in entry that was corrected with a reason, a payroll task close to its 8 hour budget, and an hours budget on Acme that this month's time is close to. The switch is **Time tracking** under Settings > Features (Growth plan and up).
+
+**Timer from anywhere (T21.1)**
+- [ ] A **Time** entry is in the menu. Open a task: the right-hand column has a **Time** card with "Start timer". Press it: a strip appears at the top of every screen with the task, the client, a clock counting seconds and a **Stop** button; the task's card now says "Stop timer". Reload and move to another screen: the clock keeps counting from the real start time.
+- [ ] Start a timer on a second task: the first is stopped and recorded, only one runs. Press Stop: you land on the timesheet and the entry is in this week, at least 1 minute.
+- [ ] Time > Timesheet > "Start a timer" starts one from a pick list of your open tasks.
+- [ ] Leave a timer overnight (or edit its start in the database to 14 hours ago) and stop it: 12 hours are recorded with the note "Capped at 12 hours" and the page says so.
+- [ ] A consultant cannot start a timer on a task of a client they are not assigned to (the task page is not found).
+
+**Typed-in and edited time (T21.2)**
+- [ ] On the task's Time card, "Add time worked earlier": `1h 30m` today is saved as 1h 30m; `1:30`, `90m` and `1.5` give the same; `abc`, `0`, `25h` are refused with a plain message; a day in the future is refused.
+- [ ] "Edit or remove" on an entry: changing the time without a reason is refused; with a reason the entry says "Edited" and shows "Changed: ...". The audit log has the before and after. Moving it to another day puts it in that week's timesheet.
+- [ ] Removing an entry needs a reason; it goes and the audit log keeps the minutes and the reason.
+- [ ] A consultant cannot change another person's entry; an admin can. A running timer has no edit form.
+
+**Weekly timesheet (T21.3)**
+- [ ] Time > Timesheet shows this week, Monday to Sunday: a row per task with client, the minutes per day, the row total and a total row. The three boxes above show total, billable and not billable. "Earlier" and "Later" move a week; "This week" returns.
+- [ ] An admin sees a picker of staff and can open anyone's week (read and edit); a consultant sees only their own. Time recorded after 6:30 pm India time counts on the next day.
+
+**Budgets (T21.4)**
+- [ ] Task budget: the payroll task (8 hours) shows a red "Budget: ... % of the 8h budget used" (near or over the limit) on its Time card. Add time past 8 hours: it says "over". Tasks with no budget show nothing.
+- [ ] Client budget: Time > By client > "Monthly hours budget" (admin only) sets hours per month for a client; blank clears it. A client at or above 80% shows a red line on the By client page, on the Timesheet ("Hours budget this month") and in the strip while a timer runs on that client's task; stopping a timer that crosses a limit lands on the timesheet with the warning. A consultant sees no budget form.
+
+**Billable (T21.5)**
+- [ ] A task's Time card says whether new time is billable by default, with a link to change it; new timers and typed-in time start with that. Each entry's edit form has a Billable tick. Entries show a green "Billable" or a grey "Not billable" badge.
+
+**By client (T21.6)**
+- [ ] Time > By client shows the month: tracked, billable and "billable, not invoiced" boxes; per client the total, billable, not billable and not-invoiced time, a table of tasks, and who spent what. Month arrows and a client filter work. A client with no time that month is not listed. A consultant sees only assigned clients.
+- [ ] Entries carry an "invoice" marker for T22: once time is put on an hourly invoice it shows "On an invoice", cannot be edited or removed and leaves the "not invoiced" figure (this part is exercised with T22).
+
+**Access and switches**
+- [ ] With Time tracking switched off the menu entry and the strip disappear, the task page has no Time card, and the Time pages say it is switched off. A client user has none of these screens.
+
+**Not built:** a "Time" button on every row of the task list (start from the task page, the timesheet or the strip), approval of timesheets, rounding rules, a budget per project other than the task and the client, a reminder when a timer has been running a long time, idle detection, profitability (T23.5).
+
+**Done when:** a timer on a task shows in the timesheet and appears as a line on an hourly invoice (the invoice half arrives with T22).
+
+## T22. Fee plans, invoicing and payments
+Apply the new migration first (`npm run db:deploy`), then `npm run demo:reset`. The demo then has a fee plan for each client (Acme retainer, Zenith hourly, Greenfield per head, Bluewave fixed), a drafted hourly invoice for Zenith built from the time tracked in T21, receipts for every payment already made, TDS on Acme's open invoice and a partial credit note on Zenith's overdue one. Nothing in the demo is ever sent: email and WhatsApp go to the log. **Online payment links need your Razorpay keys, so that part can only be tried with them (see the end).**
+
+**Fee plans (T22.1)**
+- [ ] Billing > **Fee plans** lists every client with its plan in words (for example "HR retainer: ₹25,000.00 a month, plus GST · due 15 days after issue"). As a consultant you see the plans but no forms. As an admin "Set up a plan" / "Change the plan" opens the form: billing model, rate, line text, SAC, due days, day of the month, head count, start and end dates, "Draft automatically" and "Plan is active". A rate of 0, a day of 32, a SAC with letters, or an end date before the start is refused with a plain message.
+- [ ] "Remove plan" deletes it (invoices already made stay).
+
+**Scheduled invoices (T22.2)**
+- [ ] On Acme, press **Draft December now** (the button names the current month): you land on a draft with one line "HR retainer, <month>" at the plan rate, CGST and SGST (Karnataka to Karnataka) added. Press it again: you land on the same draft, no second one. Fee plans shows "last drafted for <month>".
+- [ ] `npm run jobs:run -- --force` includes "invoice-plans": on or after the chosen day it drafts for each active plan that has not drafted this month (retainers and per head; hourly only when there is billable time), the admins get "Draft invoice ready: ..." in the Inbox once, and running it again drafts nothing more. A plan with "Draft automatically" ticked off, a plan paused, one that starts later or has ended, and a fixed fee are left alone. Greenfield per head bills the staff recorded for the client (or the head count typed in the plan). Nothing is sent to the client by the job.
+
+**Hourly lines from tracked time (T22.3)**
+- [ ] Zenith's drafted invoice has one line per task with quantity in hours (two decimals) at the plan rate, marked "tracked time". On the Time page, By client, that time now counts as invoiced and its entries say "On an invoice" and cannot be edited or removed.
+- [ ] On any draft invoice, "Tracked time" says how many hours are waiting; give a rate and "Add time as lines": lines appear, the totals change, the waiting time drops to none. Another draft shows none waiting (time is never billed twice). Remove a time line: the time is waiting again.
+
+**PDFs (T22.4, T22.6, T22.7)**
+- [ ] **Download PDF** on an invoice: your logo, name, address, GSTIN, the client, place of supply, a table of lines with SAC, quantity, rate and amount, GST split, total in figures and in words, bank and UPI details, and the payment link if there is one. A draft is stamped "DRAFT"; a cancelled one "CANCELLED". Credit notes, TDS, payments and the balance show under the total once they exist.
+- [ ] A payment's **Receipt** link opens a PDF with its number, who paid, for which invoice, the amount in words and the balance left. A credit note opens as a PDF too. All three open the same way from the client's page below.
+
+**Sending, UPI and the client's page (T22.4, T22.5, T22.10)**
+- [ ] On a draft press **Send invoice** with Email and WhatsApp ticked: it becomes "sent", the page shows "Client link: /i/...". Contacts with an email or phone get a queued message (see Notifications; the demo logs them). A client with no email or phone says so. Sending twice within the hour does not queue twice. A draft with no lines cannot be sent.
+- [ ] Open that link in a private window (no sign-in): the amount due, a "Pay with a UPI app" button (on a phone it opens a UPI app with the amount and invoice number filled in), bank and UPI details, a download button, and later the receipts. A draft's link, a wrong link and an invoice of a client with invoicing switched off show "not found".
+- [ ] The invoice reminders (WhatsApp, weekly after the due date) now count credit notes and TDS: a fully settled invoice gets none.
+
+**Payments and receipts (T22.6)**
+- [ ] **Record payment** on a sent invoice: pick the amount, method, date and reference. The page says "Receipt RCT/2026-27/000N issued". Part payment leaves the invoice "partially paid" with the balance. A bigger amount than the balance, or a future date, is refused. The client's contacts are emailed the receipt with their link. Paying the balance makes it "paid" and the Payments box says paid.
+- [ ] Receipt numbers run on their own series (RCT/year/0001) and never repeat.
+
+**TDS (T22.8)**
+- [ ] Acme's open invoice shows "TDS deducted (194J)" of 10% of the pre-GST amount, so the balance is that much lower. On any sent invoice enter a TDS amount and section: the balance drops and the status becomes "partially paid"; paying the rest makes it "paid". A TDS amount above what is still owed is refused. Entering 0 clears it. The PDF and the client's page show it.
+
+**Credit notes and cancelling (T22.7)**
+- [ ] As an admin on a sent invoice: **Credit note** with an amount before GST and a reason: "CN/2026-27/000N issued"; GST is split the way the invoice was; the balance falls. An amount that taxed would exceed the balance, or no reason, is refused. Ticking "Credit the whole invoice" on an unpaid, untouched invoice cancels it (status "void", reason shown, its tracked time freed to be billed again); on one with payments or earlier credits it is refused. Consultants do not see the credit note or cancel boxes.
+- [ ] As an admin on a draft: "Cancel this draft" with a reason marks it cancelled and keeps its number; the Time report shows its time as not invoiced again.
+
+**Ageing (T22.9)**
+- [ ] Billing > **Ageing**: a row per client with what is owed in four columns (not yet due, 0 to 30, 31 to 60, over 60 days past the due date), totals, and the list of unpaid invoices. Amounts are net of payments, credit notes and TDS; drafts and cancelled invoices are left out. A consultant sees only their clients.
+
+**Razorpay online link (T22.5), needs your keys**
+- [ ] Without `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET`: "Make an online payment link" is not offered and the box says what to add; sending an invoice still works and warns nothing breaks.
+- [ ] With test-mode keys in the server settings: "Make an online payment link" on a sent invoice gives a short link for the balance, shown on the page, the PDF and the client's page ("Pay online"). Pay it with a Razorpay test method. In the Razorpay dashboard add a webhook to `<your site>/api/razorpay/webhook` for the event `payment_link.paid` with the secret in `RAZORPAY_WEBHOOK_SECRET`. The payment then appears by itself as "RAZORPAY", the receipt is issued and the invoice becomes paid; sending the same event again records nothing new. A call with a wrong signature is refused (401); with no secret set the endpoint says 503. After a part payment, "Make a new link for the balance" replaces the old link.
+
+**Access and switches**
+- [ ] With "Invoicing and billing" switched off for a client, that client's invoices cannot be sent, paid or credited from the screens, and the scheduled job skips its plan. A consultant works only on assigned clients' invoices. Setting fees, credit notes and cancellations are admin only. Client users have none of these screens.
+
+**Not built:** instalments for a fixed fee (a draft is made once a month; add lines by hand for milestones), automatic late fees, refunds of an overpayment (an overpaid Razorpay amount is recorded up to the balance and flagged in the reference), a QR image for UPI, a WhatsApp template that carries the invoice link (the existing reminder text is used, the link goes by email), separate GST rates (18% only, as before), GST returns (T22 does not file anything), per-employee headcount rules for per-head plans. **M2 placement fees (T12):** the generic mechanism is a draft invoice line typed in by hand (description, quantity, rate); once the branches are merged, a "Bill this placement" button on a placed candidate should call `createDraft` in `src/lib/invoicing/service.ts` with a line for the fee.
+
+**Done when:** a retainer invoice is generated on the 1st, paid through a link, and a receipt is issued automatically.
+
+
+## T26. Search, export and bulk actions
+
+**Search (T26.1, T26.6)**
+- [ ] Press `/` anywhere in the app: the search box in the top bar is focused. Type at least 2 letters, press Enter: results are grouped (clients, candidates, requisitions, employees, invoices, tasks). A phone number in any format (with +91, spaces or a leading 0) finds the candidate. A consultant sees only hits from assigned clients; a client user has no search.
+- [ ] Press `n` then `t`, `i` or `c` (outside a text box): new task, new invoice, new client open. Typing those letters in a form field does nothing special.
+
+**Export (T26.2)**
+- [ ] Open `/app/export` (or the Export button on Tasks and Invoices): pick a list, optionally a date range, download. The CSV opens in Excel with rupee amounts and accents correct and amounts as plain numbers. Employees never include pay or ID numbers. Each download appears in the audit log as "Exported". A consultant gets only their clients' rows.
+
+**Bulk actions (T26.3)**
+- [ ] Tasks: tick several, change their status in one go; as an admin also reassign them. Invoices: tick several drafts, **Send the ticked drafts**: a message says how many were sent and why any were left (no lines, invoicing off for that client).
+
+**Saved filters (T26.4)**
+- [ ] On Tasks or Invoices set filters, "Save these filters", name it: a chip appears; clicking it restores the filters; the × removes it. Views are private to you.
+
+**Activity timeline (T26.5)**
+- [ ] Task, invoice, client and employee pages end with an Activity card listing what happened, newest first, in plain words with who and when.
+
+**Empty states (T26.7)**
+- [ ] A new consultancy's Clients (admin) and Invoices lists show a button for the first step.
+
+**Not built:** bulk change of stage, tagging and delete-to-bin (candidates and requisitions are M2 code: wire up after merge; tasks and invoices have status change, reassign and send); activity timeline on candidate and requisition pages (post-merge); empty-state buttons on the requisition list (M2).
+
+## T23. Analytics
+
+**Open it:** the **Reports** link in the top bar (needs the "Reports and analytics" switch; each tab also needs its own module: hiring, billing, compliance calendar, staff profiles). Client users have no reports.
+
+**Filters and export (T23.8)**
+- [ ] Period menu (last 30 or 90 days, this month, this financial year from 1 April, last 12 months, or your own dates) and the client menu change every number on the tab; the line under the filters shows the exact dates. A backwards or unreadable custom range falls back to 90 days instead of an error.
+- [ ] Every chart has a "Table view" under it with the same numbers. **Download as Excel (CSV)** gives one file with all the tables of that tab; it opens in Excel with ₹ amounts as plain numbers, and appears in the audit log as "Exported". A consultant gets only their own clients' numbers; a client id from another consultancy gives "Not found".
+
+**Hiring (T23.1 to T23.3)**
+- [ ] Per client: open requisitions, profiles waiting for review, requisitions filled, average days to fill and age of the oldest open requisition. Check one client against its requisitions page by hand. In the demo, Acme's numbers should match the requisition list.
+- [ ] Funnel: counts fall step by step (submitted, shortlisted, interview, offered, joined) and a profile rejected after shortlisting still counts at shortlisted. "Of previous" and "of all submitted" percentages are right for the counts shown.
+- [ ] "Average days to fill" is from the day the requisition was raised to the day its first candidate joined; a requisition with nobody joined is left out. The funnel per requisition and the age buckets (0 to 15, 16 to 30, 31 to 60, over 60 days) match the requisitions.
+- [ ] "By who submitted the profile" and "by where the requisition came from" show submitted, reached interview, offered and joined. A candidate source (job board, referral) is not on a profile yet, so it is not shown.
+
+**Business (T23.4, T23.5)**
+- [ ] Revenue per client counts invoices issued in the period before GST, leaving out drafts and cancelled ones; Collected counts payments dated in the period; Receivable and Overdue are as of today, net of payments, credit notes and TDS. They agree with Invoices and with Billing > Ageing.
+- [ ] "Revenue against tracked hours" (needs time tracking on) shows hours tracked, billable hours and revenue per tracked hour for each client. A client with no time shows a dash.
+
+**Compliance (T23.6)** On-time rate uses the same rule as Compliance > Tracking (filed on or before the due date, using the "filed on" date). Per client, per filing and by month due agree with that screen for the same period.
+
+**HR (T23.7)** Headcount at the start and now, joiners (joined date in the period), leavers (exit date in the period) and attrition (leavers over the average of start and end headcount). Approved leave by type, by month the leave starts, and by weekday. Employees with no joined date count as present throughout.
+
+**Not built:** a candidate source or recruiter field on profiles (the reports use who submitted the profile and where the requisition came from; add a source field with the M2 candidate database and group by it in `performanceBy`); costs and salaries (revenue per hour is revenue, not profit); per-client module switches inside a report (a tab is shown when the module is on for the account); saving a report view (use your browser bookmark, the address holds the filters); charts are not printable pages (the monthly branded PDF is T24).
+
+## T24. Monthly branded report
+
+**Set up (T24.5)** (admin) Reports > **Monthly report**. Per client: "Set up the monthly report": switch on, the day to send (2 to 28), whether it waits for your approval, email addresses and WhatsApp numbers. A day of 1 or 31, a bad email or phone number, or switching it on with nobody to send to is refused with a plain message. Consultants see the history for their clients but cannot set up or send.
+
+**Preview and note (T24.1 to T24.3)**
+- [ ] Pick a month and **Prepare / preview** for Acme: a draft opens with Compliance (on time, late, overdue and the late ones listed), Hiring (raised, open, submitted, joined with names, waiting for review), Invoices (issued, received, outstanding, overdue) and People (headcount, joiners, leavers). Check a few numbers against the Compliance, Requisitions, Invoices and Employees screens for that month. A section is missing for a client with that module switched off.
+- [ ] **Open the PDF**: a branded PDF with the logo, name, address and colour, the note first, then the sections. Names containing `|`, `*` or `#` print as typed.
+- [ ] Write a note and **Save note**; it shows above the numbers on screen and in the PDF. **Refresh the numbers** after changing data. A sent report has no note box and cannot be changed.
+
+**Send (T24.4)**
+- [ ] **Send now**: status becomes "sent"; "n emails queued, n WhatsApp messages queued" and the report is in the portal. Sending again says it was already sent. The email says the report is ready with a link; the link opens a page for the client with the summary and a PDF download, and works without signing in. A draft's link shows nothing (404).
+- [ ] WhatsApp needs the template `ccms_monthly_report`, approved in Meta (`npm run templates:print`), and the site address (`APP_URL`). Without `APP_URL` the report still sends and says why the WhatsApp message was left out. With the client's WhatsApp reminders switched off the message is skipped.
+- [ ] **On the day**: the hourly job drafts last month's report on the 1st; on the send day it sends it (or, with "wait for me to approve", reminds the admins in the inbox instead). Run it twice: nothing is sent twice. The demo's Acme report for last month is already sent; Zenith's is a draft waiting for approval.
+
+**In the portal (T24.4)** Sign in as a client user (Acme): **Reports** appears in the top bar once a report is sent; the month opens the report page, "Download PDF" gives the same file as staff see. A client user can reach only their own company's reports. Nothing appears for a draft. A client with the portal or reports switched off sees "Not available".
+
+**History (T24.6)** Each client's card lists its reports with month, status, sent date and a PDF link, newest first.
+
+**Not built:** the PDF is not attached to the email (the provider has no attachments; the email carries a secret link to it instead); the secret link has no expiry or revoke (a new report has a new link); editing numbers by hand (the note is the place for commentary); reports for the current month (only completed months); quarterly or yearly reports.
+
+## T27. Client portal depth
+
+Sign in as the demo client user (Acme) at the portal; the staff side is **Portal** in the top bar (admin or consultant on Acme).
+
+**Home (T27.1, T27.2)**
+- [ ] The portal shows the consultancy's logo, name and colour. Above the open roles, "Needs your attention" lists: requests waiting for approval, candidate profiles waiting for review, overdue invoices and invoices due within a week, each linking to where to act; with nothing waiting it says "You are all caught up". "Upcoming interviews" lists the next interviews on this company's candidates; "Invoices to pay" lists what is owed; "Latest report" links the last monthly report. Counts agree with the requisitions and invoices.
+- [ ] The raise-a-requisition form and the requisition list are unchanged. With the hiring tracker switched off for the client the home still shows the rest.
+
+**Invoices and payment (T27.6)** Invoices: totals to pay and overdue, a row per sent invoice (never a draft) with the status, an **Open** link (the same page the emailed link opens, with the UPI and online-pay buttons) and **Pay online** when a Razorpay link exists. Cancelled invoices show "cancelled". Another company's invoices never appear.
+
+**Send files (T27.4)** Send a PDF, JPG, PNG, Word, Excel or CSV up to 4 MB with a category and title: "Sent. Your consultant has been told." Staff see it under Portal > Files from clients (and in their inbox); **Mark received** shows "received" in the client's list. A renamed `.exe` or a text file called `.pdf` is refused; a file over 4 MB is refused. Staff downloads are written to the audit log. A client user cannot open another company's file (404). The consultancy's shared documents (Documents) work as before.
+
+**Approvals (T27.5)**
+- [ ] Staff: Portal > Approvals: pick the client, what it is (offer, attendance, invoice, other), a title, details, optionally one of the client's sent invoices and a reply-by date, then **Send request**. The client's users get an inbox notice and an email; "Approvals (1)" shows in their top bar.
+- [ ] Client: approve, or ask for changes (a comment is required). Once answered it cannot be answered again; staff are told in their inbox and see the answer and comment in the list. **Withdraw** removes a pending request. Staff cannot request an approval for an unassigned client.
+
+**Notification preferences (T27.7)** Notifications: tick the ways to be reached, set quiet hours (both ends or neither, whole hours, not the same hour) and mute individual reminder types. It saves and reopens with the same choices. These are enforced when messages are sent (see T25).
+
+**Switches (T27.8)** Settings > Features now has "Client file uploads" and "Client approvals" under the client portal, each switchable for the account and per client. Switching one off hides its link and its page ("Not available") for that client only; switching the portal off hides everything.
+
+**Not built:** an "ask the client to approve" button on the invoice, offer and attendance screens themselves (use Portal > Approvals; the link field covers invoices; requisition and offer records are M2); uploads larger than 4 MB (needs direct-to-storage upload, T7.3); client users replying to a request thread (one comment with the answer); a client-side search.
+
+## T25. Notifications engine
+
+Needs the app running with a database. With `EMAIL_PROVIDER=console` the email body is printed in the server log instead of sent.
+
+**Preferences (T25.4)**
+- [ ] Inbox > Preferences: turn Email off, save, then trigger something that emails you (e.g. assign yourself a task as another user). The row appears in Inbox > Delivery counts as *skipped*, nothing is emailed. Turn it back on.
+- [ ] Set quiet hours that include the current Indian hour: the next email stays *waiting* and goes out after the end hour. Setting only one end, or the same hour twice, is refused.
+- [ ] Mute "Tasks given to me": no email or WhatsApp for assignments, the bell still shows them. Turn the bell off: new notices stop appearing and the unread count ignores them.
+- [ ] A client user does the same in the portal under Notifications and is held to it.
+
+**Unsubscribe and STOP (T25.5)**
+- [ ] An email to a client user has "To stop getting these emails, open ..." at the foot; an email to staff does not.
+- [ ] Open the link: a page asks to confirm; nothing changes until Unsubscribe is pressed. Afterwards new emails to that address are *skipped* ("unsubscribed"). An edited or truncated link says "This link is not valid".
+- [ ] Inbox > Delivery lists the address; **Allow emails again** removes it and email resumes. Only addresses this consultancy has emailed are listed.
+- [ ] WhatsApp STOP reply still blocks that number (unchanged).
+
+**Delivery screen (T25.3)** (admin only; a consultant does not see the tab and `?tab=delivery` shows the inbox)
+- [ ] With the email key missing and `EMAIL_PROVIDER=resend`, messages fail; they appear under "Needs a look" with "Email is not connected yet" and the fix. After fixing the key, **Retry now** or **Retry all failed** sends them; the action is in the audit log.
+- [ ] An invalid phone number shows "not a valid Indian mobile number" with no Retry button.
+
+**Inbox (T25.6)** Filter by kind, Unread only, Mark all read, and **Older** show the next 30. Skipped (bell-off) notices never appear.
+
+**Real delivery (T25.1, T25.2)** After following `docs/notifications-setup.md`: a real email and a real WhatsApp template message reach a test number; WhatsApp reply STOP is recorded.
+
+**Not built:** per-consultancy unsubscribe lists; push notifications; a digest email; automatic opt-out from email bounces (the Resend bounce webhook records the bounce but does not add to the unsubscribe list); submitting templates to Meta from inside the app (done by hand in WhatsApp Manager).
+
+## T28. Privacy and DPDP
+
+Admin: **Settings > Privacy and data**. A consultant does not get the page (redirected).
+
+**Policy pages (T28.1)** `/privacy` and `/terms` open without signing in and show the date; the text has `[square brackets]` to fill in. The employee joining-document link shows the consent sentence and a link to the privacy policy.
+
+**Consent register (T28.2)** After an employee uploads a document through a joining link, the register lists them once ("employment records", "upload link", wording 2026-12); uploading again adds no second row. Filter by name or kind. **Mark withdrawn** shows the date.
+
+**Retention (T28.3)** Shows four kinds with periods and on/off. Defaults: sent notices and unused resume uploads on, rejected candidates and former employees off. A period below the minimum is refused. With "Rejected candidates" on and a short period, run the job (`/api/cron` or the runner with `retention`): old rejected profiles disappear and each shows in "Requests handled" as a retention entry with initials only. Candidates who joined as employees are never removed this way.
+
+**Erase (T28.4)** Search a candidate by name, choose, give a reason and type ERASE. Afterwards: the profile is gone from its requisition, the resume file is gone from storage, the person no longer appears in search, messages sent to their email or phone are gone, and "Requests handled" has one line (initials like `P*** N***`, the reason). Without the reason or the word ERASE nothing happens. Repeat for an employee: the record remains as "Former employee (erased)" with dates and pay history; their documents, notes and ID numbers are gone; a candidate profile they came from is also gone. A candidate who became an employee cannot be erased on their own (message says so). A consultant cannot reach clients not assigned to them; another consultancy's person is never found.
+
+**Export (T28.5)** "Download their data" gives a JSON file with details, history, documents list and consents; PAN, Aadhaar and bank show only the last four characters. It is listed in "Requests handled" and in the access log.
+
+**Access log (T28.6)** Download a resume and a vault document, reveal a PAN, export a report CSV: each appears with who and when, newest first; filter by kind; **Older** pages.
+
+**Client storage (T28.8)** Mark a client "own storage": the badge shows. (No screen sends data to an outside AI today, so the effect is the guard; `src/lib/privacy/rules.test.ts` covers it.)
+
+**Not built:** see docs/privacy-and-security.md.
+
+## T29. Production readiness
+
+Most of this needs a deployed server; only the first four can be tried locally.
+
+- [ ] `/api/health` returns `{"status":"ok"}`; with the database stopped it returns 503 `{"status":"down"}`.
+- [ ] `/api/health?deep=1` without the bearer secret returns just `ok` (no details). With `Authorization: Bearer <CRON_SECRET>` it lists `jobs`, `failedMigrations`, `settings`; with the `deliver` job last run over 10 minutes ago it answers 503 `degraded`.
+- [ ] `/nothing-here` shows the branded "We could not find that page". A forced server error shows "That did not work" with a reference, never a stack trace.
+- [ ] `npm run env:check` lists problems for a development `.env` (localhost URL, example secrets) and is clean for a proper production one.
+- [ ] Response headers include `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Strict-Transport-Security`.
+- [ ] Open the same shared-letter, invoice or report link more than 80 times in an hour: "Too many tries" (429); try again after 30 minutes.
+- [ ] With `ERROR_WEBHOOK_URL` set to a test webhook, an unhandled error posts a message with no personal data.
+- [ ] `npm run load:check` on a local database prints the times and cleans up (the consultancy "Load check ..." is gone afterwards). Against a remote URL it refuses.
+- [ ] The steps in `docs/production-checklist.md` (domain, HTTPS, backups and a restore on a spare database, uptime monitor, scheduler) are done and ticked there.
+
+**Not built:** a hosted error tracker (Sentry is a documented step), automated backups (need your storage and a scheduler), a one-click admin password reset (by design: users reset their own), key rotation tooling.

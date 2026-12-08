@@ -3,11 +3,11 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { getClientFor, requireCan, requireStaff } from "@/lib/auth/context";
-import { createCreditNote } from "@/lib/services/placement";
+import { getClientFor, requireStaff } from "@/lib/auth/context";
 import { isFeatureOn } from "@/lib/features/server";
 import { computeGst, invoiceNumber, lineAmountPaise, rupeesToPaise } from "@/lib/billing/gst";
 import { audit } from "@/lib/audit";
+import { recordPayment as recordPaymentFor, sendInvoice } from "@/lib/invoicing/service";
 
 const schema = z.object({
   clientId: z.string().min(1),
@@ -56,7 +56,7 @@ export async function createInvoice(form: FormData): Promise<void> {
 
 async function mine(invoiceId: string) {
   const ctx = await requireStaff();
-  const inv = await db.invoice.findFirst({ where: { id: invoiceId, consultancyId: ctx.consultancyId }, include: { payments: true, creditNotes: { select: { totalPaise: true } } } });
+  const inv = await db.invoice.findFirst({ where: { id: invoiceId, consultancyId: ctx.consultancyId }, select: { id: true, clientId: true, status: true } });
   if (!inv || !(await getClientFor(ctx, inv.clientId))) return null;
   return { ctx, inv };
 }
@@ -64,31 +64,19 @@ async function mine(invoiceId: string) {
 export async function markSent(invoiceId: string): Promise<void> {
   const m = await mine(invoiceId);
   if (!m || m.inv.status !== "DRAFT") return;
-  await db.invoice.update({ where: { id: invoiceId }, data: { status: "SENT" } });
+  const res = await sendInvoice(db, m.ctx, invoiceId, { email: false, whatsapp: false });
+  if (!res.ok) redirect(`/app/invoices/${invoiceId}?error=${encodeURIComponent(res.error)}`);
+  await audit(m.ctx.consultancyId, m.ctx.userId, "invoice.send", "Invoice", invoiceId);
   revalidatePath(`/app/invoices/${invoiceId}`);
 }
 
+/** Kept for any caller of the old form: records the payment and issues the receipt, like the invoice page does. */
 export async function recordPayment(invoiceId: string, form: FormData): Promise<void> {
   const m = await mine(invoiceId);
   if (!m || m.inv.status === "VOID") return;
   const paise = rupeesToPaise(Number(form.get("amount")));
-  const paid = m.inv.payments.reduce((a, p) => a + p.amountPaise, 0);
-  // What is owed is the total less any credit notes.
-  const owed = m.inv.totalPaise - m.inv.creditNotes.reduce((a, c) => a + c.totalPaise, 0);
-  if (!Number.isFinite(paise) || paise <= 0 || paid + paise > owed) redirect(`/app/invoices/${invoiceId}?error=${encodeURIComponent("Enter an amount no more than the balance due")}`);
-  const method = ["UPI", "RAZORPAY", "BANK", "CASH"].includes(String(form.get("method"))) ? String(form.get("method")) : "BANK";
-  await db.$transaction([
-    db.payment.create({ data: { invoiceId, amountPaise: paise, method, reference: String(form.get("reference") ?? "") || null } }),
-    db.invoice.update({ where: { id: invoiceId }, data: { status: paid + paise === owed ? "PAID" : "PARTIALLY_PAID" } }),
-  ]);
-  await audit(m.ctx.consultancyId, m.ctx.userId, "invoice.payment", "Invoice", invoiceId, { amountPaise: paise });
+  const res = await recordPaymentFor(db, { id: invoiceId, consultancyId: m.ctx.consultancyId }, { amountPaise: paise, method: String(form.get("method") ?? ""), reference: String(form.get("reference") ?? "") });
+  if (!res.ok) redirect(`/app/invoices/${invoiceId}?error=${encodeURIComponent(res.error)}`);
+  await audit(m.ctx.consultancyId, m.ctx.userId, "invoice.payment", "Invoice", invoiceId, { amountPaise: paise, receipt: res.receiptNumber });
   revalidatePath(`/app/invoices/${invoiceId}`);
-}
-
-/** T12.3: raise a credit note for a share of an issued invoice. */
-export async function raiseCreditNote(invoiceId: string, form: FormData): Promise<void> {
-  const ctx = await requireCan("fees.manage");
-  const res = await createCreditNote(ctx, invoiceId, String(form.get("percent") ?? ""), String(form.get("reason") ?? ""));
-  revalidatePath(`/app/invoices/${invoiceId}`);
-  redirect(`/app/invoices/${invoiceId}${res.ok ? "" : `?error=${encodeURIComponent(res.error)}`}`);
 }

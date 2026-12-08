@@ -19,6 +19,8 @@
     "worker": "tsx scripts/worker.ts",
     "jobs:run": "tsx scripts/run-jobs.ts",
     "templates:print": "tsx scripts/print-templates.ts",
+    "env:check": "tsx scripts/env-check.ts",
+    "load:check": "tsx scripts/load-check.ts",
     "test:integration": "vitest run -c vitest.integration.config.ts"
   },
   "dependencies": {
