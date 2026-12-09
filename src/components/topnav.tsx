@@ -18,14 +18,9 @@ export function Logo({ size = 34, animate = false }: { size?: number; animate?: 
         <radialGradient id="br-glow" cx="24" cy="14" r="24" gradientUnits="userSpaceOnUse"><stop offset="0" stopColor="#458eec" stopOpacity=".42" /><stop offset="1" stopColor="#458eec" stopOpacity="0" /></radialGradient>
         <linearGradient id="br-leaf" x1="24" y1="4" x2="24" y2="24" gradientUnits="userSpaceOnUse"><stop offset="0" stopColor="#fff" /><stop offset="1" stopColor="#a9c8f6" /></linearGradient>
       </defs>
-      {/* The loading version keeps the same leaves and roots but has no tile behind them, so nothing square or round shows around it. */}
-      {animate ? null : (
-        <>
-          <rect width="48" height="48" rx="11" fill="url(#br-tile)" />
-          <rect width="48" height="48" rx="11" fill="url(#br-glow)" />
-          <rect x=".5" y=".5" width="47" height="47" rx="10.5" fill="none" stroke="#fff" strokeOpacity=".14" />
-        </>
-      )}
+      <rect width="48" height="48" rx="11" fill="url(#br-tile)" />
+      <rect width="48" height="48" rx="11" fill="url(#br-glow)" />
+      <rect x=".5" y=".5" width="47" height="47" rx="10.5" fill="none" stroke="#fff" strokeOpacity=".14" />
       {LEAVES.map(([a, sc, o], i) => (
         <g key={a} className="br-lf" style={{ "--i": i } as React.CSSProperties}>
           <path d={LEAF} fill="url(#br-leaf)" opacity={o} transform={`translate(24 24) rotate(${a}) scale(${sc}) translate(-24 -24)`} />
