@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PausedCard } from "@/components/paused-card";
 import { notFound } from "next/navigation";
 import { loadPublicLink } from "@/lib/services/job-link";
 import { logoSrc, safeBrandColor } from "@/lib/account/logo";
@@ -11,6 +12,7 @@ export default async function DonePage({ params }: { params: Promise<{ token: st
   const { token } = await params;
   const pub = await loadPublicLink(token);
   if (!pub) notFound();
+  if (pub.paused) return <PausedCard />;
   const c = pub.consultancy;
   const accent = safeBrandColor(c.brandColor);
   return (

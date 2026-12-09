@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
+import { PausedCard } from "@/components/paused-card";
+import { consultancyPaused } from "@/lib/owner/paused";
 import { logoSrc, safeBrandColor } from "@/lib/account/logo";
 import { paymentLines } from "@/lib/account/validate";
 import { formatRupees } from "@/lib/billing/gst";
@@ -18,6 +20,7 @@ export default async function PublicInvoice({ params }: { params: Promise<{ toke
   const { token } = await params;
   const inv = await loadByToken(db, token);
   if (!inv) notFound();
+  if (await consultancyPaused(inv.consultancyId)) return <PausedCard />;
   const c = inv.consultancy;
   const owed = balanceOf(settlementOf(inv));
   const accent = safeBrandColor(c.brandColor);

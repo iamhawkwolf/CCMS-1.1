@@ -1,0 +1,83 @@
+"use server";
+import { revalidatePath } from "next/cache";
+import { db } from "@/lib/db";
+import { audit } from "@/lib/audit";
+import { requireOwner } from "@/lib/owner/guard";
+import { baseUrl, inviteLink } from "@/lib/team/url";
+import { addCustomer, cancelAutoDebit, changePlan, reactivateCustomer, recordManualPayment, startAutoDebit, suspendCustomer } from "@/lib/owner/service";
+import { parseManualPayment } from "@/lib/owner/rules";
+import type { FormState } from "@/components/action-form";
+
+const str = (f: FormData, k: string): string => (typeof f.get(k) === "string" ? String(f.get(k)) : "");
+const refresh = (id?: string) => { revalidatePath("/owner"); if (id) revalidatePath(`/owner/${id}`); };
+
+/** What the add-customer form gets back. The link is shown once, right after it is made. */
+export type AddCustomerState = { error?: string; link?: string; email?: string } | undefined;
+
+export async function addCustomerAction(_: AddCustomerState, form: FormData): Promise<AddCustomerState> {
+  const ctx = await requireOwner();
+  const res = await addCustomer(db, ctx.userId, { name: str(form, "name"), adminName: str(form, "adminName"), adminEmail: str(form, "adminEmail"), plan: str(form, "plan"), billingEmail: str(form, "billingEmail") });
+  if (!res.ok) return { error: res.error };
+  await audit(res.consultancyId, ctx.userId, "owner.customer_add", "Consultancy", res.consultancyId, { plan: str(form, "plan") });
+  refresh();
+  return { link: inviteLink(await baseUrl(), res.token), email: str(form, "adminEmail").trim().toLowerCase() };
+}
+
+export async function changePlanAction(id: string, _: FormState, form: FormData): Promise<FormState> {
+  const ctx = await requireOwner();
+  const to = str(form, "plan");
+  const before = await db.consultancy.findUnique({ where: { id }, select: { plan: true } });
+  const res = await changePlan(db, id, to);
+  if (!res.ok) return { error: res.error };
+  await audit(id, ctx.userId, "owner.plan_change", "Consultancy", id, { from: before?.plan ?? null, to });
+  refresh(id);
+  return { ok: `Plan changed to ${to}. ${res.note ?? ""}`.trim() };
+}
+
+export async function suspendAction(id: string, _: FormState, form: FormData): Promise<FormState> {
+  const ctx = await requireOwner();
+  const reason = str(form, "reason");
+  const res = await suspendCustomer(db, id, reason);
+  if (!res.ok) return { error: res.error };
+  await audit(id, ctx.userId, "owner.suspend", "Consultancy", id, { reason: reason.trim().slice(0, 300) });
+  refresh(id);
+  return { ok: "Paused. Nobody from this consultancy can sign in, and its links show an account-paused page." };
+}
+
+export async function reactivateAction(id: string, _: FormState): Promise<FormState> {
+  const ctx = await requireOwner();
+  const res = await reactivateCustomer(db, id);
+  if (!res.ok) return { error: res.error };
+  await audit(id, ctx.userId, "owner.reactivate", "Consultancy", id);
+  refresh(id);
+  return { ok: "Switched back on." };
+}
+
+export async function recordPaymentAction(id: string, _: FormState, form: FormData): Promise<FormState> {
+  const ctx = await requireOwner();
+  const parsed = parseManualPayment({ amount: str(form, "amount"), paidOn: str(form, "paidOn"), method: str(form, "method"), reference: str(form, "reference"), periodFrom: str(form, "periodFrom"), periodTo: str(form, "periodTo"), note: str(form, "note") });
+  if (!parsed.ok) return { error: parsed.error };
+  const res = await recordManualPayment(db, id, ctx.userId, parsed.value);
+  if (!res.ok) return { error: res.error };
+  await audit(id, ctx.userId, "owner.payment_record", "BillingPayment", undefined, { amountPaise: parsed.value.amountPaise, method: parsed.value.method, periodTo: parsed.value.periodTo.toISOString().slice(0, 10) });
+  refresh(id);
+  return { ok: `Recorded. Paid until ${res.paidUntil.toISOString().slice(0, 10)}.` };
+}
+
+export async function startAutoDebitAction(id: string, _: FormState): Promise<FormState> {
+  const ctx = await requireOwner();
+  const res = await startAutoDebit(db, id);
+  if (!res.ok) return { error: res.error };
+  await audit(id, ctx.userId, "owner.autodebit_start", "BillingSubscription", id);
+  refresh(id);
+  return { ok: "Auto-debit made. Send the customer the authorisation link shown below." };
+}
+
+export async function cancelAutoDebitAction(id: string, _: FormState): Promise<FormState> {
+  const ctx = await requireOwner();
+  const res = await cancelAutoDebit(db, id);
+  if (!res.ok) return { error: res.error };
+  await audit(id, ctx.userId, "owner.autodebit_cancel", "BillingSubscription", id);
+  refresh(id);
+  return { ok: "Auto-debit cancelled. Nothing more will be charged." };
+}

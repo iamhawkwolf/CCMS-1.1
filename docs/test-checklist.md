@@ -1382,3 +1382,53 @@ Apply the new migration first (`npm run db:deploy`). Sign in as admin or consult
 - [ ] In the database, `JobLink.tokenHash` is a 64-character hex hash, never the address's code.
 
 **Done when:** a consultant makes a link, copies it, a candidate opens it without logging in and applies, and the resume appears in the review queue with the typed details filled in.
+
+---
+
+## T45. Owner console
+Apply the new migration first (`npm run db:deploy`). Put the owner's sign-in email in `PLATFORM_ADMIN_EMAILS` and restart. You need three logins: the owner (an admin on that list), a customer's admin (make one in "Add a customer" below and accept its invitation in a private window), and a consultant of that customer (invite one from its Team page). For the Razorpay steps use test-mode keys in `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET`, and a second webhook (see the last section). Without keys everything except the Razorpay section still works.
+
+**Who can open it**
+- [ ] Signed in as the owner: an "Owner" tab shows in the top bar of `/app`; it opens `/owner` ("Customers"). Sign out button works; "Back to my account" returns to `/app`.
+- [ ] Signed in as a customer's admin: no "Owner" tab, and `/owner` and `/owner/<any id>` show the normal "We could not find that page". Same for a consultant, a client user, and someone signed out.
+- [ ] With `PLATFORM_ADMIN_EMAILS` empty, nobody can open `/owner`.
+
+**Customer list**
+- [ ] The list shows each real consultancy with plan, status, users, clients, created, last sign-in ("never" if nobody has signed in), paid-until and a payment badge. The demo consultancy is not listed; the top says how many demo accounts are hidden. Your own consultancy is marked "(your account)".
+- [ ] On a phone-width screen (375px) the page does not scroll sideways; the table scrolls inside its card.
+
+**Add a customer**
+- [ ] Fill name, plan, first admin's name and email, "Add customer": a one-time invitation link appears with a Copy button. The customer appears in the list with no users yet.
+- [ ] Open the link in a private window, choose a password: you land in `/app` as that consultancy's admin. The link does not work a second time.
+- [ ] Adding a customer with an email that already has an account is refused with a message and no empty consultancy is left in the list.
+
+**Plan, paying and the banner**
+- [ ] On the customer's page change the plan to Growth: "Plan changed" and the badge changes. Their Settings page shows the new plan.
+- [ ] Record a payment: ₹2,499, today, UPI, reference "UTR1", period from today to a date a month on. The ledger shows it, "Paid until" moves to that date, the badge says "Paid".
+- [ ] Record another payment whose period ends earlier: paid-until does not move back.
+- [ ] Wrong entries are refused: no amount, a future payment date, an end date before the start date.
+- [ ] Record a payment with a period that ended 3 days ago (use a fresh customer): the badge says "Payment due", and the customer's admin sees a blue "Payment due" banner under the top bar in `/app`; their consultant sees no banner. Repeat with a period that ended 10 days ago: the badge says "Overdue 10d" and the banner is red. In both cases the customer can still sign in and work.
+- [ ] Record a payment covering today: the banner goes away.
+
+**Pausing**
+- [ ] On the customer's page enter a reason and press "Pause account". The badge says "Paused".
+- [ ] The customer's admin (already signed in) reloads `/app`: they land on "This account is paused". Signing in again with the right password lands on the same page; a wrong password still says "Email or password is incorrect". Their consultant and client user get the same.
+- [ ] A signed-out visitor opens a public link of that customer (a shared invoice `/inv/...`, a monthly report `/r/...`, an interview `/i/...`, a job link `/j/...`, a letter `/d/...`, an invitation `/invite/...`): each shows "This account is paused" (downloads show a short plain message). Links of other customers are unaffected.
+- [ ] "Switch back on": everything works again, with nothing lost.
+- [ ] The owner's own consultancy and the demo show no pause button.
+
+**Razorpay auto-debit (test mode)**
+- [ ] With no keys: the card says "Razorpay not set up" and there is no set-up button. Recording payments still works.
+- [ ] With keys: "Set up auto-debit" makes it and shows an authorisation link (Copy link). In Razorpay's dashboard (test mode) a plan "Banyanroot Growth" at ₹2,499 monthly and a subscription exist. Setting it up a second time while one is live is refused.
+- [ ] Open the link, authorise with a test UPI id or test card. A moment later the customer shows "Active" and a ledger row "Auto-debit" for the amount appears; "Paid until" moves a month on; Resend the same event from Razorpay's dashboard: the ledger gets no second row.
+- [ ] Change the plan to Pro while the auto-debit is live: the card says it moves to the new amount from the next cycle (or says why Razorpay refused, and the plan stays as it was).
+- [ ] In Razorpay's test dashboard make a charge fail (or use their webhook test): a "Failed" row shows in the ledger and paid-until does not move. When Razorpay gives up (halted) the badge turns "Overdue".
+- [ ] "Cancel auto-debit": the status says cancelled, nothing more is charged, and a customer whose paid period has run out shows "Overdue".
+- [ ] A request to `/api/razorpay/billing-webhook` with no or a wrong signature gets 401 and changes nothing.
+
+**Webhook and settings**
+- [ ] Razorpay dashboard, Webhooks, add `<your site>/api/razorpay/billing-webhook` with the events subscription.authenticated, .activated, .charged, .pending, .halted, .cancelled and payment.failed; put its secret in `RAZORPAY_BILLING_WEBHOOK_SECRET`. This is a separate webhook from the payment-link one.
+- [ ] `npm run env:check` warns when the two keys are set and the billing secret is not, and errors when only one key is set.
+- [ ] Each action above shows as an `owner.*` entry in "Your recent changes here" on the customer's page.
+
+**Done when:** you can add a customer, record what they pay, pause and unpause them, and see an auto-debit charge land in the ledger.

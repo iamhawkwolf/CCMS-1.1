@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { consultancyPaused, pausedResponse } from "@/lib/owner/paused";
 import { verifyToken } from "@/lib/auth/tokens";
 import { buildIcs } from "@/lib/interview/ics";
 import { MODE_LABEL, type Mode } from "@/lib/interview/rules";
@@ -8,8 +9,9 @@ import { emailBaseUrl } from "@/lib/email/base-url";
 export async function GET(_req: Request, { params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   const id = verifyToken("booking", token);
-  const i = id ? await db.interview.findUnique({ where: { id }, include: { profile: { select: { requisition: { select: { title: true, consultancy: { select: { name: true } } } } } } } }) : null;
+  const i = id ? await db.interview.findUnique({ where: { id }, include: { profile: { select: { requisition: { select: { title: true, consultancy: { select: { id: true, name: true } } } } } } } }) : null;
   if (!i || !i.scheduledAt) return new Response("Not found", { status: 404 });
+  if (await consultancyPaused(i.profile.requisition.consultancy.id)) return pausedResponse();
   const base = await emailBaseUrl();
   const cancelled = i.status === "CANCELLED";
   const title = i.profile.requisition.title;

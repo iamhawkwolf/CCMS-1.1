@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { consultancyPaused, pausedResponse } from "@/lib/owner/paused";
 import { blockedMs, clientIp, hit } from "@/lib/auth/limits";
 import { ackFile } from "@/lib/hr/policy-service";
 
@@ -11,5 +12,6 @@ export async function GET(_req: Request, { params }: { params: Promise<{ token: 
   await hit("publicLink", ip);
   const file = await ackFile(db, token);
   if (!file) return gone();
+  if (await consultancyPaused(file.consultancyId)) return pausedResponse();
   return new Response(new Uint8Array(file.bytes), { headers: { "content-type": "application/pdf", "content-disposition": `inline; filename="${file.name.replace(/[^\w.\- ]+/g, "_")}"`, "cache-control": "private, no-store", "x-content-type-options": "nosniff", "x-robots-tag": "noindex", "referrer-policy": "no-referrer" } });
 }

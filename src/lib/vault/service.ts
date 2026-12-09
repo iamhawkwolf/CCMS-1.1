@@ -159,7 +159,7 @@ export async function openVaultLink(db: Db, token: string, now = new Date()) {
   if (!version) return null;
   await db.vaultLink.update({ where: { id: link.id }, data: { viewCount: { increment: 1 }, lastViewedAt: now } });
   await logAccess(db, { docId: link.doc.id, versionId: version.id, linkId: link.id, action: "link_view" });
-  return { version };
+  return { version, consultancyId: link.doc.consultancyId };
 }
 
 export const vaultFile = async (fileKey: string, store: FileStore = getStore()): Promise<Buffer | null> => store.get(fileKey).catch(() => null);

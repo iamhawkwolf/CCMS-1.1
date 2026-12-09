@@ -216,7 +216,7 @@ export type PublicLink = NonNullable<Awaited<ReturnType<typeof loadPublicLink>>>
  */
 export async function loadPublicLink(token: string, now = new Date()) {
   if (!/^[A-Za-z0-9_-]{20,100}$/.test(token)) return null;
-  const link = await db.jobLink.findUnique({ where: { tokenHash: hashToken(token) }, include: { requisition: { include: { client: { select: { id: true, name: true } }, consultancy: { select: { id: true, name: true, plan: true, logoKey: true, logoUpdatedAt: true, brandColor: true } } } } } });
+  const link = await db.jobLink.findUnique({ where: { tokenHash: hashToken(token) }, include: { requisition: { include: { client: { select: { id: true, name: true } }, consultancy: { select: { id: true, name: true, plan: true, status: true, logoKey: true, logoUpdatedAt: true, brandColor: true } } } } } });
   if (!link || linkState(link, now) !== "live") return null;
   const req = link.requisition;
   const s = await loadSettings(req.consultancyId, req.clientId);
@@ -225,7 +225,7 @@ export async function loadPublicLink(token: string, now = new Date()) {
   const fields = storedFields(link.fields);
   const jd = fields.includes("description") ? await db.jobDescription.findFirst({ where: { requisitionId: req.id, approved: true }, orderBy: { createdAt: "desc" }, select: { maskedText: true } }) : null;
   const job: PublicJob = buildPublicJob({ title: req.title, location: req.location, experienceMin: req.experienceMin, experienceMax: req.experienceMax, skills: req.skills, openings: req.openings, description: jd?.maskedText ?? null, clientName: req.client.name }, fields, link.showClient);
-  return { link, req, consultancy: req.consultancy, job, accepting: req.status === "OPEN" };
+  return { link, req, consultancy: req.consultancy, job, accepting: req.status === "OPEN" && req.consultancy.status === "ACTIVE", paused: req.consultancy.status === "SUSPENDED" };
 }
 
 /** Counts a view unless this visitor was counted in the last half hour. Never throws: a counting problem must not break the page. */

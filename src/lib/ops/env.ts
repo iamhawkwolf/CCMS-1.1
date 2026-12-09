@@ -38,6 +38,9 @@ export function checkEnv(env: Env, production: boolean): EnvProblem[] {
   if (env.WHATSAPP_PROVIDER === "cloud") {
     for (const k of ["WHATSAPP_TOKEN", "WHATSAPP_PHONE_NUMBER_ID", "WHATSAPP_APP_SECRET", "WHATSAPP_VERIFY_TOKEN"]) if (!env[k]) add("error", k, "WHATSAPP_PROVIDER is cloud but this is missing.");
   }
+  // T45: Razorpay keys come as a pair; auto-debit also needs its own webhook secret, or charges are never recorded.
+  if (!!env.RAZORPAY_KEY_ID !== !!env.RAZORPAY_KEY_SECRET) add("error", env.RAZORPAY_KEY_ID ? "RAZORPAY_KEY_SECRET" : "RAZORPAY_KEY_ID", "Razorpay needs both RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET.");
+  if (env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET && !env.RAZORPAY_BILLING_WEBHOOK_SECRET) add("warn", "RAZORPAY_BILLING_WEBHOOK_SECRET", "Missing. Customers' auto-debit charges will not be recorded until you add the billing webhook in Razorpay and set its secret here.");
   return out;
 }
 

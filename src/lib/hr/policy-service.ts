@@ -403,7 +403,7 @@ export async function acknowledge(db: Db, token: string, rawName: string, confir
 }
 
 /** The PDF behind a link, for the person who holds it. */
-export async function ackFile(db: Db, token: string, now = new Date()): Promise<{ name: string; bytes: Buffer } | null> {
+export async function ackFile(db: Db, token: string, now = new Date()): Promise<{ name: string; bytes: Buffer; consultancyId: string } | null> {
   const r = await loadAck(db, token, now);
   if (!("a" in r) || !r.a) return null;
   const v = r.a.issue.policyVersion ?? r.a.issue.handbookVersion;
@@ -411,7 +411,7 @@ export async function ackFile(db: Db, token: string, now = new Date()): Promise<
   const bytes = await getStore().get(v.fileKey).catch(() => null);
   if (!bytes) return null;
   if (!r.a.openedAt) await db.policyAck.update({ where: { id: r.a.id }, data: { openedAt: now } });
-  return { name: v.fileName, bytes };
+  return { name: v.fileName, bytes, consultancyId: r.a.employee.client.consultancy.id };
 }
 
 // ── POSH (T18.6) ─────────────────────────────────────────────────────────────
