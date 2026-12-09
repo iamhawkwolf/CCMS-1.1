@@ -269,7 +269,7 @@ details.disclose[open] .chevron { transform: rotate(180deg); }
 @keyframes br-leaf { 0%, 100% { opacity: .2; transform: scale(.55); } 45%, 70% { opacity: 1; transform: scale(1); } }
 @keyframes br-root { 0% { stroke-dashoffset: 1; } 55%, 80% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -1; } }
 .loading-mark { display: grid; justify-items: center; gap: .9rem; padding: 4.5rem 1rem; color: var(--ink-2); font-size: .9rem; }
-.loading-mark .ring { filter: drop-shadow(0 8px 22px color-mix(in srgb, var(--blue) 35%, transparent)); }
+.loading-mark .ring { display: grid; place-items: center; border-radius: 50%; padding: .6rem; background: radial-gradient(circle, color-mix(in srgb, var(--blue) 22%, transparent) 0%, transparent 68%); }
 .loading-full { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: color-mix(in srgb, var(--bg, #eef3f8) 82%, transparent); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 
 /* Guided tour (demo account) */
