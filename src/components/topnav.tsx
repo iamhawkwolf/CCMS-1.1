@@ -18,8 +18,8 @@ export function Logo({ size = 34, animate = false }: { size?: number; animate?: 
         <radialGradient id="br-glow" cx="24" cy="14" r="24" gradientUnits="userSpaceOnUse"><stop offset="0" stopColor="#458eec" stopOpacity=".42" /><stop offset="1" stopColor="#458eec" stopOpacity="0" /></radialGradient>
         <linearGradient id="br-leaf" x1="24" y1="4" x2="24" y2="24" gradientUnits="userSpaceOnUse"><stop offset="0" stopColor="#fff" /><stop offset="1" stopColor="#a9c8f6" /></linearGradient>
       </defs>
-      {/* The loading version has no dark tile: it sits straight on the page, so the mark is drawn in brand blue. */}
-      {animate ? <defs><linearGradient id="br-leaf-anim" x1="24" y1="4" x2="24" y2="24" gradientUnits="userSpaceOnUse"><stop offset="0" stopColor="#5a9bf0" /><stop offset="1" stopColor="#2563c9" /></linearGradient></defs> : (
+      {/* The loading version keeps the same leaves and roots but has no tile behind them, so nothing square or round shows around it. */}
+      {animate ? null : (
         <>
           <rect width="48" height="48" rx="11" fill="url(#br-tile)" />
           <rect width="48" height="48" rx="11" fill="url(#br-glow)" />
@@ -28,10 +28,10 @@ export function Logo({ size = 34, animate = false }: { size?: number; animate?: 
       )}
       {LEAVES.map(([a, sc, o], i) => (
         <g key={a} className="br-lf" style={{ "--i": i } as React.CSSProperties}>
-          <path d={LEAF} fill={animate ? "url(#br-leaf-anim)" : "url(#br-leaf)"} opacity={o} transform={`translate(24 24) rotate(${a}) scale(${sc}) translate(-24 -24)`} />
+          <path d={LEAF} fill="url(#br-leaf)" opacity={o} transform={`translate(24 24) rotate(${a}) scale(${sc}) translate(-24 -24)`} />
         </g>
       ))}
-      <g fill="none" stroke={animate ? "#2f6fd6" : "#6fa6f2"} strokeLinecap="round">
+      <g fill="none" stroke="#6fa6f2" strokeLinecap="round">
         <path d="M24 25V42" strokeWidth="2.4" className="br-rt" pathLength={1} style={{ "--i": 0 } as React.CSSProperties} />
         {ROOTS.map(([d, w, o]) => (
           <g key={d}>
@@ -40,7 +40,7 @@ export function Logo({ size = 34, animate = false }: { size?: number; animate?: 
           </g>
         ))}
       </g>
-      <circle cx="24" cy="24" r="2.200" fill={animate ? "#2563c9" : "#fff"} />
+      <circle cx="24" cy="24" r="2.200" fill="#fff" />
     </svg>
   );
 }
