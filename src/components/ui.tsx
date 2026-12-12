@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { daysUntil } from "@/lib/time";
+import { daysUntil, showDate } from "@/lib/time";
 
 /** Meaning, not decoration: blue = brand/info, green = good/done, red = overdue/error, dim = everything else. */
 export type Tone = "blue" | "green" | "red" | "dim";
@@ -110,7 +110,7 @@ export function ErrorLine({ children }: { children: ReactNode }) {
 
 export function fmtDate(d: Date | string | null | undefined): string {
   if (!d) return "-";
-  return new Date(d).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" });
+  return showDate(new Date(d));
 }
 
 export const daysFromNow = (d: Date): number => daysUntil(d, new Date());

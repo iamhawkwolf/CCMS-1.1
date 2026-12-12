@@ -87,6 +87,10 @@ function joinWrapped(lines: string[]): string[] {
   }
   return out;
 }
+/** A line of personal or pay facts that sits right under the skills ("Current CTC: 6,80,000 | Notice period: 30 days") is not a skill list. */
+const PERSONAL_FACTS = /\b(?:current|expected)\s+ctc\b|\bnotice\s+period\b|\bdate\s+of\s+birth\b|^\s*(?:dob|ctc|salary|e?-?mail|phone|mobile|contact|address)\s*[:\-]/i;
+/** What is left when a number or a unit of time was cut out of such a line. */
+const NOT_A_SKILL = /^[\d.,\s]+$|^(?:\d[\d.,]*\s*)?(?:days?|months?|years?|yrs?|lpa|lakhs?)$/i;
 const LABELLED = /^[A-Za-z][A-Za-z &/]{1,24}:\s/;
 
 /**
@@ -96,7 +100,7 @@ const LABELLED = /^[A-Za-z][A-Za-z &/]{1,24}:\s/;
 export function extractSkills(lines: string[]): string[] {
   const items: string[] = [];
   for (const group of allSectionGroups(lines, SKILLS_HEAD)) {
-    const kept = group.filter((l) => !/^(?:languages?|hobbies|interests)\s*[:\-]/i.test(l));
+    const kept = group.filter((l) => !/^(?:languages?|hobbies|interests)\s*[:\-]/i.test(l) && !PERSONAL_FACTS.test(l));
     const plain = kept.length > 0 && kept.every((l) => !BULLET_START.test(l) && !LABELLED.test(l));
     // "A | B | C" lists wrap anywhere, so the whole section is one run of text. Other lists wrap only after a comma, "&" or an open bracket.
     const piped = plain && kept.some((l) => l.includes("|"));
@@ -105,7 +109,7 @@ export function extractSkills(lines: string[]): string[] {
       for (const p of piped ? t.split("|") : splitSkills(t)) items.push(clean(p.replace(/^[^:]{2,25}:\s*/, "").replace(/\s+/g, " ")));
     }
   }
-  const ok = items.filter((s) => s.length >= 2 && s.length <= 60 && s.split(/\s+/).length <= 7 && !/[@]|https?:/i.test(s));
+  const ok = items.filter((s) => !NOT_A_SKILL.test(s) && s.length >= 2 && s.length <= 60 && s.split(/\s+/).length <= 7 && !/[@]|https?:/i.test(s));
   return uniq(ok, 30);
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { daysUntil, istDateKey, istHour, istToday, nextSendWindow } from "./time";
+import { daysUntil, istDateKey, istHour, istToday, nextSendWindow, showDate } from "./time";
 
 describe("IST dates", () => {
   it("uses the Indian calendar date, not UTC", () => {
@@ -34,5 +34,15 @@ describe("nextSendWindow", () => {
     expect(nextSendWindow(new Date("2026-11-22T14:30:00Z")).toISOString()).toBe("2026-11-23T03:30:00.000Z");
     const open = new Date("2026-11-22T03:30:00Z");
     expect(nextSendWindow(open)).toEqual(open);
+  });
+});
+
+describe("showDate", () => {
+  it("shows a stored calendar date as that same day", () => {
+    expect(showDate(new Date("2026-12-12T00:00:00Z"))).toBe("12 Dec 2026");
+  });
+  it("shows a real moment as the day it was in India", () => {
+    expect(showDate(new Date("2026-12-12T20:49:00Z"))).toBe("13 Dec 2026");
+    expect(showDate(new Date("2026-12-12T10:00:00Z"))).toBe("12 Dec 2026");
   });
 });

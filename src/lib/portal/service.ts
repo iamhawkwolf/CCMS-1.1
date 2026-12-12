@@ -67,8 +67,9 @@ export interface Overview {
 
 export async function overview(db: Db, ctx: ClientCtx, f: PortalFeatures, now: Date = new Date()): Promise<Overview> {
   const own = { clientId: ctx.clientId, consultancyId: ctx.consultancyId };
-  const [toReview, openRequisitions, interviews, invoices, pendingApprovals, recentUploads, latestReport] = await Promise.all([
+  const [toReview, firstToReview, openRequisitions, interviews, invoices, pendingApprovals, recentUploads, latestReport] = await Promise.all([
     f.requisitions ? db.profile.count({ where: { stage: "SUBMITTED", requisition: { ...own, status: "OPEN" } } }) : 0,
+    f.requisitions ? db.requisition.findFirst({ where: { ...own, status: "OPEN", profiles: { some: { stage: "SUBMITTED" } } }, orderBy: { createdAt: "asc" }, select: { id: true } }) : null,
     f.requisitions ? db.requisition.count({ where: { ...own, status: "OPEN" } }) : 0,
     f.requisitions ? db.interview.findMany({ where: { scheduledAt: { gte: now }, profile: { requisition: own } }, orderBy: { scheduledAt: "asc" }, take: 5, select: { id: true, scheduledAt: true, mode: true, location: true, profile: { select: { name: true, requisition: { select: { title: true } } } } } }) : [],
     f.invoicing ? portalInvoices(db, ctx, now) : [],
@@ -79,7 +80,7 @@ export async function overview(db: Db, ctx: ClientCtx, f: PortalFeatures, now: D
   const open = invoices.filter((i) => i.balancePaise > 0 && i.status !== "VOID");
   const actions = actionItems({
     toReview, approvals: pendingApprovals, overdueInvoices: open.filter((i) => i.state === "overdue").length, dueSoonInvoices: open.filter((i) => i.state === "due_soon").length,
-    invoicesOn: f.invoicing, approvalsOn: f.approvals, reviewOn: f.requisitions,
+    invoicesOn: f.invoicing, approvalsOn: f.approvals, reviewOn: f.requisitions, reviewHref: firstToReview ? `/portal/requisitions/${firstToReview.id}` : undefined,
   });
   return {
     actions, openRequisitions,

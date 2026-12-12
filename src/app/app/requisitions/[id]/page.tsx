@@ -29,6 +29,8 @@ import { ResumeUploader } from "@/components/resume-uploader";
 export const maxDuration = 60;
 import { StageBadge } from "@/components/stage";
 import { Badge, Card, Empty, Field, Notice, PageHeader, fmtDate } from "@/components/ui";
+import { ConfirmButton } from "@/components/confirm-button";
+import { ScrollToMessage } from "@/components/scroll-to-message";
 import { addJd, approveAndShare, assignRecruiter, changeRequisitionStatus, addFromPool, changeStage, duplicateRequisition, revokeLink, submitProfile, updateRequisition, rereadResume, discardResume, importFromClientStorage, addStaffComment } from "../actions";
 import { RequisitionFields } from "../fields";
 
@@ -126,8 +128,8 @@ export default async function RequisitionPage({ params, searchParams }: { params
         {req.deadline && (overdue ? <Badge tone="red">{-left!} day{left === -1 ? "" : "s"} past deadline</Badge> : <Badge tone="blue">By {fmtDate(req.deadline)}</Badge>)}
         <Badge tone={!ended && age >= 60 ? "red" : "dim"}>{ended ? `Took ${age} day${age === 1 ? "" : "s"}` : `${age} day${age === 1 ? "" : "s"} old`}</Badge>
       </PageHeader>
-      {error && <p role="alert" className="badge b-red mb-4" style={{ textTransform: "none" }}>{error}</p>}
-      {notice && <div className="mb-4"><Notice tone="blue">{notice}</Notice></div>}
+      {error && <ScrollToMessage><p role="alert" className="badge b-red" style={{ textTransform: "none" }}>{error}</p></ScrollToMessage>}
+      {notice && <ScrollToMessage><Notice tone="blue">{notice}</Notice></ScrollToMessage>}
       {(req.status === "ON_HOLD" || req.status === "CANCELLED") && (
         <div className="mb-4"><Notice tone="blue">{STATUS_LABEL[req.status]}{req.statusChangedAt ? ` on ${fmtDate(req.statusChangedAt)}` : ""}{req.statusReason ? `: ${req.statusReason}` : "."}</Notice></div>
       )}
@@ -195,8 +197,8 @@ export default async function RequisitionPage({ params, searchParams }: { params
                       {next.length > 0 && (
                         <form action={bound(p.id)} className="mt-3 flex flex-wrap items-center gap-2">
                           <input className="input !w-48" name="comment" placeholder="Comment (optional)" aria-label="Comment" />
-                          {next.includes("INTERVIEW_SCHEDULED") && <input className="input !w-48" type="datetime-local" name="interviewAt" aria-label="Interview time" />}
-                          {next.map((n) => <button key={n} className={`btn btn-sm ${n === "REJECTED" ? "btn-danger" : ""}`} name="to" value={n} type="submit">{STAGE_LABEL[n]}</button>)}
+                          {next.includes("INTERVIEW_SCHEDULED") && <label className="flex items-center gap-2 text-xs"><span className="dim">Interview time</span><input className="input !w-48" type="datetime-local" name="interviewAt" /></label>}
+                          {next.map((n) => <ConfirmButton key={n} className={`btn btn-sm ${n === "REJECTED" ? "btn-danger" : ""}`} name="to" value={n} confirm={n === "REJECTED" ? `Reject ${p.name}? The client can see the outcome.` : undefined}>{STAGE_LABEL[n]}</ConfirmButton>)}
                         </form>
                       )}
                     </li>
@@ -222,7 +224,14 @@ export default async function RequisitionPage({ params, searchParams }: { params
                       <div className="flex items-center gap-2">
                         <Badge tone={match.score >= 70 ? "green" : "blue"}>{match.score}% match</Badge>
                         {!c.consented && <Badge tone="dim">No consent record</Badge>}
-                        <form action={addFromPool.bind(null, id, c.id)}><button className="btn btn-sm btn-primary" type="submit">Submit to client</button></form>
+                        {c.consented ? (
+                          <form action={addFromPool.bind(null, id, c.id)}><ConfirmButton className="btn btn-sm btn-primary" confirm={`Share ${c.name} with the client now? They will see this profile straight away.`} pendingText="Submitting...">Submit to client</ConfirmButton></form>
+                        ) : (
+                          <form action={addFromPool.bind(null, id, c.id)} className="flex flex-wrap items-center gap-2">
+                            <input className="input !w-56" name="reason" required minLength={5} maxLength={200} aria-label={`Why submit ${c.name} without a consent record?`} placeholder="Why submit without consent?" />
+                            <ConfirmButton className="btn btn-sm btn-primary" confirm={`${c.name} has no consent record. Share anyway? Your reason will be saved in the audit log.`} pendingText="Submitting...">Submit anyway</ConfirmButton>
+                          </form>
+                        )}
                       </div>
                     </li>
                   ))}

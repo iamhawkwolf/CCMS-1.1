@@ -44,6 +44,16 @@ export function addDays(d: Date, n: number): Date {
   return new Date(d.getTime() + n * 86400000);
 }
 
+/**
+ * "15 Nov 2026" for a date shown to people. A due date or other calendar date is stored as UTC midnight and is shown as that
+ * day. Anything else is a real moment (created, uploaded, sent) and is shown as the day it was in India, so 8:49 pm UTC on
+ * the 12th reads as the 13th.
+ */
+export function showDate(d: Date): string {
+  const isCalendarDate = d.getUTCHours() === 0 && d.getUTCMinutes() === 0 && d.getUTCSeconds() === 0 && d.getUTCMilliseconds() === 0;
+  return d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric", timeZone: isCalendarDate ? "UTC" : "Asia/Kolkata" });
+}
+
 /** "15 Nov 2026" for a stored due date (UTC midnight of the calendar date). */
 export function formatDate(d: Date): string {
   return d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" });

@@ -329,16 +329,19 @@ export async function importFromClientStorage(requisitionId: string, connectionI
 }
 
 /** T6.6: submit someone who is already in the candidate pool to this requisition. */
-export async function addFromPool(requisitionId: string, candidateId: string): Promise<void> {
+export async function addFromPool(requisitionId: string, candidateId: string, form?: FormData): Promise<void> {
   const ctx = await requireCan("requisitions.manage");
   const req = await loadReq(ctx, requisitionId);
   if (!req) redirect("/app/requisitions");
   if (req.status !== "OPEN") return back(requisitionId, "error", `This requisition is ${STATUS_LABEL[req.status].toLowerCase()}. Reopen it before adding candidates.`);
   const c = await db.candidate.findFirst({ where: { id: candidateId, consultancyId: ctx.consultancyId } });
   if (!c) return back(requisitionId, "error", "That candidate is not in your pool any more.");
+  // Sharing someone with a client needs their consent on record. Without it the recruiter must say why, and the reason is kept in the audit log.
+  const reason = String(form?.get("reason") ?? "").trim();
+  if (!c.consentAt && reason.length < 5) return back(requisitionId, "error", `${c.name} has no consent record. Record their consent on their profile, or give a reason for submitting without it.`);
   const res = await addProfile(req, ctx.plan, { name: c.name, phone: c.phone, email: c.email, currentCompany: c.currentCompany, location: c.location, skills: c.skills, experienceYears: c.experienceYears === null ? null : Number(c.experienceYears), currentCtc: c.currentCtc, expectedCtc: c.expectedCtc, noticeDays: c.noticeDays, resumeKey: c.resumeKey, resumeName: c.resumeName, resumeSha256: c.resumeSha256 }, ctx.userId, { candidateId: c.id });
   if (!res.ok) return back(requisitionId, "error", res.error);
-  await audit(ctx.consultancyId, ctx.userId, "candidate.submit_from_pool", "Candidate", c.id, { requisitionId });
+  await audit(ctx.consultancyId, ctx.userId, "candidate.submit_from_pool", "Candidate", c.id, { requisitionId, ...(c.consentAt ? {} : { withoutConsent: true, reason: reason.slice(0, 200) }) });
   revalidatePath(`/app/requisitions/${requisitionId}`);
   back(requisitionId, "notice", res.warning ? `${c.name} was added. ${res.warning}` : `${c.name} was added from the pool and shows to the client now.`);
 }

@@ -78,11 +78,11 @@ export function dueState(i: { balancePaise: number; dueDate: Date }, today: Date
 
 export interface ActionItem { text: string; href: string; tone: "red" | "blue" }
 
-export function actionItems(i: { toReview: number; approvals: number; overdueInvoices: number; dueSoonInvoices: number; invoicesOn: boolean; approvalsOn: boolean; reviewOn: boolean }): ActionItem[] {
+export function actionItems(i: { toReview: number; approvals: number; overdueInvoices: number; dueSoonInvoices: number; invoicesOn: boolean; approvalsOn: boolean; reviewOn: boolean; reviewHref?: string }): ActionItem[] {
   const out: ActionItem[] = [];
   const s = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
   if (i.approvalsOn && i.approvals > 0) out.push({ text: `${s(i.approvals, "request needs", "requests need")} your approval`, href: "/portal/approvals", tone: "blue" });
-  if (i.reviewOn && i.toReview > 0) out.push({ text: `${s(i.toReview, "candidate profile is", "candidate profiles are")} waiting for your review`, href: "/portal", tone: "blue" });
+  if (i.reviewOn && i.toReview > 0) out.push({ text: `${s(i.toReview, "candidate profile is", "candidate profiles are")} waiting for your review`, href: i.reviewHref ?? "/portal", tone: "blue" });
   if (i.invoicesOn && i.overdueInvoices > 0) out.push({ text: `${s(i.overdueInvoices, "invoice is", "invoices are")} overdue`, href: "/portal/invoices", tone: "red" });
   if (i.invoicesOn && i.dueSoonInvoices > 0) out.push({ text: `${s(i.dueSoonInvoices, "invoice is", "invoices are")} due within a week`, href: "/portal/invoices", tone: "blue" });
   return out;

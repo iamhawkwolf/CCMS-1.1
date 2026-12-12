@@ -184,7 +184,13 @@ export async function suggestFromPool(ctx: Ctx, req: { id: string; skills: strin
     db.candidate.findMany({ where: { consultancyId: ctx.consultancyId, doNotSubmit: false, OR: or }, take: 400, orderBy: { createdAt: "desc" } }),
     db.profile.findMany({ where: { requisitionId: req.id, candidateId: { not: null } }, select: { candidateId: true } }),
   ]);
-  const pool = rows.map((c) => ({ id: c.id, name: c.name, currentCompany: c.currentCompany, location: c.location, experienceYears: c.experienceYears === null ? null : Number(c.experienceYears), expectedCtc: c.expectedCtc, noticeDays: c.noticeDays, skills: c.skills, doNotSubmit: c.doNotSubmit, consented: !!c.consentAt }));
+  // Someone already on this requisition under another record (same phone or email) is the same person: leave them out too.
+  const onItIds = onIt.map((p) => p.candidateId!);
+  const there = onItIds.length ? await db.candidate.findMany({ where: { id: { in: onItIds } }, select: { phoneKey: true, emailKey: true } }) : [];
+  const phones = new Set(there.map((t) => t.phoneKey).filter((k): k is string => !!k));
+  const emails = new Set(there.map((t) => t.emailKey).filter((k): k is string => !!k));
+  const sameAsOnIt = (c: { phoneKey: string | null; emailKey: string | null }): boolean => (!!c.phoneKey && phones.has(c.phoneKey)) || (!!c.emailKey && emails.has(c.emailKey));
+  const pool = rows.filter((c) => !sameAsOnIt(c)).map((c) => ({ id: c.id, name: c.name, currentCompany: c.currentCompany, location: c.location, experienceYears: c.experienceYears === null ? null : Number(c.experienceYears), expectedCtc: c.expectedCtc, noticeDays: c.noticeDays, skills: c.skills, doNotSubmit: c.doNotSubmit, consented: !!c.consentAt }));
   return suggest(req, pool, new Set(onIt.map((p) => p.candidateId!)), limit);
 }
 
