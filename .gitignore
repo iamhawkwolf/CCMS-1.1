@@ -6,7 +6,8 @@ out
 *.tsbuildinfo
 next-env.d.ts
 coverage
-uploads
+# Only the local file-store folder at the project root; a bare "uploads" also hid every source folder with that name.
+/uploads
 .DS_Store
 .neon
 .vercel
