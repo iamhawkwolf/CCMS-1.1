@@ -30,7 +30,7 @@ export default async function OwnerHome() {
 
       <Card className="mb-5">
         <h2 className="h-section">Add a customer</h2>
-        <p className="dim mb-4 mt-1 text-sm">You get a one-time link for their first admin. They choose their own password on it. No password passes through here.</p>
+        <p className="dim mb-4 mt-1 text-sm">The first admin gets an email with a one-time link. They choose their own password on it. The link is also shown here once, in case you want to send it another way.</p>
         <AddCustomerForm action={addCustomerAction} />
       </Card>
 

@@ -18,6 +18,7 @@ export function AddCustomerForm({ action }: { action: (s: AddCustomerState, f: F
         <Field label="Billing email (optional)" hint="Where Razorpay sends receipts for the auto-debit."><input className="input" name="billingEmail" type="email" /></Field>
       </div>
       {state?.error && <p role="alert" className="badge b-red" style={{ textTransform: "none" }}>{state.error}</p>}
+      {state?.emailed && <p role="status" className={`badge ${state.emailed.ok ? "b-green" : "b-red"}`} style={{ textTransform: "none", whiteSpace: "pre-line" }}>{state.emailed.ok ? `Invitation emailed to ${state.email}.` : `${state.emailed.message} Send the link below yourself.`}</p>}
       {state?.link && <LinkBox link={state.link} email={state.email} />}
       <div><button className="btn btn-sm btn-primary" type="submit" disabled={pending}>{pending ? "Working…" : "Add customer"}</button></div>
     </form>

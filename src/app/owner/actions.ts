@@ -6,6 +6,8 @@ import { requireOwner } from "@/lib/owner/guard";
 import { baseUrl, inviteLink } from "@/lib/team/url";
 import { addCustomer, cancelAutoDebit, changePlan, reactivateCustomer, recordManualPayment, startAutoDebit, suspendCustomer } from "@/lib/owner/service";
 import { parseManualPayment } from "@/lib/owner/rules";
+import { describeOutcome, sendEmail } from "@/lib/email/send";
+import { INVITE_TTL_DAYS } from "@/lib/team/invites";
 import { sendTestAlert } from "@/lib/ops/test-alert";
 import type { FormState } from "@/components/action-form";
 
@@ -13,7 +15,7 @@ const str = (f: FormData, k: string): string => (typeof f.get(k) === "string" ? 
 const refresh = (id?: string) => { revalidatePath("/owner"); if (id) revalidatePath(`/owner/${id}`); };
 
 /** What the add-customer form gets back. The link is shown once, right after it is made. */
-export type AddCustomerState = { error?: string; link?: string; email?: string } | undefined;
+export type AddCustomerState = { error?: string; link?: string; email?: string; /** What happened when the invitation was emailed. */ emailed?: { ok: boolean; message: string } } | undefined;
 
 export async function addCustomerAction(_: AddCustomerState, form: FormData): Promise<AddCustomerState> {
   const ctx = await requireOwner();
@@ -21,7 +23,16 @@ export async function addCustomerAction(_: AddCustomerState, form: FormData): Pr
   if (!res.ok) return { error: res.error };
   await audit(res.consultancyId, ctx.userId, "owner.customer_add", "Consultancy", res.consultancyId, { plan: str(form, "plan") });
   refresh();
-  return { link: inviteLink(await baseUrl(), res.token), email: str(form, "adminEmail").trim().toLowerCase() };
+  const email = str(form, "adminEmail").trim().toLowerCase();
+  const link = inviteLink(await baseUrl(), res.token);
+  // The link is still shown on screen, so an email that fails never blocks the new customer.
+  let emailed: { ok: boolean; message: string };
+  try {
+    const out = await sendEmail({ consultancyId: res.consultancyId, to: email, content: { kind: "invite", inviteeName: str(form, "adminName").trim(), inviterName: "Banyanroot", roleLabel: `the first admin of ${str(form, "name").trim()}`, clientName: null, url: link, days: INVITE_TTL_DAYS } });
+    emailed = { ok: out.ok && out.status === "SENT", message: describeOutcome(out) };
+  } catch { emailed = { ok: false, message: "The email could not be sent. Send the link below yourself." }; }
+  await audit(res.consultancyId, ctx.userId, "owner.customer_invite_email", "Consultancy", res.consultancyId, { ok: emailed.ok });
+  return { link, email, emailed };
 }
 
 export async function changePlanAction(id: string, _: FormState, form: FormData): Promise<FormState> {
