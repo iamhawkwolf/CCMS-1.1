@@ -33,7 +33,7 @@ export async function createOfferAction(requisitionId: string, profileId: string
   const ctx = await guard(requisitionId, { profileId });
   const d = parseOfferForm(Object.fromEntries(form), todayIso());
   if (!d.ok) return back(requisitionId, "error", d.error);
-  done(requisitionId, await createOffer(actor(ctx), profileId, d.value), "Offer drafted. Make the letter, then send it to the client for approval.");
+  done(requisitionId, await createOffer(actor(ctx), profileId, d.value), "Offer drafted. Make the letter, then send it to the candidate, or to the client to approve first.");
 }
 
 export async function updateOfferAction(requisitionId: string, offerId: string, form: FormData): Promise<void> {
