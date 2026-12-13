@@ -9,7 +9,9 @@ export function proxy(req: NextRequest) {
   if (flashIsValid(p)) return NextResponse.next();
   const url = req.nextUrl.clone();
   for (const k of [...FLASH_KEYS, "fts", "fsig"]) url.searchParams.delete(k);
-  return NextResponse.rewrite(url);
+  // Only a plain page visit is sent to the clean address; a form post keeps going and its message is simply not trusted.
+  if (req.method !== "GET" && req.method !== "HEAD") return NextResponse.next();
+  return NextResponse.redirect(url, 307);
 }
 
 export const config = { matcher: ["/((?!_next/|api/|favicon|.*\\.(?:png|jpg|jpeg|svg|ico|webp|css|js|map|txt|woff2?)$).*)"] };
