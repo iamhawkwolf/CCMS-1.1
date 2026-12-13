@@ -31,7 +31,10 @@ export interface DemoResult { consultancyId: string; adminId: string; counts: Re
 
 export async function resetDemo(db: PrismaClient, now = new Date()): Promise<DemoResult> {
   // Also clears the older, unflagged demo made by the previous seed (same name, only @demo.test users).
-  await db.consultancy.deleteMany({ where: { OR: [{ isDemo: true }, { name: DEMO_CONSULTANCY, users: { every: { email: { endsWith: "@demo.test" } } } }] } });
+  const stale = { OR: [{ isDemo: true }, { name: DEMO_CONSULTANCY, users: { every: { email: { endsWith: "@demo.test" } } } }] };
+  // Retention rules are the one table without a cascade, so they must go first or the delete is refused.
+  await db.retentionRule.deleteMany({ where: { consultancy: stale } });
+  await db.consultancy.deleteMany({ where: stale });
 
   const hash = await bcrypt.hash(demoPassword(), 10);
   const at = (days: number) => new Date(now.getTime() + days * DAY);
