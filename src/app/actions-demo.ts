@@ -12,13 +12,16 @@ export async function demoLogin(form: FormData): Promise<void> {
   if (!demoModeOn()) redirect("/login");
   const role = String(form.get("as") ?? "") as DemoRole;
   const login = DEMO_LOGINS[role];
-  if (!login) redirect("/login");
+  if (!login) redirect("/demologin");
 
   // First visit to a fresh deployment: build the demo data on the spot.
   if (!(await demoExists(db))) await resetDemoWithAlerts().catch(() => undefined);
 
-  const user = await db.user.findFirst({ where: { email: login.email, active: true, consultancy: { isDemo: true } } });
-  if (!user) redirect("/login");
+  const find = () => db.user.findFirst({ where: { email: login.email, active: true, consultancy: { isDemo: true } } });
+  let user = await find();
+  // An older demo built before the sign-in addresses changed: rebuild it once.
+  if (!user) { await resetDemoWithAlerts().catch(() => undefined); user = await find(); }
+  if (!user) redirect("/demologin");
   await createSession(user.id);
   redirect(role === "client" ? "/portal" : "/app");
 }

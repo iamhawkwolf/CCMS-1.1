@@ -122,7 +122,7 @@ For you and for demos to prospects. No real data, no real messages. Not yet trie
    | `APP_URL` | your site's address, e.g. `https://ccms-demo.vercel.app` (set it after the first deploy, then redeploy) |
    | `DEMO_MODE` | `1` |
    | `BLOB_READ_WRITE_TOKEN` | added for you when you create a Blob store (step 3a); resume uploads fail without it |
-   | `DEMO_PASSWORD` | optional; skip it and the typed-password login is unguessable, the buttons still work |
+   | `DEMO_PASSWORD` | no longer used. Every demo account has the published password `demo@123` (see `/demologin`) |
 
    **3a. File storage:** in the Vercel project open *Storage*, create a **Blob** store, choose **Private**, and connect it to the project. Vercel adds `BLOB_READ_WRITE_TOKEN` itself. Redeploy after.
 

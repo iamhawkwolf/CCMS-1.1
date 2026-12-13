@@ -7,20 +7,19 @@ import { ensureStarters } from "@/lib/docs/service";
 import { seedHr } from "./seed-hr";
 import { seedOps } from "./seed-ops";
 import bcrypt from "bcryptjs";
-import { randomBytes } from "node:crypto";
 import type { Client, PrismaClient, ProfileStage, User } from "@prisma/client";
 import { defaultWindow, generateComplianceTasks } from "@/lib/compliance/generate";
 import { maskContactDetails } from "@/lib/jd/mask";
 import { computeGst, invoiceNumber, rupeesToPaise } from "@/lib/billing/gst";
 import { emailKey, phoneKey } from "@/lib/requisition/stages";
 import { keysOf } from "@/lib/candidate/fields";
-import { DEMO_CONSULTANCY, DEMO_LOGINS } from "./mode";
+import { DEMO_CONSULTANCY, DEMO_LOGINS, DEMO_PUBLIC_PASSWORD } from "./mode";
 
 const DAY = 86_400_000;
 
-/** DEMO_PASSWORD if set. Otherwise "demo12345" on a developer machine and a random one in production (the one-click buttons still work). */
+/** Every demo account uses the one published demo password (shown on the /demologin page). The demo holds sample data only, and the one-click buttons need no password at all. */
 export function demoPassword(): string {
-  return process.env.DEMO_PASSWORD || (process.env.NODE_ENV === "production" ? randomBytes(18).toString("base64url") : "demo12345");
+  return DEMO_PUBLIC_PASSWORD;
 }
 
 const PATH: ProfileStage[] = ["SUBMITTED", "SHORTLISTED", "INTERVIEW_SCHEDULED", "OFFERED", "JOINED"];

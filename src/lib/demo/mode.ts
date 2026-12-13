@@ -16,8 +16,10 @@ export const signupOpen = (): boolean => flag("ALLOW_SIGNUP", true);
 export const DEMO_CONSULTANCY = "Demo HR Advisors";
 
 export const DEMO_LOGINS = {
-  admin: { email: "admin@demo.test", label: "Admin", blurb: "Every client, settings, switches" },
+  admin: { email: "demo@banyanroot.in", label: "Admin", blurb: "Every client, settings, switches" },
   consultant: { email: "consultant@demo.test", label: "Consultant", blurb: "Only assigned clients" },
   client: { email: "client@demo.test", label: "Client", blurb: "The client's own portal" },
 } as const;
+/** The demo password, shown on the demo page. The demo holds sample data only, so it is public on purpose. Set the same value as DEMO_PASSWORD. */
+export const DEMO_PUBLIC_PASSWORD = "demo@123";
 export type DemoRole = keyof typeof DEMO_LOGINS;

@@ -2,7 +2,7 @@
 
 Walk through each feature and tick it off. Each step says what to do and what you should see. If something does not match, note the step number and tell me.
 
-**Demo logins.** On the sign-in page, click **Explore as Admin / Consultant / Client** (no password). Or type the email with password `demo12345` (local only; a hosted copy uses `DEMO_PASSWORD`). Run `npm run demo:reset` or use "Reset demo data" in the top banner to start fresh:
+**Demo logins.** Open `/demologin` and click **Explore as Admin / Consultant / Client** (no password). Or type `demo@banyanroot.in` with password `demo@123` (the consultant and client use `consultant@demo.test` and `client@demo.test` with the same password) (local only; a hosted copy uses `DEMO_PASSWORD`). Run `npm run demo:reset` or use "Reset demo data" in the top banner to start fresh:
 
 | Login | Role | Should see |
 |---|---|---|
