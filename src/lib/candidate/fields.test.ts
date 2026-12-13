@@ -4,9 +4,16 @@ import { checkConsent, keysOf, parseCandidateForm, parseTags, refreshFromSubmiss
 const base: CandidateDetails = { name: "Priya Nair", phone: "98450 12345", email: "priya@mail.example", currentCompany: "Sundaram", location: "Bengaluru", experienceYears: 7, currentCtc: 700000, expectedCtc: 850000, noticeDays: 30, skills: ["Tally", "GST"], tags: [] };
 
 describe("parseCandidateForm", () => {
-  it("accepts a name alone", () => {
-    const r = parseCandidateForm({ name: "A Person" });
-    expect(r.ok && r.value).toMatchObject({ name: "A Person", phone: null, skills: [], tags: [], experienceYears: null });
+  it("needs a phone or an email, at least one", () => {
+    const none = parseCandidateForm({ name: "A Person" });
+    expect(!none.ok && none.error).toMatch(/phone number or an email/);
+    expect(parseCandidateForm({ name: "A Person", phone: "  ", email: " " }).ok).toBe(false);
+  });
+  it("accepts a phone alone or an email alone", () => {
+    const p = parseCandidateForm({ name: "A Person", phone: "98450 12345" });
+    expect(p.ok && p.value).toMatchObject({ name: "A Person", email: null, skills: [], tags: [], experienceYears: null });
+    const e = parseCandidateForm({ name: "A Person", email: "a@b.in" });
+    expect(e.ok && e.value).toMatchObject({ phone: null, email: "a@b.in" });
   });
   it("reads every field", () => {
     const r = parseCandidateForm({ name: " Priya ", phone: "+91 98450 12345", email: "p@x.in", currentCompany: "Sundaram", location: "Pune", experienceYears: "5.55", currentCtc: "700000", expectedCtc: "850000", noticeDays: "30", skills: "Tally, tally, GST", tags: "Payroll, Bengaluru Only" });

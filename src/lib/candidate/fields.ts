@@ -46,7 +46,7 @@ function amount(raw: RawForm, k: string, label: string, max: number, decimals = 
   return { ok: true, value: decimals ? Math.round(n * 10) / 10 : n };
 }
 
-/** The add and edit form. Phone and email are optional, but if given they must look right, so duplicates can be caught. */
+/** The add and edit form. At least one of phone and email is needed (otherwise the person cannot be reached or checked for duplicates); whichever is given must look right. */
 export function parseCandidateForm(raw: RawForm): Checked<CandidateDetails> {
   const name = text(raw, "name");
   if (name.length < 2) return { ok: false, error: "Enter the candidate's name." };
@@ -65,6 +65,7 @@ export function parseCandidateForm(raw: RawForm): Checked<CandidateDetails> {
   if (!want.ok) return want;
   const notice = amount(raw, "noticeDays", "Notice period", 365);
   if (!notice.ok) return notice;
+  if (!phone && !email) return { ok: false, error: "Enter a phone number or an email (at least one), so the person can be reached and checked for duplicates." };
 
   return {
     ok: true,

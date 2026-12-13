@@ -22,7 +22,7 @@ export function CandidateFields({ d = {}, withTags = false }: { d?: CandidateDef
     <>
       <Field label="Name"><input className="input" name="name" required defaultValue={d.name} /></Field>
       <Field label="Current company"><input className="input" name="currentCompany" defaultValue={d.currentCompany ?? ""} /></Field>
-      <Field label="Phone" hint="Used to spot the same person submitted twice."><input className="input" name="phone" inputMode="tel" defaultValue={d.phone ?? ""} /></Field>
+      <Field label="Phone" hint="Phone or email is needed (at least one). Used to spot the same person submitted twice."><input className="input" name="phone" inputMode="tel" defaultValue={d.phone ?? ""} /></Field>
       <Field label="Email"><input className="input" name="email" type="email" defaultValue={d.email ?? ""} /></Field>
       <Field label="Location"><input className="input" name="location" defaultValue={d.location ?? ""} placeholder="Bengaluru" /></Field>
       <Field label="Experience (years)"><input className="input" name="experienceYears" type="number" step="0.5" min={0} max={60} defaultValue={v(d.experienceYears)} /></Field>
