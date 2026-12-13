@@ -6,6 +6,7 @@ import { requireOwner } from "@/lib/owner/guard";
 import { baseUrl, inviteLink } from "@/lib/team/url";
 import { addCustomer, cancelAutoDebit, changePlan, reactivateCustomer, recordManualPayment, startAutoDebit, suspendCustomer } from "@/lib/owner/service";
 import { parseManualPayment } from "@/lib/owner/rules";
+import { sendTestAlert } from "@/lib/ops/test-alert";
 import type { FormState } from "@/components/action-form";
 
 const str = (f: FormData, k: string): string => (typeof f.get(k) === "string" ? String(f.get(k)) : "");
@@ -80,4 +81,12 @@ export async function cancelAutoDebitAction(id: string, _: FormState): Promise<F
   await audit(id, ctx.userId, "owner.autodebit_cancel", "BillingSubscription", id);
   refresh(id);
   return { ok: "Auto-debit cancelled. Nothing more will be charged." };
+}
+
+/** Sends a labelled test message to the error-alert webhook so the owner can see it works. */
+export async function testAlertAction(_: FormState, __: FormData): Promise<FormState> {
+  const ctx = await requireOwner();
+  const res = await sendTestAlert(process.env.ERROR_WEBHOOK_URL);
+  await audit(ctx.consultancyId, ctx.userId, "owner.test_alert", "System", "alerts", { ok: res.ok });
+  return res.ok ? { ok: res.message } : { error: res.message };
 }

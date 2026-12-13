@@ -5,7 +5,8 @@ import { requireOwner } from "@/lib/owner/guard";
 import { listCustomers } from "@/lib/owner/service";
 import { PLAN_LABEL, paymentStatus } from "@/lib/owner/rules";
 import { AddCustomerForm } from "./add-customer-form";
-import { addCustomerAction } from "./actions";
+import { addCustomerAction, testAlertAction } from "./actions";
+import { ActionForm } from "@/components/action-form";
 import { STATE_TONE } from "./tone";
 
 export const dynamic = "force-dynamic";
@@ -31,6 +32,12 @@ export default async function OwnerHome() {
         <h2 className="h-section">Add a customer</h2>
         <p className="dim mb-4 mt-1 text-sm">You get a one-time link for their first admin. They choose their own password on it. No password passes through here.</p>
         <AddCustomerForm action={addCustomerAction} />
+      </Card>
+
+      <Card className="mb-5">
+        <h2 className="h-section">Error alerts</h2>
+        <p className="dim mb-3 mt-1 text-sm">{process.env.ERROR_WEBHOOK_URL ? "An alert address is set. Send a test message to check that it reaches your channel." : "No alert address is set yet (ERROR_WEBHOOK_URL in Vercel)."}</p>
+        <ActionForm action={testAlertAction} submit="Send test alert" small />
       </Card>
 
       <Card>
