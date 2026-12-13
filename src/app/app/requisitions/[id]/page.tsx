@@ -32,6 +32,8 @@ import { Badge, Card, Empty, Field, Notice, PageHeader, fmtDate } from "@/compon
 import { SectionJump } from "@/components/section-jump";
 import { ConfirmButton } from "@/components/confirm-button";
 import { ScrollToMessage } from "@/components/scroll-to-message";
+import { SizedFileInput } from "@/components/sized-file-input";
+import { MAX_JD_BYTES } from "@/lib/jd/file";
 import { addJd, approveAndShare, assignRecruiter, changeRequisitionStatus, addFromPool, changeStage, duplicateRequisition, revokeLink, submitProfile, updateRequisition, rereadResume, discardResume, importFromClientStorage, addStaffComment } from "../actions";
 import { RequisitionFields } from "../fields";
 
@@ -483,7 +485,9 @@ export default async function RequisitionPage({ params, searchParams }: { params
               </div>
             ))}
             <form action={addJd.bind(null, id)} className="grid gap-2">
-              <textarea className="input" name="text" rows={5} placeholder="Paste the JD text here" aria-label="JD text" />
+              <textarea className="input" name="text" rows={5} placeholder="Paste the JD text here, or upload a file below" aria-label="JD text" />
+              <label className="faint text-xs">Or upload a PDF or Word (.docx) file, up to 4 MB. If you choose a file, it is used instead of the pasted text.</label>
+              <SizedFileInput maxBytes={MAX_JD_BYTES} className="input" name="file" accept=".pdf,.docx" aria-label="JD file" />
               <button className="btn btn-sm" type="submit">Add JD</button>
             </form>
             <p className="faint mt-3 text-xs">Watermarks and masking deter leaks, but cannot stop someone retyping a number by hand.</p>

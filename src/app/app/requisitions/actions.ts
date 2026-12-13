@@ -7,6 +7,7 @@ import { istToday } from "@/lib/time";
 import type { Prisma } from "@prisma/client";
 import { getClientFor, requireCan, requireStaff, type Ctx } from "@/lib/auth/context";
 import { isFeatureOn } from "@/lib/features/server";
+import { readJdFile } from "@/lib/jd/file";
 import { addProfile, createJd, createShareLink, moveProfile } from "@/lib/services/requisition";
 import { STAGES, type Stage } from "@/lib/requisition/stages";
 import { LOGGABLE_SOURCES, STATUS_LABEL, changedFields, parseSkills, checkStatusChange, parseRequisitionForm, type StatusAction } from "@/lib/requisition/rules";
@@ -240,8 +241,14 @@ export async function changeStage(requisitionId: string, profileId: string, form
 export async function addJd(requisitionId: string, form: FormData): Promise<void> {
   const ctx = await requireStaff();
   const req = await loadReq(ctx, requisitionId);
-  const text = String(form.get("text") ?? "").trim();
-  if (!req || text.length < 20) redirect(`/app/requisitions/${requisitionId}?error=${encodeURIComponent("Paste the full JD text (at least 20 characters)")}`);
+  let text = String(form.get("text") ?? "").trim();
+  const file = form.get("file");
+  if (req && file instanceof File && file.size > 0) {
+    const read = await readJdFile(Buffer.from(await file.arrayBuffer()), file.name);
+    if (!read.ok) redirect(`/app/requisitions/${requisitionId}?error=${encodeURIComponent(read.error)}`);
+    text = read.text;
+  }
+  if (!req || text.length < 20) redirect(`/app/requisitions/${requisitionId}?error=${encodeURIComponent("Paste the full JD text (at least 20 characters), or upload a PDF or Word file")}`);
   const { maskedCount } = await createJd(req, ctx.plan, text, ctx.name, ctx.userId);
   await audit(ctx.consultancyId, ctx.userId, "jd.create", "Requisition", req.id, { maskedCount });
   revalidatePath(`/app/requisitions/${requisitionId}`);
