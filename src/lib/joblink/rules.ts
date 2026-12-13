@@ -2,7 +2,7 @@
 // shows, and how the public job is built. The page is built from an ALLOW-LIST of fields, like the client's profile sheet: a field
 // added to the requisition later cannot leak onto a public page. Contact details are always masked, and the client's name is
 // withheld unless the consultant chose to show it, because a consultancy protects its clients.
-import { maskContactDetails } from "@/lib/jd/mask";
+import { hideLinks, maskContactDetails } from "@/lib/jd/mask";
 
 export const MAX_EXPIRY_DAYS = 180;
 
@@ -80,7 +80,6 @@ export interface PublicJob {
 export const PUBLIC_JOB_KEYS = ["title", "client", "facts", "skills", "description"] as const;
 
 const escapeRe = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const URL_RE = /\b(?:https?:\/\/|www\.)\S+/gi;
 const STOP = new Set(["and", "the", "pvt", "ltd", "llp", "limited", "private", "india", "inc", "company", "co", "corp", "group", "services", "solutions", "technologies", "industries"]);
 
 /**
@@ -98,7 +97,7 @@ export function redactClient(text: string, clientName: string): string {
 
 /** Phone numbers and emails masked (always, whatever the consultancy's masking switch says) and web links removed. */
 export function publicText(text: string, opts: { hideClient: boolean; clientName: string }): string {
-  let t = maskContactDetails(text).text.replace(URL_RE, "[link hidden]");
+  let t = hideLinks(maskContactDetails(text).text).text;
   if (opts.hideClient) t = redactClient(t, opts.clientName);
   return t.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
 }

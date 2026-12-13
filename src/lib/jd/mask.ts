@@ -74,3 +74,16 @@ export function maskContactDetails(input: string, opts: MaskOptions = {}): MaskR
   matches.sort((a, b) => a.index - b.index);
   return { text, matches };
 }
+
+const LINK_RE = /\b(?:https?:\/\/|www\.)\S+|\b[\w-]+(?:\.[\w-]+)*\.(?:com|in|net|org|io|co|me|ly|info|biz)\/\S*|\b(?:linkedin|github|twitter|facebook|instagram|naukri)\.[a-z]{2,}\S*/gi;
+
+/** Web links, with or without http:// or www. ("linkedin.com/in/someone"), replaced with "[link hidden]". An email address is left for the email rule. */
+export function hideLinks(input: string): { text: string; count: number } {
+  let count = 0;
+  const text = input.replace(LINK_RE, (m, offset: number) => {
+    if (input[offset - 1] === "@") return m;
+    count += 1;
+    return "[link hidden]" + (/[.,;:!?)]+$/.exec(m)?.[0] ?? "");
+  });
+  return { text, count };
+}

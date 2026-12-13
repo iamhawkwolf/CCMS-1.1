@@ -4,6 +4,7 @@ import { requireClientUser } from "@/lib/auth/context";
 import { MAX_FILE_BYTES, UPLOAD_CATEGORIES } from "@/lib/portal/rules";
 import { myUploads, portalFeatures } from "@/lib/portal/service";
 import { ActionForm } from "@/components/action-form";
+import { SizedFileInput } from "@/components/sized-file-input";
 import { Badge, Card, Empty, Field, PageHeader, fmtDate } from "@/components/ui";
 import { uploadAction } from "../portal-actions";
 
@@ -27,7 +28,7 @@ export default async function PortalUploads() {
             <Field label="What is it?"><select className="input" name="category" defaultValue="ATTENDANCE">{Object.entries(UPLOAD_CATEGORIES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
             <Field label="Short title" hint="For example: Attendance sheet, November"><input className="input" name="title" required minLength={2} maxLength={120} /></Field>
             <Field label="Note (optional)"><textarea className="input" name="note" rows={2} maxLength={500} /></Field>
-            <Field label="File"><input className="input" type="file" name="file" required accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx,.csv" /></Field>
+            <Field label="File"><SizedFileInput maxBytes={MAX_FILE_BYTES} className="input" name="file" required accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx,.csv" /></Field>
           </ActionForm>
         </Card>
         <Card className="overflow-x-auto">

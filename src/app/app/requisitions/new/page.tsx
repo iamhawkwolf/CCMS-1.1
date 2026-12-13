@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { clientScope, requireCan } from "@/lib/auth/context";
 import { requisitionClientIds } from "@/lib/services/requisition-admin";
 import { ClientOwnerPicker, type PickerOwner } from "@/components/client-owner-picker";
+import { ActionForm } from "@/components/action-form";
 import { Card, Empty, ErrorLine, PageHeader } from "@/components/ui";
 import { createRequisition } from "../actions";
 import { RequisitionFields } from "../fields";
@@ -28,14 +29,15 @@ export default async function NewRequisition({ searchParams }: { searchParams: P
       {clients.length === 0 ? (
         <Empty title="No client to log a requisition for" hint="Requisitions need a client you are assigned to, with the requisition tracker switched on." />
       ) : (
-        <form action={createRequisition} className="max-w-3xl">
-          <Card className="grid gap-4 sm:grid-cols-2">
+        <div className="max-w-3xl">
+          <Card>
+           <ActionForm action={createRequisition} submit="Log requisition" className="grid gap-4 sm:grid-cols-2">
             <p className="dim text-sm sm:col-span-2">Use this when a client asks over the phone, on WhatsApp or by email. Clients can also raise one themselves in the portal.</p>
             <ClientOwnerPicker clients={clients} ownersByClient={ownersByClient} defaultClientId={client} defaultOwnerId={ctx.userId} />
             <RequisitionFields />
-            <div className="sm:col-span-2"><button className="btn btn-primary" type="submit">Log requisition</button></div>
+           </ActionForm>
           </Card>
-        </form>
+        </div>
       )}
     </>
   );

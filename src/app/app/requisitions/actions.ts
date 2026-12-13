@@ -34,9 +34,10 @@ async function loadReq(ctx: Ctx, id: string) {
 const back = (id: string, kind: "error" | "notice", msg: string): never => redirect(`/app/requisitions/${id}?${kind}=${encodeURIComponent(msg)}`);
 
 /** T5.1 / T5.2 / T5.3: a consultant logs a requisition on a client's behalf, with every detail and (optionally) a recruiter. */
-export async function createRequisition(form: FormData): Promise<void> {
+/** Answers a problem to the form itself, so what was typed stays and the message sits under the form. */
+export async function createRequisition(_prev: { error?: string } | undefined, form: FormData): Promise<{ error?: string } | undefined> {
   const ctx = await requireCan("requisitions.manage");
-  const fail = (msg: string): never => redirect(`/app/requisitions/new?error=${encodeURIComponent(msg)}`);
+  const fail = (msg: string): { error: string } => ({ error: msg });
 
   const details = parseRequisitionForm(Object.fromEntries(form), { allowedSources: LOGGABLE_SOURCES });
   if (!details.ok) return fail(details.error);

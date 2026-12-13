@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { maskContactDetails, maskEmail, maskPhone } from "./mask";
+import { hideLinks, maskContactDetails, maskEmail, maskPhone } from "./mask";
 
 describe("maskPhone", () => {
   it("keeps first two and last two digits", () => {
@@ -44,5 +44,16 @@ describe("maskContactDetails", () => {
     const input = "Mail a@b.com or call 9876543210";
     expect(maskContactDetails(input, { emails: false }).text).toContain("a@b.com");
     expect(maskContactDetails(input, { phones: false }).text).toContain("9876543210");
+  });
+});
+
+describe("hideLinks", () => {
+  it("hides links with and without a scheme", () => {
+    const r = hideLinks("See https://acme.example/jobs, www.acme.example, linkedin.com/in/raviacme and acme.com/careers now");
+    expect(r.text).toBe("See [link hidden], [link hidden], [link hidden] and [link hidden] now");
+    expect(r.count).toBe(4);
+  });
+  it("leaves an email address alone", () => {
+    expect(hideLinks("write to ravi@acme.com").text).toBe("write to ravi@acme.com");
   });
 });

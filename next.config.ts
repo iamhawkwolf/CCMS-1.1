@@ -12,6 +12,8 @@ const SECURITY_HEADERS = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Forms that send a file (up to 4 MB) go through server actions, whose default body limit is 1 MB.
+  experimental: { serverActions: { bodySizeLimit: "5mb" } },
   // The PDF code reads the bundled fonts from disk at run time; make sure a serverless build ships them.
   outputFileTracingIncludes: { "/**": ["./assets/fonts/**"] },
   // Safe-by-default response headers for every page and download.

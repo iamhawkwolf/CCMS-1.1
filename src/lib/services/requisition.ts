@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import type { Plan } from "@prisma/client";
 import { db } from "@/lib/db";
 import { isFeatureOn } from "@/lib/features/server";
-import { maskContactDetails } from "@/lib/jd/mask";
+import { hideLinks, maskContactDetails } from "@/lib/jd/mask";
 import { queueSafely } from "@/lib/notify";
 import { canMove, emailKey, phoneKey, type Stage, STAGE_LABEL } from "@/lib/requisition/stages";
 import { resolveCandidateForProfile } from "@/lib/services/candidate";
@@ -125,7 +125,9 @@ export async function moveProfile(profileId: string, to: Stage, opts: { comment?
 /** Creates a JD, masking contact details and naming the consultant, each only if that switch is on for the client. */
 export async function createJd(req: { id: string; clientId: string; consultancyId: string }, plan: Plan, text: string, consultantName: string, actorId: string) {
   const [mask, watermark] = await Promise.all([isFeatureOn("number_masking", req.consultancyId, plan, req.clientId), isFeatureOn("jd_watermark", req.consultancyId, plan, req.clientId)]);
-  const masked = mask ? maskContactDetails(text) : { text, matches: [] };
+  const contacts = mask ? maskContactDetails(text) : { text, matches: [] };
+  const links = mask ? hideLinks(contacts.text) : { text: contacts.text, count: 0 };
+  const masked = { text: links.text, matches: [...contacts.matches, ...Array.from({ length: links.count })] };
   const jd = await db.jobDescription.create({ data: { requisitionId: req.id, originalText: text, maskedText: masked.text, watermarkName: watermark ? consultantName : null, createdById: actorId } });
   return { jd, maskedCount: masked.matches.length };
 }
