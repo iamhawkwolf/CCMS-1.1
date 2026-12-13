@@ -92,6 +92,8 @@ export function TopNav({ items, brand, initials, who, unread, showSettings, sign
   const path = usePathname();
   const active = (href: string) => (href === "/app" ? path === "/app" : path.startsWith(href));
   const { primary, groups } = groupNav(items);
+  const [menu, setMenu] = useState(false);
+  useEffect(() => setMenu(false), [path]);
   return (
     <header className="topbar">
       <Link href="/app" className="flex items-center gap-3" aria-label="Banyanroot home">
@@ -102,7 +104,8 @@ export function TopNav({ items, brand, initials, who, unread, showSettings, sign
         </span>
       </Link>
 
-      <nav className="tabs" aria-label="Main">
+      <button type="button" className="tab nav-menu-btn" aria-expanded={menu} aria-controls="main-nav" onClick={() => setMenu((m) => !m)}>{menu ? "Close menu" : "Menu"}</button>
+      <nav id="main-nav" className={`tabs${menu ? " menu-open" : ""}`} aria-label="Main">
         {primary.map((i) => (
           <Link key={i.href} href={i.href} className="tab" aria-current={active(i.href) ? "page" : undefined}>{i.label}</Link>
         ))}

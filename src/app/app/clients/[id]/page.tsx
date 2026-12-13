@@ -58,7 +58,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
           {ctx.role === "ADMIN" && (
             <Card>
               <h2 className="h-section mb-1">Placement fee</h2>
-              <p className="dim mb-3 text-sm">What {client.name} pays when a candidate joins. When you mark someone as joined, a draft invoice for this fee is made for you to review and send.</p>
+              <p className="dim mb-3 text-sm">What {client.name} pays when a candidate joins. When you mark someone as joined, a draft invoice for this fee is made for you to review and send. Fees are set for each client separately; there is no account-wide default, so set this for every new client.</p>
               <form action={setFeeTerms.bind(null, id)} className="grid gap-3 sm:grid-cols-2">
                 <label className="field"><span>Fee</span><select className="input" name="kind" defaultValue={client.feeKind ?? ""}><option value="">None set</option><option value="PERCENT">A percentage of annual CTC</option><option value="FIXED">A fixed fee</option></select></label>
                 <label className="field"><span>Percentage of CTC</span><input className="input" name="percent" type="number" step="0.01" min={0} max={100} defaultValue={client.feePercent === null ? "" : String(client.feePercent)} placeholder="8.33" /></label>

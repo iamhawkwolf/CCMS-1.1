@@ -18,7 +18,7 @@ export function setupSteps(f: SetupFacts): SetupStep[] {
     { key: "business", label: "Fill in your business details", hint: "GSTIN, state and address go on every invoice", href: "/app/settings/account", done: !!(f.gstin && f.state && f.address) },
     { key: "logo", label: "Upload your logo", hint: "Shown to clients on invoices, share links and the portal", href: "/app/settings/account#branding", done: !!f.logoKey },
     { key: "payment", label: "Add bank or UPI details", hint: "So invoices say where to pay", href: "/app/settings/account#payment", done: !!(f.bankAccountNo || f.upiId) },
-    { key: "client", label: "Add your first client", hint: "Its compliance calendar is built from its registrations", href: "/app/clients/new", done: f.clientCount > 0 },
+    { key: "client", label: "Add your first client", hint: "Its compliance calendar is built from its registrations. Set its placement fee on its page too: fees are per client, there is no account-wide default", href: "/app/clients/new", done: f.clientCount > 0 },
     { key: "team", label: "Invite a teammate", hint: "A consultant to work on your clients", href: "/app/team", done: f.teammates > 0 },
   ];
 }
