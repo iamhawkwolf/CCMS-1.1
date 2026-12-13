@@ -29,6 +29,7 @@ import { ResumeUploader } from "@/components/resume-uploader";
 export const maxDuration = 60;
 import { StageBadge } from "@/components/stage";
 import { Badge, Card, Empty, Field, Notice, PageHeader, fmtDate } from "@/components/ui";
+import { SectionJump } from "@/components/section-jump";
 import { ConfirmButton } from "@/components/confirm-button";
 import { ScrollToMessage } from "@/components/scroll-to-message";
 import { addJd, approveAndShare, assignRecruiter, changeRequisitionStatus, addFromPool, changeStage, duplicateRequisition, revokeLink, submitProfile, updateRequisition, rereadResume, discardResume, importFromClientStorage, addStaffComment } from "../actions";
@@ -41,6 +42,16 @@ const ACTION_BUTTON: Record<StatusAction, { label: string; danger?: boolean; hin
 };
 
 export const metadata: Metadata = { title: "Requisition" };
+
+const JUMPS = [
+  { id: "sec-profiles", label: "Candidates" },
+  { id: "sec-pool", label: "Suggest from pool" },
+  { id: "sec-shared", label: "Shared with client" },
+  { id: "sec-jd", label: "Job description" },
+  { id: "sec-activity", label: "Activity" },
+  { id: "sec-requirement", label: "Requirement" },
+  { id: "sec-manage", label: "Manage" },
+];
 
 export default async function RequisitionPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string; notice?: string; upload?: string; storage?: string }> }) {
   const ctx = await requireStaff();
@@ -134,6 +145,7 @@ export default async function RequisitionPage({ params, searchParams }: { params
         <div className="mb-4"><Notice tone="blue">{STATUS_LABEL[req.status]}{req.statusChangedAt ? ` on ${fmtDate(req.statusChangedAt)}` : ""}{req.statusReason ? `: ${req.statusReason}` : "."}</Notice></div>
       )}
 
+      <SectionJump sections={JUMPS} />
       <Card className="mb-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="h-section">Where the candidates are</h2>
@@ -148,7 +160,7 @@ export default async function RequisitionPage({ params, searchParams }: { params
       <div className="grid gap-5 xl:grid-cols-[2fr_1fr]">
         <div className="grid content-start gap-5">
           <Card>
-            <h2 className="h-section mb-3">Profiles ({req.profiles.length})</h2>
+            <h2 id="sec-profiles" className="h-section mb-3 scroll-mt-24">Profiles ({req.profiles.length})</h2>
             {req.profiles.length === 0 ? <Empty title="No profiles yet" hint="Add a candidate below. Your client sees them instantly in the portal." /> : (
               <ul className="grid gap-3">
                 {req.profiles.map((p) => {
@@ -196,8 +208,8 @@ export default async function RequisitionPage({ params, searchParams }: { params
                       </details>
                       {next.length > 0 && (
                         <form action={bound(p.id)} className="mt-3 flex flex-wrap items-center gap-2">
-                          <input className="input !w-48" name="comment" placeholder="Comment (optional)" aria-label="Comment" />
-                          {next.includes("INTERVIEW_SCHEDULED") && <label className="flex items-center gap-2 text-xs"><span className="dim">Interview time</span><input className="input !w-48" type="datetime-local" name="interviewAt" /></label>}
+                          <input className="input !w-48" name="comment" placeholder={next.includes("REJECTED") ? "Comment (needed to reject)" : "Comment (optional)"} aria-label="Comment" />
+                          {next.includes("INTERVIEW_SCHEDULED") && <label className="flex items-center gap-2 text-xs"><span className="dim">Interview time (only for Interview scheduled)</span><input className="input !w-48" type="datetime-local" name="interviewAt" /></label>}
                           {next.map((n) => <ConfirmButton key={n} className={`btn btn-sm ${n === "REJECTED" ? "btn-danger" : ""}`} name="to" value={n} confirm={n === "REJECTED" ? `Reject ${p.name}? The client can see the outcome.` : undefined}>{STAGE_LABEL[n]}</ConfirmButton>)}
                         </form>
                       )}
@@ -210,7 +222,7 @@ export default async function RequisitionPage({ params, searchParams }: { params
 
           {manage && req.status === "OPEN" && (
             <Card>
-              <h2 className="h-section mb-1">Suggest from pool</h2>
+              <h2 id="sec-pool" className="h-section mb-1 scroll-mt-24">Suggest from pool</h2>
               <p className="dim mb-3 text-sm">People already in your candidate pool who fit this requisition&apos;s skills and location, best match first. Anyone marked do-not-submit or already on it is left out.</p>
               {req.skills.length === 0 && !req.location ? <p className="faint text-sm">Add skills or a location under Edit details to get suggestions.</p> : suggestions.length === 0 ? <p className="faint text-sm">Nobody in the pool matches yet.</p> : (
                 <ul className="grid gap-3">
@@ -292,7 +304,7 @@ export default async function RequisitionPage({ params, searchParams }: { params
 
           {manage && (
             <Card>
-              <h2 className="h-section mb-1">Shared with the client</h2>
+              <h2 id="sec-shared" className="h-section mb-1 scroll-mt-24">Shared with the client</h2>
               <p className="dim mb-3 text-sm">Send several candidates as one tracked link. The client sees masked sheets only: no phone, email, address or original resume.</p>
               {req.status === "OPEN" && req.profiles.some((p) => p.stage !== "REJECTED") && (
                 <form method="get" action={`/app/requisitions/${id}/share`} className="mb-4 grid gap-2">
@@ -365,7 +377,7 @@ export default async function RequisitionPage({ params, searchParams }: { params
           </Card>
 
           <Card>
-            <h2 className="h-section mb-1">Activity</h2>
+            <h2 id="sec-activity" className="h-section mb-1 scroll-mt-24">Activity</h2>
             <p className="dim mb-4 text-sm">Everything that happened on this requisition, newest first: changes to it and every candidate's stage.</p>
             {timeline.length === 0 ? <p className="faint text-sm">Nothing recorded yet.</p> : (
               <ol className="grid gap-0">
@@ -386,7 +398,7 @@ export default async function RequisitionPage({ params, searchParams }: { params
 
         <div className="grid content-start gap-5">
           <Card>
-            <h2 className="h-section mb-3">Requirement</h2>
+            <h2 id="sec-requirement" className="h-section mb-3 scroll-mt-24">Requirement</h2>
             <dl className="grid gap-2 text-sm">
               {([
                 ["Department", req.department],
@@ -417,7 +429,7 @@ export default async function RequisitionPage({ params, searchParams }: { params
 
           {manage && (
             <Card>
-              <h2 className="h-section mb-3">Manage</h2>
+              <h2 id="sec-manage" className="h-section mb-3 scroll-mt-24">Manage</h2>
               <form action={assignRecruiter.bind(null, id)} className="mb-4 flex flex-wrap items-end gap-2">
                 <Field label="Recruiter" hint={owners.length === 0 ? "Nobody is assigned to this client yet." : "Only people assigned to this client."}>
                   <select className="input !w-52" name="ownerId" defaultValue={req.ownerId ?? ""}>
@@ -443,7 +455,7 @@ export default async function RequisitionPage({ params, searchParams }: { params
           )}
 
           <Card>
-            <h2 className="h-section">Job description</h2>
+            <h2 id="sec-jd" className="h-section scroll-mt-24">Job description</h2>
             <p className="dim mb-3 mt-1 text-sm">
               {mask ? "Phone numbers and emails are masked automatically. " : "Masking is off for this client. "}
               {mark ? "Your name is stamped on the shared copy." : "Watermark is off for this client."}

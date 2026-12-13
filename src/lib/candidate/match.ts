@@ -22,6 +22,8 @@ export interface Match {
   gaps: string[];
   /** True when at least one skill or the location matched. Experience, notice and pay alone never make a suggestion. */
   core: boolean;
+  /** Settles a tie in score: more skills, then a shorter notice, then lower pay expectation. Never shown as a percentage. */
+  tiebreak: number;
 }
 
 /** The weights add to 100. Skills and place carry the most; experience, notice and pay break ties. */
@@ -92,7 +94,11 @@ export function scoreCandidate(r: MatchRequisition, c: MatchCandidate): Match {
     } else if (c.expectedCtc !== null) gaps.push("expects more than the budget");
   }
   // Scale to 100 so a requisition that states fewer criteria is not penalised.
-  return { score: possible === 0 ? 0 : Math.round((got / possible) * 100), reasons, gaps, core };
+  const skillHits = want.length ? want.filter((k) => new Set(skillKeys(c.skills)).has(k)).length : 0;
+  const quick = c.noticeDays === null ? 0 : Math.max(0, 120 - c.noticeDays);
+  const cheap = c.expectedCtc === null ? 0 : Math.max(0, 5_000_000 - c.expectedCtc) / 5_000_000;
+  const tiebreak = skillHits * 1000 + quick * 5 + cheap * 100 + (c.experienceYears === null ? 0 : Math.min(c.experienceYears, 30));
+  return { score: possible === 0 ? 0 : Math.round((got / possible) * 100), reasons, gaps, core, tiebreak };
 }
 
 export interface Suggestion<T> { candidate: T; match: Match }
@@ -107,6 +113,6 @@ export function suggest<T extends MatchCandidate & { id: string; name: string; d
     .filter((c) => !c.doNotSubmit && !exclude.has(c.id))
     .map((candidate) => ({ candidate, match: scoreCandidate(r, candidate) }))
     .filter((s) => s.match.core && s.match.score >= MIN_SCORE)
-    .sort((a, b) => b.match.score - a.match.score || a.candidate.name.localeCompare(b.candidate.name))
+    .sort((a, b) => b.match.score - a.match.score || b.match.tiebreak - a.match.tiebreak || a.candidate.name.localeCompare(b.candidate.name))
     .slice(0, limit);
 }

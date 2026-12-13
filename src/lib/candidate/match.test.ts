@@ -49,3 +49,16 @@ describe("suggest", () => {
     expect(s.map((x) => x.candidate.name)).toEqual(["Amy"]);
   });
 });
+
+describe("ties in score", () => {
+  it("puts the one with more skills, then the shorter notice, first", () => {
+    const r: MatchRequisition = { skills: ["tally", "gst"], location: null, experienceMin: null, experienceMax: null, noticeMaxDays: 90, budgetMax: null };
+    const pool = [
+      { id: "slow", name: "Slow", skills: ["tally", "gst"], location: null, experienceYears: 5, noticeDays: 80, expectedCtc: null, doNotSubmit: false },
+      { id: "quick", name: "Quick", skills: ["tally", "gst"], location: null, experienceYears: 5, noticeDays: 15, expectedCtc: null, doNotSubmit: false },
+    ];
+    const s = suggest(r, pool, new Set());
+    expect(s[0]!.match.score).toBe(s[1]!.match.score);
+    expect(s.map((x) => x.candidate.id)).toEqual(["quick", "slow"]);
+  });
+});

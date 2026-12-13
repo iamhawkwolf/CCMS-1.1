@@ -5,6 +5,7 @@ import { APPROVAL_KINDS, APPROVAL_STATUS_LABEL } from "@/lib/portal/rules";
 import { myApprovals, portalFeatures } from "@/lib/portal/service";
 import { ActionForm } from "@/components/action-form";
 import { Badge, Card, Empty, Field, PageHeader, fmtDate, type Tone } from "@/components/ui";
+import { daysUntil } from "@/lib/time";
 import { decideAction } from "../portal-actions";
 
 export const metadata: Metadata = { title: "Approvals" };
@@ -27,7 +28,7 @@ export default async function PortalApprovals() {
             <Card key={a.id}>
               <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="h-section">{a.title}</h2><Badge tone="blue">{APPROVAL_KINDS[a.kind as keyof typeof APPROVAL_KINDS] ?? a.kind}</Badge></div>
               {a.details && <p className="mt-2 whitespace-pre-line text-sm">{a.details}</p>}
-              <p className="faint mt-1 text-xs">Asked {fmtDate(a.createdAt)}{a.dueOn ? ` · please reply by ${fmtDate(a.dueOn)}` : ""}</p>
+              <p className="faint mt-1 text-xs">Asked {fmtDate(a.createdAt)}{a.dueOn ? ` · please reply by ${fmtDate(a.dueOn)}` : ""}{a.dueOn && daysUntil(a.dueOn, new Date()) < 0 && <> <Badge tone="red">Overdue</Badge></>}</p>
               <ActionForm action={decideAction.bind(null, a.id)} submit="Send my answer" className="mt-3 grid gap-3">
                 <div className="flex flex-wrap gap-4 text-sm">
                   <label className="flex items-center gap-2"><input type="radio" name="decision" value="APPROVED" required /> Approve</label>

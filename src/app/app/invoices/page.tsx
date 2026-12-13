@@ -87,7 +87,7 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
                     <td>{fmtDate(i.issueDate)}</td>
                     <td><div>{fmtDate(i.dueDate)}</div>{(i.status === "SENT" || i.status === "PARTIALLY_PAID") && <DueBadge due={i.dueDate} />}</td>
                     <td>{formatRupees(i.totalPaise)}</td>
-                    <td><Badge tone={tone[i.status] ?? "dim"}>{i.status.replace("_", " ").toLowerCase()}</Badge></td>
+                    <td><Badge tone={tone[i.status] ?? "dim"}>{i.status.charAt(0) + i.status.slice(1).replace("_", " ").toLowerCase()}</Badge></td>
                   </tr>
                 ))}
               </tbody>

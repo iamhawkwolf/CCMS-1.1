@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "@/lib/flash";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { istToday } from "@/lib/time";
 import type { Prisma } from "@prisma/client";
 import { getClientFor, requireCan, requireStaff, type Ctx } from "@/lib/auth/context";
 import { isFeatureOn } from "@/lib/features/server";
@@ -42,6 +43,7 @@ export async function createRequisition(_prev: { error?: string } | undefined, f
   const details = parseRequisitionForm(Object.fromEntries(form), { allowedSources: LOGGABLE_SOURCES });
   if (!details.ok) return fail(details.error);
 
+  if (details.value.deadline && new Date(details.value.deadline).getTime() < istToday(new Date()).getTime()) return fail("The deadline is in the past. Pick today or a later date.");
   const client = await getClientFor(ctx, String(form.get("clientId") ?? ""));
   if (!client) return fail("Choose one of your clients.");
   if (!(await isFeatureOn("requisition_tracker", ctx.consultancyId, ctx.plan, client.id))) return fail("Requisitions are switched off for that client.");
@@ -229,6 +231,7 @@ export async function changeStage(requisitionId: string, profileId: string, form
   const to = String(form.get("to"));
   if (!req || !(STAGES as readonly string[]).includes(to)) return;
   const at = String(form.get("interviewAt") ?? "");
+  if (to === "REJECTED" && String(form.get("comment") ?? "").trim().length < 3) redirect(`/app/requisitions/${requisitionId}?error=${encodeURIComponent("Write a short reason in the comment box before rejecting. The client can see it.")}`);
   const res = await moveProfile(profileId, to as Stage, { comment: String(form.get("comment") ?? "").trim() || null, actorId: ctx.userId, interviewAt: at ? parseIstDateTime(at) : null, consultancyId: ctx.consultancyId, plan: ctx.plan, clientId: req.clientId });
   if (!res.ok) redirect(`/app/requisitions/${requisitionId}?error=${encodeURIComponent(res.error ?? "Could not move profile")}`);
   revalidatePath(`/app/requisitions/${requisitionId}`);

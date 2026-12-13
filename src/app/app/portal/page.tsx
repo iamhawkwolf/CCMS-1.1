@@ -26,7 +26,7 @@ export default async function StaffPortalPage() {
   const sentInvoices = await db.invoice.findMany({ where: { consultancyId: ctx.consultancyId, status: { in: ["SENT", "PARTIALLY_PAID"] }, client: clientScope(ctx) }, orderBy: { issueDate: "desc" }, take: 100, select: { id: true, number: true, clientId: true } });
   return (
     <>
-      <PageHeader eyebrow="Client portal" title="Approvals" />
+      <PageHeader eyebrow="Client portal" title="Client portal: approvals" />
       <PortalTabs active="approvals" unseen={unseen} />
       <div className="grid gap-5 lg:grid-cols-[1fr_1.6fr]">
         <Card className="content-start">

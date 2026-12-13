@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 export interface NavItem { href: string; label: string }
 
@@ -47,9 +47,51 @@ export function Wordmark({ className = "" }: { className?: string }) {
 
 const stroke = { fill: "none", stroke: "currentColor", strokeWidth: 1.7, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 
+// The menu is long, so everyday places stay as tabs and the rest sit under four headings. A page not named here goes under "More".
+const PRIMARY = ["/app", "/app/clients", "/app/tasks", "/app/candidates", "/app/requisitions"];
+const GROUPS: Array<{ label: string; hrefs: string[] }> = [
+  { label: "Hiring", hrefs: ["/app/waiting", "/app/interviews", "/app/offers", "/app/placements", "/app/performance"] },
+  { label: "Billing", hrefs: ["/app/time", "/app/invoices"] },
+  { label: "HR and compliance", hrefs: ["/app/compliance", "/app/employees", "/app/vault", "/app/documents", "/app/portal"] },
+];
+
+export function groupNav(items: NavItem[]): { primary: NavItem[]; groups: Array<{ label: string; items: NavItem[] }> } {
+  const primary = items.filter((i) => PRIMARY.includes(i.href));
+  const used = new Set(primary.map((i) => i.href));
+  const groups = GROUPS.map((g) => ({ label: g.label, items: items.filter((i) => g.hrefs.includes(i.href)) }));
+  groups.forEach((g) => g.items.forEach((i) => used.add(i.href)));
+  groups.push({ label: "More", items: items.filter((i) => !used.has(i.href)) });
+  return { primary, groups: groups.filter((g) => g.items.length > 0) };
+}
+
+function NavGroup({ label, items, active }: { label: string; items: NavItem[]; active: (href: string) => boolean }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const path = usePathname();
+  useEffect(() => setOpen(false), [path]);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("mousedown", away);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("mousedown", away); document.removeEventListener("keydown", esc); };
+  }, [open]);
+  const here = items.some((i) => active(i.href));
+  return (
+    <div ref={ref} className={`tab-group${open ? " open" : ""}`}>
+      <button type="button" className="tab tab-group-btn" aria-expanded={open} aria-haspopup="true" aria-current={here ? "page" : undefined} onClick={() => setOpen((o) => !o)}>{label} <span aria-hidden>▾</span></button>
+      <div className="tab-group-panel">
+        {items.map((i) => <Link key={i.href} href={i.href} className="tab" aria-current={active(i.href) ? "page" : undefined}>{i.label}</Link>)}
+      </div>
+    </div>
+  );
+}
+
 export function TopNav({ items, brand, initials, who, unread, showSettings, signOut, search }: { items: NavItem[]; brand: string; initials: string; who: string; unread: number; showSettings: boolean; signOut: () => Promise<void>; search?: ReactNode }) {
   const path = usePathname();
   const active = (href: string) => (href === "/app" ? path === "/app" : path.startsWith(href));
+  const { primary, groups } = groupNav(items);
   return (
     <header className="topbar">
       <Link href="/app" className="flex items-center gap-3" aria-label="Banyanroot home">
@@ -61,9 +103,10 @@ export function TopNav({ items, brand, initials, who, unread, showSettings, sign
       </Link>
 
       <nav className="tabs" aria-label="Main">
-        {items.map((i) => (
+        {primary.map((i) => (
           <Link key={i.href} href={i.href} className="tab" aria-current={active(i.href) ? "page" : undefined}>{i.label}</Link>
         ))}
+        {groups.map((g) => <NavGroup key={g.label} label={g.label} items={g.items} active={active} />)}
       </nav>
 
       <div className="topbar-actions flex items-center gap-2">

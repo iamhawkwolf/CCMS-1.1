@@ -5,6 +5,7 @@ import { requireClientUser } from "@/lib/auth/context";
 import { isFeatureOn } from "@/lib/features/server";
 import { Badge, Card, Empty, Field, PageHeader, fmtDate } from "@/components/ui";
 import { STATUS_LABEL } from "@/lib/requisition/rules";
+import { daysUntil } from "@/lib/time";
 import { PortalOverview } from "@/components/portal-overview";
 import { ActionForm } from "@/components/action-form";
 import { raiseRequisition } from "./actions";
@@ -33,7 +34,7 @@ export default async function PortalHome({ searchParams }: { searchParams: Promi
               <Link key={r.id} href={`/portal/requisitions/${r.id}`}>
                 <Card hover className="flex flex-wrap items-center justify-between gap-3">
                   <div><div className="h-section">{r.title}</div><div className="faint text-xs">{r.openings} opening{r.openings > 1 ? "s" : ""}{r.deadline ? ` · by ${fmtDate(r.deadline)}` : ""}</div></div>
-                  <div className="flex gap-2">{r.status !== "OPEN" && <Badge tone="dim">{STATUS_LABEL[r.status]}</Badge>}{waiting > 0 && <Badge tone="blue">{waiting} to review</Badge>}<Badge tone="blue">{r.profiles.length} profiles</Badge></div>
+                  <div className="flex gap-2">{r.status === "OPEN" && r.deadline && daysUntil(r.deadline, new Date()) < 0 && <Badge tone="red">Overdue by {-daysUntil(r.deadline, new Date())} days</Badge>}{r.status !== "OPEN" && <Badge tone="dim">{STATUS_LABEL[r.status]}</Badge>}{waiting > 0 && <Badge tone="blue">{waiting} to review</Badge>}<Badge tone="blue">{r.profiles.length} profiles</Badge></div>
                 </Card>
               </Link>
             );
