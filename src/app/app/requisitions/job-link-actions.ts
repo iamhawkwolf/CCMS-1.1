@@ -1,6 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { redirect } from "@/lib/flash";
 import { requireCan, type Ctx } from "@/lib/auth/context";
 import { loadSettings } from "@/lib/features/server";
 import { resolveFeature } from "@/lib/features/resolve";

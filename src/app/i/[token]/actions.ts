@@ -1,5 +1,5 @@
 "use server";
-import { redirect } from "next/navigation";
+import { redirect } from "@/lib/flash";
 import { bookSlot } from "@/lib/services/interview";
 
 /** The candidate picks one of the offered times. The signed link is the only credential. */

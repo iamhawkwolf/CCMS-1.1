@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { getClientFor, requireAdmin } from "@/lib/auth/context";
 import { getFeature, planIncludes } from "@/lib/features/registry";
-import { redirect } from "next/navigation";
+import { redirect } from "@/lib/flash";
 import { audit } from "@/lib/audit";
 import { describeOutcome, sendEmail } from "@/lib/email/send";
 

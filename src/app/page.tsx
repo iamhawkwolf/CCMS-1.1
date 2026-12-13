@@ -1,4 +1,4 @@
-import { redirect } from "next/navigation";
+import { redirect } from "@/lib/flash";
 import { getCtx } from "@/lib/auth/context";
 
 export default async function Home() {

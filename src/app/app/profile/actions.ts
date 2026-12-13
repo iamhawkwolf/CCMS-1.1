@@ -1,7 +1,7 @@
 "use server";
 import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { redirect } from "@/lib/flash";
 import { after } from "next/server";
 import { db } from "@/lib/db";
 import { requireStaff } from "@/lib/auth/context";

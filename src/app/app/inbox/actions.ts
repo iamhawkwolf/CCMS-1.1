@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
-import { redirect } from "next/navigation";
+import { redirect } from "@/lib/flash";
 import { requireCan, requireStaff } from "@/lib/auth/context";
 import type { FormState } from "@/components/action-form";
 import { audit } from "@/lib/audit";

@@ -1,6 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { redirect } from "@/lib/flash";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { getClientFor, requireStaff } from "@/lib/auth/context";

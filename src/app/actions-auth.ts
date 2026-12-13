@@ -1,6 +1,6 @@
 "use server";
 import bcrypt from "bcryptjs";
-import { redirect } from "next/navigation";
+import { redirect } from "@/lib/flash";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { createSession, destroySession } from "@/lib/auth/session";

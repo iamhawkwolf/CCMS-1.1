@@ -1,6 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { redirect } from "@/lib/flash";
 import type { FormState } from "@/components/action-form";
 import { parseRequisitionForm } from "@/lib/requisition/rules";
 import { detailsToData } from "@/lib/services/requisition-admin";

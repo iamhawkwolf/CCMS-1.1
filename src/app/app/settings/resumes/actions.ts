@@ -1,6 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { redirect } from "@/lib/flash";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth/context";
 import { audit } from "@/lib/audit";

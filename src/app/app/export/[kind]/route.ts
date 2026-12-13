@@ -3,6 +3,7 @@ import { getCtx } from "@/lib/auth/context";
 import { audit } from "@/lib/audit";
 import { toCsv } from "@/lib/hr/csv";
 import { cleanDay, exportFileName, isExportKind, withBom } from "@/lib/search/rules";
+import { signFlash } from "@/lib/flash";
 import { exportSheet } from "@/lib/search/service";
 import { istDateKey } from "@/lib/time";
 
@@ -22,7 +23,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ kind: st
   }
   const filters = { clientId, from: cleanDay(q.get("from")), to: cleanDay(q.get("to")) };
   const res = await exportSheet(db, ctx, kind, filters);
-  if (!res.ok) return Response.redirect(new URL(`/app/export?error=${encodeURIComponent(res.error)}`, req.url), 303);
+  if (!res.ok) return Response.redirect(new URL(signFlash(`/app/export?error=${encodeURIComponent(res.error)}`), req.url), 303);
   await audit(ctx.consultancyId, ctx.userId, "export.download", "Export", kind, { kind, rows: res.sheet.rows.length, client: clientId ?? null, from: filters.from, to: filters.to });
   const csv = withBom(toCsv([res.sheet.header, ...res.sheet.rows]));
   return new Response(csv, {

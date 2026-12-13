@@ -1,5 +1,5 @@
 "use server";
-import { redirect } from "next/navigation";
+import { redirect } from "@/lib/flash";
 import { db } from "@/lib/db";
 import { createSession } from "@/lib/auth/session";
 import { getCtx } from "@/lib/auth/context";

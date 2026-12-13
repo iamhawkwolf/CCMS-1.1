@@ -1,5 +1,5 @@
 "use server";
-import { redirect } from "next/navigation";
+import { redirect } from "@/lib/flash";
 import { candidateAnswer } from "@/lib/services/offer";
 
 /** The candidate's answer. The signed link is the only credential; the offer's own rules decide whether it is still open. */

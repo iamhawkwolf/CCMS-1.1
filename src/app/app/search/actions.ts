@@ -5,7 +5,7 @@ import { requireStaff } from "@/lib/auth/context";
 import type { FormState } from "@/components/action-form";
 import { isSavedScope, savedHref, SCOPE_PATH } from "@/lib/search/rules";
 import { deleteFilter, saveFilter } from "@/lib/search/service";
-import { redirect } from "next/navigation";
+import { redirect } from "@/lib/flash";
 
 const str = (f: FormData, k: string): string => (typeof f.get(k) === "string" ? String(f.get(k)) : "");
 

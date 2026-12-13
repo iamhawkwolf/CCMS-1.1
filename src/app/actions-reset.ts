@@ -1,5 +1,5 @@
 "use server";
-import { redirect } from "next/navigation";
+import { redirect } from "@/lib/flash";
 import { after } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";

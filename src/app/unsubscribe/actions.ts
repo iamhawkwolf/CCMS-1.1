@@ -1,5 +1,5 @@
 "use server";
-import { redirect } from "next/navigation";
+import { redirect } from "@/lib/flash";
 import { db } from "@/lib/db";
 import { blockedMs, clientIp, hit, keyFor } from "@/lib/auth/limits";
 import { readUnsubToken } from "@/lib/notifications/optout";

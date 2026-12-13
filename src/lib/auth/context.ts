@@ -1,4 +1,4 @@
-import { redirect } from "next/navigation";
+import { redirect } from "@/lib/flash";
 import type { Plan, Prisma, Role } from "@prisma/client";
 import { db } from "@/lib/db";
 import { readSession } from "./session";
