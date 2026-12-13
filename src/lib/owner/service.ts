@@ -49,6 +49,11 @@ export async function addCustomer(db: Db, ownerUserId: string, i: NewCustomer): 
   if (!isPlan(i.plan)) return { ok: false, error: "Pick a plan" };
   const billingEmail = i.billingEmail.trim() ? normalizeEmail(i.billingEmail) : null;
   if (billingEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(billingEmail)) return { ok: false, error: "The billing email is not valid" };
+  // One address, one login: not if it already has an account, and not if another customer is still waiting on an invitation sent to it.
+  const adminEmail = normalizeEmail(i.adminEmail);
+  if (await db.user.findUnique({ where: { email: adminEmail }, select: { id: true } })) return { ok: false, error: "That email already has an account. Use a different email for this customer's first admin." };
+  const waiting = await db.invite.findFirst({ where: { email: adminEmail, acceptedAt: null, revokedAt: null, expiresAt: { gt: new Date() } }, select: { consultancy: { select: { name: true } } } });
+  if (waiting) return { ok: false, error: `That email already has a pending invitation (for ${waiting.consultancy.name}). Use a different email, or delete that unused customer first.` };
   const created = await db.consultancy.create({ data: { name, plan: i.plan, billingEmail }, select: { id: true } });
   const inv = await issueInvite(db, { consultancyId: created.id, plan: i.plan, invitedById: ownerUserId, email: i.adminEmail, name: i.adminName, role: "ADMIN" });
   if (!inv.ok) {
@@ -56,6 +61,33 @@ export async function addCustomer(db: Db, ownerUserId: string, i: NewCustomer): 
     return { ok: false, error: inv.error };
   }
   return { ok: true, consultancyId: created.id, token: inv.token };
+}
+
+/** Why a customer cannot be deleted, or null if it can. Only an account nobody has ever used may be deleted; anything else is paused instead. */
+export async function deleteBlocker(db: Db, consultancyId: string, ownerEmails = platformOwnerEmails()): Promise<string | null> {
+  const c = await db.consultancy.findUnique({ where: { id: consultancyId }, select: { id: true, isDemo: true, _count: { select: { clients: true, billingPayments: true } }, billingSubscription: { select: { id: true } } } });
+  if (!c) return "Customer not found";
+  if (c.isDemo) return "The demo account cannot be deleted";
+  if (await holdsOwner(db, consultancyId, ownerEmails)) return "This is your own account and cannot be deleted";
+  if ((await db.user.count({ where: { consultancyId, lastLoginAt: { not: null } } })) > 0) return "Someone has already signed in to this account. Pause it instead of deleting it.";
+  if (c._count.clients > 0) return "This account has clients in it. Pause it instead of deleting it.";
+  if (c._count.billingPayments > 0 || c.billingSubscription) return "This account has payment records. Pause it instead of deleting it.";
+  return null;
+}
+
+/** Permanently removes a customer that was added by mistake and never used. The typed name must match, so it cannot be done by accident. */
+export async function deleteCustomer(db: Db, consultancyId: string, typedName: string, ownerEmails = platformOwnerEmails()): Promise<Result<{ name: string }>> {
+  const blocker = await deleteBlocker(db, consultancyId, ownerEmails);
+  if (blocker) return { ok: false, error: blocker };
+  const c = await db.consultancy.findUnique({ where: { id: consultancyId }, select: { name: true } });
+  if (!c) return { ok: false, error: "Customer not found" };
+  if (typedName.trim().toLowerCase() !== c.name.trim().toLowerCase()) return { ok: false, error: "The name you typed does not match. Type the customer's name exactly to delete it." };
+  try {
+    await db.$transaction([db.retentionRule.deleteMany({ where: { consultancyId } }), db.consultancy.delete({ where: { id: consultancyId } })]);
+  } catch {
+    return { ok: false, error: "This account has records linked to it, so it could not be deleted. Pause it instead." };
+  }
+  return { ok: true, name: c.name };
 }
 
 /** A consultancy that has a platform owner among its users is the owner's own and is never paused. */

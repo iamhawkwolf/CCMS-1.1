@@ -11,8 +11,9 @@ import { STATE_TONE } from "./tone";
 
 export const dynamic = "force-dynamic";
 
-export default async function OwnerHome() {
+export default async function OwnerHome({ searchParams }: { searchParams: Promise<{ notice?: string }> }) {
   await requireOwner();
+  const { notice } = await searchParams;
   const { rows, demoCount } = await listCustomers(db);
   const now = new Date();
   const withState = rows.map((r) => ({ ...r, pay: paymentStatus(r, now) }));
@@ -22,6 +23,7 @@ export default async function OwnerHome() {
   return (
     <>
       <PageHeader eyebrow="Owner console" title="Customers" />
+      {notice && <p role="status" className="badge b-green mb-4" style={{ textTransform: "none" }}>{notice}</p>}
       <div className="mb-5 grid gap-4 sm:grid-cols-3">
         <Stat label="Customers" value={rows.length} hint={demoCount ? `${demoCount} demo account${demoCount === 1 ? "" : "s"} not listed` : undefined} />
         <Stat label="Overdue" value={overdue} tone={overdue ? "red" : "green"} />

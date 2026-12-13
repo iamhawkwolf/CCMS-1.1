@@ -8,7 +8,8 @@ import { requireOwner } from "@/lib/owner/guard";
 import { razorpayReady } from "@/lib/owner/razorpay";
 import { BILLING_GRACE_DAYS, PLANS, PLAN_LABEL, PLAN_PRICE_PAISE, paymentStatus } from "@/lib/owner/rules";
 import { platformOwnerEmails } from "@/lib/compliance/platform";
-import { cancelAutoDebitAction, changePlanAction, reactivateAction, recordPaymentAction, startAutoDebitAction, suspendAction } from "../actions";
+import { deleteBlocker } from "@/lib/owner/service";
+import { deleteCustomerAction, cancelAutoDebitAction, changePlanAction, reactivateAction, recordPaymentAction, startAutoDebitAction, suspendAction } from "../actions";
 import { STATE_TONE } from "../tone";
 
 export const dynamic = "force-dynamic";
@@ -36,6 +37,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
   const ready = razorpayReady();
   const mine = c.users.some((u) => platformOwnerEmails().includes(u.email.toLowerCase()));
   const today = day(now);
+  const cannotDelete = await deleteBlocker(db, id);
   const lastLogin = (await db.user.aggregate({ where: { consultancyId: id }, _max: { lastLoginAt: true } }))._max.lastLoginAt;
 
   return (
@@ -83,6 +85,14 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
             <ActionForm action={suspendAction.bind(null, id)} submit="Pause account" danger>
               <p className="dim text-sm">Nobody here can sign in or use the app or portal, and its public links show an account-paused page. Data is kept. You can switch it back on.</p>
               <Field label="Reason (only you see it)"><input className="input" name="reason" maxLength={300} /></Field>
+            </ActionForm>
+          )}
+
+          <h2 className="h-section mb-3 mt-6">Delete this customer</h2>
+          {cannotDelete ? <p className="dim text-sm">{cannotDelete}</p> : (
+            <ActionForm action={deleteCustomerAction.bind(null, id)} submit="Delete customer for good" danger>
+              <p className="dim text-sm">For a customer added by mistake that nobody has used. It removes the account and its pending invitation for good, and cannot be undone.</p>
+              <Field label={`Type "${c.name}" to confirm`}><input className="input" name="confirmName" autoComplete="off" /></Field>
             </ActionForm>
           )}
         </Card>

@@ -1,10 +1,11 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { redirect } from "@/lib/flash";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import { requireOwner } from "@/lib/owner/guard";
 import { baseUrl, inviteLink } from "@/lib/team/url";
-import { addCustomer, cancelAutoDebit, changePlan, reactivateCustomer, recordManualPayment, startAutoDebit, suspendCustomer } from "@/lib/owner/service";
+import { addCustomer, deleteCustomer, cancelAutoDebit, changePlan, reactivateCustomer, recordManualPayment, startAutoDebit, suspendCustomer } from "@/lib/owner/service";
 import { parseManualPayment } from "@/lib/owner/rules";
 import { describeOutcome, sendEmail } from "@/lib/email/send";
 import { INVITE_TTL_DAYS } from "@/lib/team/invites";
@@ -54,6 +55,15 @@ export async function suspendAction(id: string, _: FormState, form: FormData): P
   await audit(id, ctx.userId, "owner.suspend", "Consultancy", id, { reason: reason.trim().slice(0, 300) });
   refresh(id);
   return { ok: "Paused. Nobody from this consultancy can sign in, and its links show an account-paused page." };
+}
+
+export async function deleteCustomerAction(id: string, _: FormState, form: FormData): Promise<FormState> {
+  const ctx = await requireOwner();
+  const res = await deleteCustomer(db, id, str(form, "confirmName"));
+  if (!res.ok) return { error: res.error };
+  await audit(ctx.consultancyId, ctx.userId, "owner.customer_delete", "Consultancy", id, { name: res.name });
+  revalidatePath("/owner");
+  redirect("/owner?notice=" + encodeURIComponent(`Deleted ${res.name}.`));
 }
 
 export async function reactivateAction(id: string, _: FormState): Promise<FormState> {
