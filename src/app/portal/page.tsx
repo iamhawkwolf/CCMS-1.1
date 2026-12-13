@@ -6,6 +6,7 @@ import { isFeatureOn } from "@/lib/features/server";
 import { Badge, Card, Empty, Field, PageHeader, fmtDate } from "@/components/ui";
 import { STATUS_LABEL } from "@/lib/requisition/rules";
 import { PortalOverview } from "@/components/portal-overview";
+import { ActionForm } from "@/components/action-form";
 import { raiseRequisition } from "./actions";
 
 export const metadata: Metadata = { title: "Your hiring" };
@@ -40,13 +41,23 @@ export default async function PortalHome({ searchParams }: { searchParams: Promi
         </div>
         <Card className="content-start">
           <h2 className="h-section mb-3">Raise a requisition</h2>
-          <form action={raiseRequisition} className="grid gap-3">
-            <Field label="Role"><input className="input" name="title" required /></Field>
+          <p className="dim mb-3 text-sm">Only the role and openings are required. The more you tell us, the better the candidates.</p>
+          <ActionForm action={raiseRequisition} submit={`Send to ${ctx.consultancyName}`} resetOnOk>
+            <Field label="Role"><input className="input" name="title" required maxLength={120} placeholder="Senior Accountant" /></Field>
             <Field label="Department"><input className="input" name="department" placeholder="Finance" maxLength={80} /></Field>
-            <Field label="Openings"><input className="input" name="openings" type="number" min={1} defaultValue={1} required /></Field>
-            <Field label="Needed by"><input className="input" name="deadline" type="date" /></Field>
-            <button className="btn btn-primary" type="submit">Send to {ctx.consultancyName}</button>
-          </form>
+            <Field label="Openings"><input className="input" name="openings" type="number" min={1} max={500} defaultValue={1} required /></Field>
+            <Field label="Priority"><select className="input" name="priority" defaultValue="NORMAL"><option value="LOW">Low</option><option value="NORMAL">Normal</option><option value="HIGH">High</option><option value="URGENT">Urgent</option></select></Field>
+            <Field label="Location"><input className="input" name="location" maxLength={120} placeholder="Bengaluru, hybrid" /></Field>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Experience from (years)"><input className="input" name="experienceMin" type="number" min={0} max={60} /></Field>
+              <Field label="to (years)"><input className="input" name="experienceMax" type="number" min={0} max={60} /></Field>
+              <Field label="Budget from (₹ a year)"><input className="input" name="budgetMin" type="number" min={0} /></Field>
+              <Field label="to (₹ a year)"><input className="input" name="budgetMax" type="number" min={0} /></Field>
+            </div>
+            <Field label="Key skills" hint="Separate with commas."><input className="input" name="skills" placeholder="Tally, GST filing, TDS" /></Field>
+            <Field label="Needed by"><input className="input" name="deadline" type="date" min={new Date().toISOString().slice(0, 10)} /></Field>
+            <Field label="Job description or notes"><textarea className="input" name="notes" rows={3} maxLength={2000} placeholder="Paste the job description, or anything we should know." /></Field>
+          </ActionForm>
         </Card>
       </div>
     </>

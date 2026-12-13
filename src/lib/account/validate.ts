@@ -6,6 +6,7 @@ import { STATES } from "@/lib/compliance/rules";
 export const GST_STATE_CODE: Record<string, string> = { AP: "37", DL: "07", GJ: "24", HR: "06", KA: "29", KL: "32", MH: "27", RJ: "08", TN: "33", TS: "36", UP: "09", WB: "19" };
 
 const GSTIN = /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
+const TAN = /^[A-Z]{4}\d{5}[A-Z]$/;
 const PAN = /^[A-Z]{5}\d{4}[A-Z]$/;
 const IFSC = /^[A-Z]{4}0[A-Z0-9]{6}$/;
 const UPI = /^[\w.\-]{2,}@[A-Za-z][A-Za-z0-9]{1,}$/;
@@ -92,4 +93,15 @@ export function paymentLines(c: { bankAccountName: string | null; bankAccountNo:
   if (c.bankAccountNo && c.bankIfsc) out.push(`${c.bankAccountName ? c.bankAccountName + ", " : ""}A/c ${c.bankAccountNo}, IFSC ${c.bankIfsc}${c.bankName ? ", " + c.bankName : ""}`);
   if (c.upiId) out.push(`UPI ${c.upiId}`);
   return out;
+}
+
+/** A client company's GSTIN and TAN: written in capitals, in the right shape, and the GSTIN's first two digits match the state. Returns the first problem, or null. */
+export function checkClientTaxIds(i: { gstin?: string | null; tan?: string | null; state: string }): { error: string | null; gstin: string | null; tan: string | null } {
+  const gstin = i.gstin ? i.gstin.replace(/\s+/g, "").toUpperCase() : null;
+  const tan = i.tan ? i.tan.replace(/\s+/g, "").toUpperCase() : null;
+  if (gstin && !GSTIN.test(gstin)) return { error: "A GSTIN has 15 characters, like 29ABCDE1234F1Z5. Check it, or leave it blank for now.", gstin, tan };
+  const code = GST_STATE_CODE[i.state];
+  if (gstin && code && !gstin.startsWith(code)) return { error: `This GSTIN starts with ${gstin.slice(0, 2)}, but the state you picked is ${code}. One of them is wrong.`, gstin, tan };
+  if (tan && !TAN.test(tan)) return { error: "A TAN has 10 characters, like BLRA12345B. Check it, or leave it blank.", gstin, tan };
+  return { error: null, gstin, tan };
 }

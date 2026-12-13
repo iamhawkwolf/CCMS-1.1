@@ -9,6 +9,7 @@ import { PLAN_LIMITS } from "@/lib/features/registry";
 import { isFeatureOn } from "@/lib/features/server";
 import { ensureComplianceTasks } from "@/lib/services/compliance";
 import { audit } from "@/lib/audit";
+import { checkClientTaxIds } from "@/lib/account/validate";
 import { parseFeeTerms } from "@/lib/billing/placement";
 
 const opt = z.string().trim().transform((v) => (v === "" ? null : v)).nullable().optional();
@@ -32,6 +33,11 @@ export async function createClient(form: FormData): Promise<void> {
 
   const parsed = clientSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) redirect(`/app/clients/new?error=${encodeURIComponent(parsed.error.issues[0]?.message ?? "Check the form")}`);
+
+  const ids = checkClientTaxIds({ gstin: parsed.data.gstin, tan: parsed.data.tan, state: parsed.data.state });
+  if (ids.error) redirect(`/app/clients/new?error=${encodeURIComponent(ids.error)}`);
+  parsed.data.gstin = ids.gstin;
+  parsed.data.tan = ids.tan;
 
   const limit = PLAN_LIMITS[ctx.plan].maxClients;
   if (limit !== null && (await db.client.count({ where: { consultancyId: ctx.consultancyId } })) >= limit) {

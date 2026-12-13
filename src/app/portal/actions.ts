@@ -1,6 +1,10 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import type { FormState } from "@/components/action-form";
+import { parseRequisitionForm } from "@/lib/requisition/rules";
+import { detailsToData } from "@/lib/services/requisition-admin";
+import { istToday } from "@/lib/time";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireClientUser } from "@/lib/auth/context";
@@ -13,15 +17,18 @@ import { clientDecision } from "@/lib/services/offer";
 import { notifyTeam } from "@/lib/services/team-notify";
 import { recordEvent } from "@/lib/services/requisition-admin";
 
-export async function raiseRequisition(form: FormData): Promise<void> {
+export async function raiseRequisition(_prev: FormState, form: FormData): Promise<FormState> {
   const ctx = await requireClientUser();
   if (!(await isFeatureOn("client_portal", ctx.consultancyId, ctx.plan, ctx.clientId)) || !(await isFeatureOn("requisition_tracker", ctx.consultancyId, ctx.plan, ctx.clientId))) redirect("/portal");
-  const parsed = z.object({ title: z.string().trim().min(2), department: z.string().trim().max(80).optional(), openings: z.preprocess(Number, z.number().int().min(1).max(500)), deadline: z.string().optional() }).safeParse(Object.fromEntries(form));
-  if (!parsed.success) redirect("/portal?error=Enter+the+role+and+number+of+openings");
-  const req = await db.requisition.create({ data: { consultancyId: ctx.consultancyId, clientId: ctx.clientId, title: parsed.data.title, department: parsed.data.department || null, openings: parsed.data.openings, deadline: parsed.data.deadline ? new Date(parsed.data.deadline) : null, source: "PORTAL", createdById: ctx.userId } });
+  const raw = { ...Object.fromEntries(form), source: "PORTAL" };
+  const details = parseRequisitionForm(raw, { allowedSources: ["PORTAL"] });
+  if (!details.ok) return { error: details.error };
+  if (details.value.deadline && new Date(details.value.deadline).getTime() < istToday(new Date()).getTime()) return { error: "The needed-by date is in the past. Pick today or a later date." };
+  const req = await db.requisition.create({ data: { ...detailsToData(details.value), consultancyId: ctx.consultancyId, clientId: ctx.clientId, source: "PORTAL", createdById: ctx.userId } });
   await recordEvent(db, req.id, "CREATED", ctx.userId, { data: { source: "PORTAL" } });
   await notifyTeam(ctx.consultancyId, ctx.plan, ctx.clientId, "requisition_raised", { title: req.title, openings: req.openings });
   revalidatePath("/portal");
+  return { ok: `Sent: "${req.title}". ${ctx.consultancyName} has been told and will start sourcing. You will see candidates here as soon as they are shared with you.` };
 }
 
 async function portalGuard() {

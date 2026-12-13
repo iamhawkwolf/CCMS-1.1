@@ -32,7 +32,7 @@ export async function searchAll(db: Db, ctx: Ctx, raw: string, limit = 6): Promi
   const phone = q.phoneLike && q.tail ? q.tail : null;
   const scope = clientScope(ctx);
 
-  const [clients, profiles, reqs, employees, invoices, tasks] = await Promise.all([
+  const [clients, profiles, pool, reqs, employees, invoices, tasks] = await Promise.all([
     db.client.findMany({
       where: { ...scope, OR: [{ name: has(q.text) }, { gstin: has(q.text) }, { contacts: { some: { OR: [{ name: has(q.text) }, { email: has(q.text) }, { phone: { contains: phone ?? q.text } }] } } }] },
       select: { id: true, name: true, state: true, active: true }, orderBy: { name: "asc" }, take,
@@ -40,6 +40,11 @@ export async function searchAll(db: Db, ctx: Ctx, raw: string, limit = 6): Promi
     reqOn ? db.profile.findMany({
       where: { requisition: { consultancyId: ctx.consultancyId, client: scope }, OR: [{ name: has(q.text) }, { email: has(q.text) }, { currentCompany: has(q.text) }, ...(phone ? [{ phoneKey: { contains: phone } }] : [{ phone: { contains: q.text } }]) ] },
       select: { id: true, name: true, phone: true, stage: true, requisitionId: true, requisition: { select: { title: true, client: { select: { name: true } } } } }, orderBy: { name: "asc" }, take,
+    }) : Promise.resolve([]),
+    // The candidate pool itself: by name, email, phone, employer, city or a skill, whether or not the person is on a requisition.
+    reqOn ? db.candidate.findMany({
+      where: { consultancyId: ctx.consultancyId, OR: [{ name: has(q.text) }, { email: has(q.text) }, { currentCompany: has(q.text) }, { location: has(q.text) }, { skillKeys: { has: q.text.toLowerCase() } }, ...(phone ? [{ phoneKey: { contains: phone } }] : [])] },
+      select: { id: true, name: true, currentCompany: true, location: true, skills: true }, orderBy: { name: "asc" }, take,
     }) : Promise.resolve([]),
     reqOn ? db.requisition.findMany({
       where: { consultancyId: ctx.consultancyId, client: scope, OR: [{ title: has(q.text) }, { client: { name: has(q.text) } }] },
@@ -64,6 +69,7 @@ export async function searchAll(db: Db, ctx: Ctx, raw: string, limit = 6): Promi
   const groups: Group[] = [
     { key: "clients", label: "Clients", ...cut(clients, (c): Hit => ({ id: c.id, title: c.name, sub: `${c.state}${c.active ? "" : " · inactive"}`, href: `/app/clients/${c.id}` })) },
     { key: "candidates", label: "Candidates", ...cut(profiles, (p): Hit => ({ id: p.id, title: p.name, sub: `${STAGE_LABEL[p.stage as Stage] ?? label(p.stage)} · ${p.requisition.title} · ${p.requisition.client.name}${p.phone ? ` · ${p.phone}` : ""}`, href: `/app/requisitions/${p.requisitionId}` })) },
+    { key: "pool", label: "Candidate pool", ...cut(pool, (c): Hit => ({ id: c.id, title: c.name, sub: [c.currentCompany, c.location, c.skills.slice(0, 3).join(", ")].filter(Boolean).join(" · "), href: `/app/candidates/${c.id}` })) },
     { key: "requisitions", label: "Requisitions", ...cut(reqs, (r): Hit => ({ id: r.id, title: r.title, sub: `${r.client.name} · ${label(r.status)}`, href: `/app/requisitions/${r.id}` })) },
     { key: "employees", label: "Employees", ...cut(employees, (e): Hit => ({ id: e.id, title: e.name, sub: [e.empCode, e.designation, e.client.name, label(e.status)].filter(Boolean).join(" · "), href: `/app/employees/${e.id}` })) },
     { key: "invoices", label: "Invoices", ...cut(invoices, (i): Hit => ({ id: i.id, title: i.number, sub: `${i.client.name} · ${label(i.status)}`, href: `/app/invoices/${i.id}` })) },
