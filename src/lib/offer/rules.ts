@@ -4,6 +4,18 @@ import type { JoiningStatus, OfferStatus } from "@prisma/client";
 import { daysUntil } from "@/lib/time";
 import type { Checked, RawForm } from "@/lib/requisition/rules";
 
+/** What staff do next with an offer in each state, in plain words. The action itself is on the requisition page, under the candidate. */
+export function nextStep(status: OfferStatus, joining: string): string | null {
+  switch (status) {
+    case "DRAFT": case "CHANGES_REQUESTED": return "Make the letter, then send it to the candidate (or to the client to approve first)";
+    case "PENDING_APPROVAL": return "Waiting for the client to approve";
+    case "APPROVED": return "Send it to the candidate";
+    case "SENT": return "Mark it accepted when the candidate says yes";
+    case "ACCEPTED": return joining === "JOINED" || joining === "DID_NOT_JOIN" ? null : "Record when they join";
+    default: return null;
+  }
+}
+
 export const STATUS_LABEL: Record<OfferStatus, string> = {
   DRAFT: "Draft",
   PENDING_APPROVAL: "With the client for approval",
@@ -19,9 +31,10 @@ export const JOINING_LABEL: Record<JoiningStatus, string> = { PENDING: "Not conf
 
 /** Which statuses an offer may move to from where it is. Anything not listed is refused. */
 const NEXT: Record<OfferStatus, readonly OfferStatus[]> = {
-  DRAFT: ["PENDING_APPROVAL", "WITHDRAWN"],
+  // A draft may go to the client for approval, or skip that when the client has already chosen the candidate (the consultant then sends it).
+  DRAFT: ["PENDING_APPROVAL", "APPROVED", "WITHDRAWN"],
   PENDING_APPROVAL: ["APPROVED", "CHANGES_REQUESTED", "WITHDRAWN"],
-  CHANGES_REQUESTED: ["DRAFT", "PENDING_APPROVAL", "WITHDRAWN"],
+  CHANGES_REQUESTED: ["DRAFT", "PENDING_APPROVAL", "APPROVED", "WITHDRAWN"],
   APPROVED: ["SENT", "DRAFT", "WITHDRAWN"],
   SENT: ["ACCEPTED", "DECLINED", "LAPSED", "WITHDRAWN"],
   ACCEPTED: ["WITHDRAWN"],

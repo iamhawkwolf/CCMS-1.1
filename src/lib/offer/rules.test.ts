@@ -57,7 +57,9 @@ describe("parseOfferForm", () => {
 describe("status changes", () => {
   it("follows the path draft, client, candidate", () => {
     expect(canMoveOffer("DRAFT", "PENDING_APPROVAL")).toBe(true);
-    expect(canMoveOffer("DRAFT", "SENT")).toBe(false); // the client approves first
+    expect(canMoveOffer("DRAFT", "SENT")).toBe(false); // it always passes through Approved, even when the client's approval is skipped
+    expect(canMoveOffer("DRAFT", "APPROVED")).toBe(true); // the client already chose the candidate
+    expect(canMoveOffer("CHANGES_REQUESTED", "APPROVED")).toBe(true);
     expect(canMoveOffer("PENDING_APPROVAL", "APPROVED")).toBe(true);
     expect(canMoveOffer("APPROVED", "SENT")).toBe(true);
     expect(canMoveOffer("SENT", "ACCEPTED")).toBe(true);
@@ -107,5 +109,18 @@ describe("checkOutcome", () => {
     expect(checkOutcome("decline", " ").ok).toBe(false);
     expect(checkOutcome("left", "Better offer elsewhere")).toEqual({ ok: true, value: "Better offer elsewhere" });
     expect(checkOutcome("counter", null).ok).toBe(false);
+  });
+});
+
+describe("nextStep", () => {
+  it("names the next move for each state", async () => {
+    const { nextStep } = await import("./rules");
+    expect(nextStep("DRAFT", "PENDING")).toMatch(/send it to the candidate/);
+    expect(nextStep("PENDING_APPROVAL", "PENDING")).toMatch(/Waiting for the client/);
+    expect(nextStep("APPROVED", "PENDING")).toMatch(/candidate/);
+    expect(nextStep("SENT", "PENDING")).toMatch(/accepted/);
+    expect(nextStep("ACCEPTED", "PENDING")).toMatch(/join/);
+    expect(nextStep("ACCEPTED", "JOINED")).toBeNull();
+    expect(nextStep("DECLINED", "PENDING")).toBeNull();
   });
 });

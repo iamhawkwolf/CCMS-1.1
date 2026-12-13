@@ -8,6 +8,7 @@ import type { FeatureKey } from "@/lib/features/registry";
 import { balanceOf } from "@/lib/invoicing/rules";
 import { settlementOf } from "@/lib/invoicing/service";
 import { queueSafely } from "@/lib/notify";
+import { clientDecision } from "@/lib/services/offer";
 import { getStore } from "@/lib/storage";
 import type { Result } from "@/lib/tasks/service";
 import { istToday } from "@/lib/time";
@@ -35,8 +36,8 @@ async function team(db: Db, consultancyId: string, clientId: string): Promise<st
   return [...new Set([...assigned.map((a) => a.userId), ...admins.map((a) => a.id)])];
 }
 
-async function tellTeam(db: Db, ctx: ClientCtx, title: string, body: string, href: string, key: string): Promise<void> {
-  for (const id of await team(db, ctx.consultancyId, ctx.clientId)) await queueSafely({ consultancyId: ctx.consultancyId, plan: ctx.plan, clientId: ctx.clientId, channel: "IN_APP", to: id, template: "hr_reminder", payload: { title, body, href }, dedupeKey: `${key}:${id}` });
+async function tellTeam(db: Db, ctx: ClientCtx, title: string, body: string, href: string, key: string, except: string | null = null): Promise<void> {
+  for (const id of (await team(db, ctx.consultancyId, ctx.clientId)).filter((t) => t !== except)) await queueSafely({ consultancyId: ctx.consultancyId, plan: ctx.plan, clientId: ctx.clientId, channel: "IN_APP", to: id, template: "hr_reminder", payload: { title, body, href }, dedupeKey: `${key}:${id}` });
 }
 
 // ---- home (T27.1) ----------------------------------------------------------------------------------------------------------
@@ -166,13 +167,18 @@ export async function decideApproval(db: Db, ctx: ClientCtx, id: string, decisio
   const a = await db.approval.findFirst({ where: { id, clientId: ctx.clientId, consultancyId: ctx.consultancyId } });
   if (!a) return { ok: false, error: "Request not found" };
   if (a.status !== "PENDING") return { ok: false, error: a.status === "CANCELLED" ? "This request was withdrawn" : "This request has already been answered" };
+  // An offer is answered through the offer itself, so the offer and this request always agree. The offer code tells the team once.
+  if (a.linkedType === "OFFER" && a.linkedId) {
+    const res = await clientDecision({ consultancyId: ctx.consultancyId, plan: ctx.plan, userId: ctx.userId, name: ctx.name }, ctx.clientId, a.linkedId, decision === "APPROVED" ? "approve" : "changes", comment);
+    return res.ok ? { ok: true } : res;
+  }
   const claimed = await db.approval.updateMany({ where: { id, status: "PENDING" }, data: { status: decision, decidedById: ctx.userId, decidedAt: now, decisionComment: comment.trim() || null } });
   if (claimed.count !== 1) return { ok: false, error: "This request has already been answered" };
   const word = decision === "APPROVED" ? "approved" : "asked for changes to";
   if (a.requestedById) {
     await queueSafely({ consultancyId: ctx.consultancyId, plan: ctx.plan, clientId: ctx.clientId, channel: "IN_APP", to: a.requestedById, template: "hr_reminder", payload: { title: `${ctx.name} ${word} "${a.title}"`, body: comment.trim() ? `"${comment.trim().slice(0, 200)}"` : "", href: "/app/portal" }, dedupeKey: `approval-decided:${id}:${a.requestedById}` }, now);
   }
-  await tellTeam(db, ctx, `${ctx.name} ${word} "${a.title}"`, comment.trim().slice(0, 200), "/app/portal", `approval-decided-team:${id}`);
+  await tellTeam(db, ctx, `${ctx.name} ${word} "${a.title}"`, comment.trim().slice(0, 200), "/app/portal", `approval-decided-team:${id}`, a.requestedById);
   return { ok: true };
 }
 

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireStaff } from "@/lib/auth/context";
 import { requisitionClientIds } from "@/lib/services/requisition-admin";
-import { JOINING_LABEL, STATUS_LABEL } from "@/lib/offer/rules";
+import { JOINING_LABEL, STATUS_LABEL, nextStep } from "@/lib/offer/rules";
 import { Badge, Card, DueBadge, Empty, PageHeader, fmtDate } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Offers" };
@@ -36,7 +36,7 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
       {rows.length === 0 ? <Empty title="No offers here" hint="Make an offer from a candidate who has been interviewed." /> : (
         <Card className="overflow-x-auto !p-2">
           <table className="table">
-            <thead><tr><th>Candidate</th><th>Role and client</th><th>Offer</th><th>Status</th><th>Joining</th><th>Open until</th><th>Recruiter</th></tr></thead>
+            <thead><tr><th>Candidate</th><th>Role and client</th><th>Offer</th><th>Status</th><th>Joining</th><th>Open until</th><th>Recruiter</th><th>Next step</th></tr></thead>
             <tbody>
               {rows.map((o) => (
                 <tr key={o.id}>
@@ -47,6 +47,7 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
                   <td className="text-sm">{fmtDate(o.joiningDate)}<div className="faint text-xs">{o.status === "ACCEPTED" ? JOINING_LABEL[o.joining] : ""}</div></td>
                   <td>{o.status === "SENT" ? <DueBadge due={o.validUntil} /> : <span className="dim text-sm">{fmtDate(o.validUntil)}</span>}</td>
                   <td className="text-sm">{o.profile.requisition.owner?.name ?? <span className="faint">Not assigned</span>}</td>
+                  <td className="text-sm">{nextStep(o.status, o.joining) ? <Link href={`/app/requisitions/${o.profile.requisition.id}#sec-profiles`} className="accent hover:underline">{nextStep(o.status, o.joining)}</Link> : <span className="faint">-</span>}</td>
                 </tr>
               ))}
             </tbody>

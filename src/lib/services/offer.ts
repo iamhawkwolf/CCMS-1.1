@@ -109,11 +109,28 @@ export async function submitForApproval(a: Actor, offerId: string): Promise<Resu
   if (o.validUntil < istToday(new Date())) return { ok: false, error: "The last day to accept has passed. Edit the offer and set a new date." };
   if (!(await move(offerId, o.status, "PENDING_APPROVAL", { approvalNote: null }))) return { ok: false, error: "This offer cannot be sent for approval from its current status." };
   await audit(a.consultancyId, a.userId, "offer.submit", "Offer", offerId);
+  // The client sees it under Approvals too. An earlier request for the same offer (sent back for changes, then sent again) is closed first.
+  await db.approval.updateMany({ where: { consultancyId: a.consultancyId, linkedType: "OFFER", linkedId: offerId, status: "PENDING" }, data: { status: "CANCELLED" } });
+  await db.approval.create({ data: { consultancyId: a.consultancyId, clientId: o.profile.requisition.clientId, kind: "OFFER", title: `Offer letter for ${o.profile.name}, ${o.designation}`, details: "Please read the offer letter and approve it, or say what to change. Once you approve we send it to the candidate.", linkedType: "OFFER", linkedId: offerId, requestedById: a.userId } });
   // The client's own portal users hear by email; the portal shows the offer waiting.
   const users = await db.user.findMany({ where: { clientId: o.profile.requisition.clientId, role: "CLIENT_USER", active: true }, select: { email: true } });
   const base = await emailBaseUrl();
   for (const u of users) await queueSafely({ consultancyId: a.consultancyId, plan: a.plan, clientId: o.profile.requisition.clientId, channel: "EMAIL", to: u.email, template: "offer_approval", payload: { role: o.designation, requisition: o.profile.requisition.title, href: `/portal/requisitions/${o.profile.requisition.id}?profile=${o.profile.id}`, base }, dedupeKey: `offer:${offerId}:approval:${u.email.toLowerCase()}:${o.updatedAt.getTime()}` });
   return { ok: true };
+}
+
+/** The client already chose the candidate, so the offer letter goes straight to the candidate. The skipped approval is recorded with who did it. */
+export async function sendWithoutApproval(a: Actor, offerId: string): Promise<Result> {
+  const o = await loadOffer(a.consultancyId, offerId);
+  if (!o) return { ok: false, error: "That offer was not found." };
+  if (o.status !== "DRAFT" && o.status !== "CHANGES_REQUESTED") return { ok: false, error: "This offer is already past the draft stage." };
+  if (!o.docId) return { ok: false, error: "Make the offer letter first." };
+  if (!(await move(offerId, o.status, "APPROVED", { approvedAt: new Date(), approvedById: a.userId, approvalNote: `Client approval skipped: sent straight to the candidate by ${a.name}` }))) return { ok: false, error: "Someone else just changed this offer." };
+  await audit(a.consultancyId, a.userId, "offer.skip_approval", "Offer", offerId);
+  await db.approval.updateMany({ where: { consultancyId: a.consultancyId, linkedType: "OFFER", linkedId: offerId, status: "PENDING" }, data: { status: "CANCELLED" } });
+  const sent = await sendToCandidate(a, offerId);
+  // If it could not be sent (no contact saved, date passed), it waits as Approved and "Send the offer to the candidate" tries again.
+  return sent;
 }
 
 /** A client user approves, or asks for changes. Only this client's offers, and only while it waits on them. */
@@ -125,6 +142,7 @@ export async function clientDecision(a: Actor, clientId: string, offerId: string
   const ok = decision === "approve" ? await move(offerId, o.status, "APPROVED", { approvedAt: new Date(), approvedById: a.userId, approvalNote: cleaned }) : await move(offerId, o.status, "CHANGES_REQUESTED", { approvalNote: cleaned });
   if (!ok) return { ok: false, error: "This offer is not waiting for your approval." };
   await audit(a.consultancyId, a.userId, `offer.client_${decision}`, "Offer", offerId);
+  await db.approval.updateMany({ where: { consultancyId: a.consultancyId, linkedType: "OFFER", linkedId: offerId, status: "PENDING" }, data: { status: decision === "approve" ? "APPROVED" : "CHANGES_REQUESTED", decidedById: a.userId, decidedAt: new Date(), decisionComment: cleaned } });
   await tell(o, a.plan, decision === "approve" ? "was approved by the client" : `needs changes: ${cleaned}`);
   return { ok: true };
 }
@@ -195,6 +213,7 @@ export async function withdrawOffer(a: Actor, offerId: string): Promise<Result> 
   if (o.joining === "JOINED") return { ok: false, error: "This candidate has joined." };
   if (!(await move(offerId, o.status, "WITHDRAWN"))) return { ok: false, error: "This offer cannot be withdrawn from its current status." };
   await audit(a.consultancyId, a.userId, "offer.withdraw", "Offer", offerId);
+  await db.approval.updateMany({ where: { consultancyId: a.consultancyId, linkedType: "OFFER", linkedId: offerId, status: "PENDING" }, data: { status: "CANCELLED" } });
   return { ok: true };
 }
 

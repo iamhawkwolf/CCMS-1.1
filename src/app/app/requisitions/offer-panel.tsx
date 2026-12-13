@@ -3,7 +3,8 @@ import { RememberForm } from "@/components/remember-form";
 import { Badge, Field, fmtDate } from "@/components/ui";
 import { JOINING_LABEL, STATUS_LABEL, breakupText, isEditable, isLive } from "@/lib/offer/rules";
 import { componentsOf } from "@/lib/services/offer";
-import { confirmJoiningAction, recordAcceptanceAction, createOfferAction, didNotJoinAction, earlyExitAction, joinedAction, placementInvoiceAction, letterAction, sendOfferAction, submitApprovalAction, updateOfferAction, withdrawOfferAction } from "../offers/actions";
+import { ConfirmButton } from "@/components/confirm-button";
+import { sendDirectAction, confirmJoiningAction, recordAcceptanceAction, createOfferAction, didNotJoinAction, earlyExitAction, joinedAction, placementInvoiceAction, letterAction, sendOfferAction, submitApprovalAction, updateOfferAction, withdrawOfferAction } from "../offers/actions";
 
 const inr = (n: number): string => `₹${n.toLocaleString("en-IN")}`;
 const iso = (d: Date | null): string => (d ? d.toISOString().slice(0, 10) : "");
@@ -62,7 +63,11 @@ export function OfferPanel({ requisitionId, profileId, stage, offers, templates,
                     <button className="btn btn-sm" type="submit" disabled={templates.length === 0}>{o.docId ? "Make the letter again" : "Make the letter"}</button>
                     {templates.length === 0 && <span className="faint text-xs"><a className="accent underline" href="/app/templates">Add the starter letter templates</a> first (one click), then come back.</span>}
                   </form>
-                  <form action={submitApprovalAction.bind(null, requisitionId, o.id)} className="mt-2"><button className="btn btn-sm btn-primary" type="submit" disabled={!o.docId}>Send to the client for approval</button>{!o.docId && <span className="faint ml-2 text-xs">Make the letter first.</span>}</form>
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <form action={sendDirectAction.bind(null, requisitionId, o.id)}><ConfirmButton className="btn btn-sm btn-primary" disabled={!o.docId} confirm="Send this offer to the candidate now?" pendingText="Sending...">Send the offer to the candidate now</ConfirmButton></form>
+                    <form action={submitApprovalAction.bind(null, requisitionId, o.id)}><button className="btn btn-sm" type="submit" disabled={!o.docId}>Ask the client to approve the letter first</button></form>
+                    {!o.docId ? <span className="faint text-xs">Make the letter first.</span> : <span className="faint text-xs">Use "now" when the client has already chosen this person.</span>}
+                  </div>
                 </>
               )}
               {canManage && o.status === "SENT" && (

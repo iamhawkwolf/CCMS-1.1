@@ -3,6 +3,8 @@
 Newest first. Each line says what changed for a user; the commit is in git history.
 
 ## 13 Dec 2026
+- **Offer letters can go straight to the candidate.** After the letter is made, the main button is "Send the offer to the candidate now" (for when the client has already chosen the person). "Ask the client to approve the letter first" stays as the second button. A skipped approval is recorded with who did it.
+- **Offer approval is one flow:** "Send to the client for approval" now also puts a request in the client's Approvals list. Answering it there, or on the requisition page, updates the offer and closes the request. Withdrawing the offer cancels it. The staff inbox no longer gets the same "approved" alert twice. The Offers page has a "Next step" column linking to where each offer is acted on.
 - **Offers:** a sent offer has a "Mark the offer as accepted" control (phone, WhatsApp, email or in person) for candidates who did not use the emailed link. The stage buttons no longer show "Joined"; it is recorded from the accepted offer ("Mark as joined" under the candidate), which creates the placement and fee invoice.
 - **Add and edit candidate:** a phone number or an email (at least one) is now required, so every person can be reached and checked for duplicates.
 - **Owner console:** adding a customer emails the first admin an invitation (the copyable link is still shown). A second customer with the same admin email is refused. A customer nobody has used can be deleted (type its name to confirm); used accounts are paused instead. New customers get the starter letter templates. "Send test alert" checks the error-alert webhook.

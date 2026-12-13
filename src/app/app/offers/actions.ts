@@ -7,7 +7,7 @@ import { todayIso } from "@/lib/docs/service";
 import { checkOutcome, parseOfferForm } from "@/lib/offer/rules";
 import { loadRequisitionFor } from "@/lib/services/requisition-admin";
 import { createPlacementInvoice } from "@/lib/services/placement";
-import { confirmJoining, createOffer, generateLetter, loadOffer, markDidNotJoin, markJoined, recordAcceptance, recordEarlyExit, sendToCandidate, submitForApproval, updateOffer, withdrawOffer, type Actor } from "@/lib/services/offer";
+import { confirmJoining, createOffer, generateLetter, loadOffer, markDidNotJoin, markJoined, recordAcceptance, recordEarlyExit, sendToCandidate, sendWithoutApproval, submitForApproval, updateOffer, withdrawOffer, type Actor } from "@/lib/services/offer";
 
 const actor = (ctx: Ctx): Actor => ({ consultancyId: ctx.consultancyId, plan: ctx.plan, userId: ctx.userId, name: ctx.name });
 const back = (requisitionId: string, kind: "error" | "notice", msg: string): never => redirect(`/app/requisitions/${requisitionId}?${kind}=${encodeURIComponent(msg)}`);
@@ -52,6 +52,11 @@ export async function letterAction(requisitionId: string, offerId: string, form:
 export async function submitApprovalAction(requisitionId: string, offerId: string): Promise<void> {
   const ctx = await guard(requisitionId, { offerId });
   done(requisitionId, await submitForApproval(actor(ctx), offerId), "Sent to the client for approval.");
+}
+
+export async function sendDirectAction(requisitionId: string, offerId: string): Promise<void> {
+  const ctx = await guard(requisitionId, { offerId });
+  done(requisitionId, await sendWithoutApproval(actor(ctx), offerId), "The offer was sent to the candidate.");
 }
 
 export async function sendOfferAction(requisitionId: string, offerId: string): Promise<void> {
