@@ -236,9 +236,9 @@ export async function changeStage(requisitionId: string, profileId: string, form
   if (to === "JOINED") {
     // Joined is a billing event (it creates the placement and the fee invoice), so it is recorded from the accepted offer, never by a stage button.
     const offer = await db.offer.findFirst({ where: { profileId, consultancyId: ctx.consultancyId }, orderBy: { createdAt: "desc" }, select: { status: true } });
-    const msg = !offer ? "Joined is recorded from an accepted offer, so the joining date and the fee invoice are created. Make the offer first (Offers page), then mark it accepted and record the joining there."
-      : offer.status !== "ACCEPTED" ? "This offer is not accepted yet. Mark it accepted on the Offers page, then record the joining there."
-      : "Record the joining on the Offers page (open the accepted offer and mark it joined), so the joining date and the fee invoice are created.";
+    const msg = !offer ? "Joined is recorded from an accepted offer, so the joining date and the fee invoice are created. Make the offer on this page (under the candidate), send it, mark it accepted, then record the joining there."
+      : offer.status !== "ACCEPTED" ? "This offer is not accepted yet. Once the candidate says yes, mark it accepted under the candidate on this page, then record the joining there."
+      : "Record the joining under the candidate on this page ('Mark as joined' in the offer), so the joining date and the fee invoice are created.";
     redirect(`/app/requisitions/${requisitionId}?error=${encodeURIComponent(msg)}`);
   }
   const res = await moveProfile(profileId, to as Stage, { comment: String(form.get("comment") ?? "").trim() || null, actorId: ctx.userId, interviewAt: at ? parseIstDateTime(at) : null, consultancyId: ctx.consultancyId, plan: ctx.plan, clientId: req.clientId });

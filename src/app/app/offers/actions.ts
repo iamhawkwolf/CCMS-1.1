@@ -7,7 +7,7 @@ import { todayIso } from "@/lib/docs/service";
 import { checkOutcome, parseOfferForm } from "@/lib/offer/rules";
 import { loadRequisitionFor } from "@/lib/services/requisition-admin";
 import { createPlacementInvoice } from "@/lib/services/placement";
-import { confirmJoining, createOffer, generateLetter, loadOffer, markDidNotJoin, markJoined, recordEarlyExit, sendToCandidate, submitForApproval, updateOffer, withdrawOffer, type Actor } from "@/lib/services/offer";
+import { confirmJoining, createOffer, generateLetter, loadOffer, markDidNotJoin, markJoined, recordAcceptance, recordEarlyExit, sendToCandidate, submitForApproval, updateOffer, withdrawOffer, type Actor } from "@/lib/services/offer";
 
 const actor = (ctx: Ctx): Actor => ({ consultancyId: ctx.consultancyId, plan: ctx.plan, userId: ctx.userId, name: ctx.name });
 const back = (requisitionId: string, kind: "error" | "notice", msg: string): never => redirect(`/app/requisitions/${requisitionId}?${kind}=${encodeURIComponent(msg)}`);
@@ -57,6 +57,11 @@ export async function submitApprovalAction(requisitionId: string, offerId: strin
 export async function sendOfferAction(requisitionId: string, offerId: string): Promise<void> {
   const ctx = await guard(requisitionId, { offerId });
   done(requisitionId, await sendToCandidate(actor(ctx), offerId), "The offer was sent to the candidate.");
+}
+
+export async function recordAcceptanceAction(requisitionId: string, offerId: string, form: FormData): Promise<void> {
+  const ctx = await guard(requisitionId, { offerId });
+  done(requisitionId, await recordAcceptance(actor(ctx), offerId, String(form.get("via") ?? "")), "Marked as accepted. Next, record the joining below when they join.");
 }
 
 export async function withdrawOfferAction(requisitionId: string, offerId: string): Promise<void> {

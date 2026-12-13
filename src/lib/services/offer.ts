@@ -177,6 +177,18 @@ export async function candidateAnswer(token: string, action: "accept" | "decline
   return { ok: true, status: "SENT" };
 }
 
+/** The candidate said yes some other way (phone, WhatsApp, email), so staff record it. Only a sent offer that is still open can be accepted. */
+export async function recordAcceptance(a: Actor, offerId: string, how: string, now = new Date()): Promise<Result> {
+  const o = await loadOffer(a.consultancyId, offerId);
+  if (!o) return { ok: false, error: "That offer was not found." };
+  if (o.status !== "SENT") return { ok: false, error: "Only an offer that has been sent to the candidate can be marked as accepted." };
+  if (o.validUntil < istToday(now)) return { ok: false, error: "The last day to accept has passed. Edit the offer and set a new date first." };
+  const via = how.trim().slice(0, 40) || "other";
+  if (!(await move(offerId, "SENT", "ACCEPTED", { respondedAt: now, counterNote: `Accepted (recorded by ${a.name}, via ${via})` }))) return { ok: false, error: "Someone else just changed this offer." };
+  await audit(a.consultancyId, a.userId, "offer.accept_recorded", "Offer", offerId, { via });
+  return { ok: true };
+}
+
 export async function withdrawOffer(a: Actor, offerId: string): Promise<Result> {
   const o = await loadOffer(a.consultancyId, offerId);
   if (!o) return { ok: false, error: "That offer was not found." };

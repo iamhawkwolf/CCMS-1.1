@@ -212,7 +212,8 @@ export default async function RequisitionPage({ params, searchParams }: { params
                         <form action={bound(p.id)} className="mt-3 flex flex-wrap items-center gap-2">
                           <input className="input !w-48" name="comment" placeholder={next.includes("REJECTED") ? "Comment (needed to reject)" : "Comment (optional)"} aria-label="Comment" />
                           {next.includes("INTERVIEW_SCHEDULED") && <label className="flex items-center gap-2 text-xs"><span className="dim">Interview time (only for Interview scheduled)</span><input className="input !w-48" type="datetime-local" name="interviewAt" /></label>}
-                          {next.map((n) => <ConfirmButton key={n} className={`btn btn-sm ${n === "REJECTED" ? "btn-danger" : ""}`} name="to" value={n} confirm={n === "REJECTED" ? `Reject ${p.name}? The client can see the outcome.` : undefined}>{STAGE_LABEL[n]}</ConfirmButton>)}
+                          {next.filter((n) => n !== "JOINED").map((n) => <ConfirmButton key={n} className={`btn btn-sm ${n === "REJECTED" ? "btn-danger" : ""}`} name="to" value={n} confirm={n === "REJECTED" ? `Reject ${p.name}? The client can see the outcome.` : undefined}>{STAGE_LABEL[n]}</ConfirmButton>)}
+                          {next.includes("JOINED") && <span className="faint text-xs">Joined is recorded from the accepted offer, below.</span>}
                         </form>
                       )}
                     </li>

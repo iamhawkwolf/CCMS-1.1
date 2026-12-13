@@ -3,6 +3,7 @@
 Newest first. Each line says what changed for a user; the commit is in git history.
 
 ## 13 Dec 2026
+- **Offers:** a sent offer has a "Mark the offer as accepted" control (phone, WhatsApp, email or in person) for candidates who did not use the emailed link. The stage buttons no longer show "Joined"; it is recorded from the accepted offer ("Mark as joined" under the candidate), which creates the placement and fee invoice.
 - **Add and edit candidate:** a phone number or an email (at least one) is now required, so every person can be reached and checked for duplicates.
 - **Owner console:** adding a customer emails the first admin an invitation (the copyable link is still shown). A second customer with the same admin email is refused. A customer nobody has used can be deleted (type its name to confirm); used accounts are paused instead. New customers get the starter letter templates. "Send test alert" checks the error-alert webhook.
 - **Job descriptions:** a PDF or Word (.docx) file can be uploaded instead of pasting text. Links and contact details are hidden the same way.
