@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { RememberForm } from "@/components/remember-form";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
@@ -66,7 +67,7 @@ export default async function PortalRequisition({ params, searchParams }: { para
           </div>
 
           <div className={`grid gap-5 ${focus ? "xl:grid-cols-[1.4fr_1fr]" : ""}`}>
-            <form action={bulkReview.bind(null, id)}>
+            <RememberForm id={`bulk-${id}`} action={bulkReview.bind(null, id)}>
               <Card className="overflow-x-auto !p-2">
                 <table className="table">
                   <thead><tr><th><span className="sr-only">Select</span></th><th>Candidate</th><th>Experience</th><th>Expects</th><th>Notice</th><th>Stage</th><th>Waiting</th></tr></thead>
@@ -93,7 +94,7 @@ export default async function PortalRequisition({ params, searchParams }: { para
                 <button className="btn btn-sm btn-primary" name="to" value="SHORTLISTED" type="submit">Shortlist</button>
                 <button className="btn btn-sm btn-danger" name="to" value="REJECTED" type="submit">Reject</button>
               </div>
-            </form>
+            </RememberForm>
 
             {focus && (
               <aside className="grid content-start gap-4" aria-label={`Details for ${focus.sheet.name}`}>
@@ -103,7 +104,7 @@ export default async function PortalRequisition({ params, searchParams }: { para
                 {focus.stage === "REJECTED" && <p className="dim text-sm">Rejected{reasonLabel(focus.rejectionReason) ? `: ${reasonLabel(focus.rejectionReason)}` : ""}.</p>}
                 {focus.clientComment && <p className="faint text-sm">Your note: {focus.clientComment}</p>}
                 {(focus.stage === "SUBMITTED" || focus.stage === "SHORTLISTED") && (
-                  <form action={reviewProfile.bind(null, id, focus.profileId)} className="glass-flat grid gap-2 p-3">
+                  <RememberForm id={`review-${focus.profileId}`} action={reviewProfile.bind(null, id, focus.profileId)} className="glass-flat grid gap-2 p-3">
                     <input className="input" name="comment" placeholder="Comment (optional)" aria-label="Comment" maxLength={500} />
                     {reasonSelect}
                     <div className="flex flex-wrap gap-2">
@@ -111,7 +112,7 @@ export default async function PortalRequisition({ params, searchParams }: { para
                       <button className="btn btn-sm" name="to" value="INTERVIEW_SCHEDULED" type="submit">Request interview</button>
                       <button className="btn btn-sm btn-danger" name="to" value="REJECTED" type="submit">Reject</button>
                     </div>
-                  </form>
+                  </RememberForm>
                 )}
                 {offers.length > 0 && (
                   <div>

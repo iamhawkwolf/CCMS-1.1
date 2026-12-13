@@ -7,6 +7,7 @@ import { requireOwner } from "@/lib/owner/guard";
 import { baseUrl, inviteLink } from "@/lib/team/url";
 import { addCustomer, deleteCustomer, cancelAutoDebit, changePlan, reactivateCustomer, recordManualPayment, startAutoDebit, suspendCustomer } from "@/lib/owner/service";
 import { parseManualPayment } from "@/lib/owner/rules";
+import { ensureStarters } from "@/lib/docs/service";
 import { describeOutcome, sendEmail } from "@/lib/email/send";
 import { INVITE_TTL_DAYS } from "@/lib/team/invites";
 import { sendTestAlert } from "@/lib/ops/test-alert";
@@ -23,6 +24,7 @@ export async function addCustomerAction(_: AddCustomerState, form: FormData): Pr
   const res = await addCustomer(db, ctx.userId, { name: str(form, "name"), adminName: str(form, "adminName"), adminEmail: str(form, "adminEmail"), plan: str(form, "plan"), billingEmail: str(form, "billingEmail") });
   if (!res.ok) return { error: res.error };
   await audit(res.consultancyId, ctx.userId, "owner.customer_add", "Consultancy", res.consultancyId, { plan: str(form, "plan") });
+  await ensureStarters(db, res.consultancyId, ctx.userId).catch(() => 0); // so the new customer can make offer letters straight away
   refresh();
   const email = str(form, "adminEmail").trim().toLowerCase();
   const link = inviteLink(await baseUrl(), res.token);

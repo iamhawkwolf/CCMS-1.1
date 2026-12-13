@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { requireAdmin } from "@/lib/auth/context";
 import { STATES } from "@/lib/compliance/rules";
 import { Card, Field, Notice, PageHeader } from "@/components/ui";
+import { ActionForm } from "@/components/action-form";
 import { createClient } from "../actions";
 
 export const metadata: Metadata = { title: "Add client" };
@@ -13,7 +14,7 @@ export default async function NewClientPage({ searchParams }: { searchParams: Pr
     <>
       <PageHeader eyebrow="Clients" title="Add a client company" />
       {error && <p role="alert" className="badge b-red mb-4" style={{ textTransform: "none" }}>{error}</p>}
-      <form action={createClient} className="grid max-w-3xl gap-5">
+      <ActionForm action={createClient} submit="Create client" className="grid max-w-3xl gap-5">
         <Card className="grid gap-4 sm:grid-cols-2">
           <Field label="Company name"><input className="input" name="name" required /></Field>
           <Field label="State of operation">
@@ -47,8 +48,7 @@ export default async function NewClientPage({ searchParams }: { searchParams: Pr
           <Field label="Notes"><input className="input" name="notes" /></Field>
         </Card>
         <Notice tone="blue">Compliance dates come from seed rules that your CA should confirm before you rely on them.</Notice>
-        <div><button className="btn btn-primary" type="submit">Create client</button></div>
-      </form>
+      </ActionForm>
     </>
   );
 }

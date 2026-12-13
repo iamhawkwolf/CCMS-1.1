@@ -1,0 +1,15 @@
+# Change log (live site, December 2026)
+
+Newest first. Each line says what changed for a user; the commit is in git history.
+
+## 13 Dec 2026
+- **Owner console:** adding a customer emails the first admin an invitation (the copyable link is still shown). A second customer with the same admin email is refused. A customer nobody has used can be deleted (type its name to confirm); used accounts are paused instead. New customers get the starter letter templates. "Send test alert" checks the error-alert webhook.
+- **Job descriptions:** a PDF or Word (.docx) file can be uploaded instead of pasting text. Links and contact details are hidden the same way.
+- **Stage "Joined":** can no longer be set with a stage button. It is recorded from an accepted offer, which also creates the placement and the fee invoice.
+- **Forms keep what was typed after an error:** add client, schedule interview, offer times, create and edit offer, client review and bulk review.
+- **Smaller:** the interview "tell everyone now" box starts unticked; the offer-letter error names the missing field in words; "Fee terms saved" confirmation; invoice status capitalised; new-requisition deadline has a minimum date.
+- **Setup:** error alerts to Discord, email through Resend (domain verified), scheduler through cron-job.org. See \`production-checklist.md\`, "Live setup record".
+
+## Earlier in December 2026
+- QA rounds 1 to 3 fixes: signed one-time banner messages (a forged message in the address is dropped), login throttling, 4 MB upload check with a clear message, grouped navigation, jump bar and overdue badges, GSTIN and TAN checks, global search over the candidate pool, client raise-requisition form, reason needed to reject, past deadlines refused, in-page confirm step on "Submit anyway", match tie-breaks.
+- Hosting moved to one Vercel project; old deployments cleared to free storage.

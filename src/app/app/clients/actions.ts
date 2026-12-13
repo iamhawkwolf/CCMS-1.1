@@ -12,6 +12,7 @@ import { audit } from "@/lib/audit";
 import { toWhatsAppNumber } from "@/lib/whatsapp/phone";
 import { checkClientTaxIds } from "@/lib/account/validate";
 import { parseFeeTerms } from "@/lib/billing/placement";
+import type { FormState } from "@/components/action-form";
 
 const opt = z.string().trim().transform((v) => (v === "" ? null : v)).nullable().optional();
 
@@ -28,21 +29,22 @@ const clientSchema = z.object({
   notes: opt,
 });
 
-export async function createClient(form: FormData): Promise<void> {
+/** The add-client form shows its error under the fields and keeps what was typed, so every problem is returned, not redirected. */
+export async function createClient(_prev: FormState, form: FormData): Promise<FormState> {
   const ctx = await requireStaff();
   if (!can(ctx.role, "clients.create")) redirect("/app/clients?error=Only+admins+can+add+clients");
 
   const parsed = clientSchema.safeParse(Object.fromEntries(form));
-  if (!parsed.success) redirect(`/app/clients/new?error=${encodeURIComponent(parsed.error.issues[0]?.message ?? "Check the form")}`);
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the form" };
 
   const ids = checkClientTaxIds({ gstin: parsed.data.gstin, tan: parsed.data.tan, state: parsed.data.state });
-  if (ids.error) redirect(`/app/clients/new?error=${encodeURIComponent(ids.error)}`);
+  if (ids.error) return { error: ids.error };
   parsed.data.gstin = ids.gstin;
   parsed.data.tan = ids.tan;
 
   const limit = PLAN_LIMITS[ctx.plan].maxClients;
   if (limit !== null && (await db.client.count({ where: { consultancyId: ctx.consultancyId } })) >= limit) {
-    redirect(`/app/clients/new?error=${encodeURIComponent(`Your plan allows ${limit} clients. Upgrade to add more.`)}`);
+    return { error: `Your plan allows ${limit} clients. Upgrade to add more.` };
   }
 
   // An optional main contact, so reminders and the portal invitation have someone to go to.
@@ -50,10 +52,10 @@ export async function createClient(form: FormData): Promise<void> {
   const cEmail = String(form.get("contactEmail") ?? "").trim();
   const cPhoneRaw = String(form.get("contactPhone") ?? "").trim();
   const cTitle = String(form.get("contactTitle") ?? "").trim().slice(0, 80);
-  if ((cEmail || cPhoneRaw || cTitle) && !cName) redirect(`/app/clients/new?error=${encodeURIComponent("Give the contact person a name, or clear their email and phone.")}`);
-  if (cEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cEmail)) redirect(`/app/clients/new?error=${encodeURIComponent("The contact email does not look right.")}`);
+  if ((cEmail || cPhoneRaw || cTitle) && !cName) return { error: "Give the contact person a name, or clear their email and phone." };
+  if (cEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cEmail)) return { error: "The contact email does not look right." };
   const cPhone = cPhoneRaw ? toWhatsAppNumber(cPhoneRaw) : null;
-  if (cPhoneRaw && !cPhone) redirect(`/app/clients/new?error=${encodeURIComponent("The contact phone needs 10 digits, like 98450 12345.")}`);
+  if (cPhoneRaw && !cPhone) return { error: "The contact phone needs 10 digits, like 98450 12345." };
 
   const client = await db.client.create({ data: { ...parsed.data, consultancyId: ctx.consultancyId, ...(cName ? { contacts: { create: { name: cName, email: cEmail || null, phone: cPhone ? `+${cPhone}` : null, title: cTitle || null, isPrimary: true } } } : {}) } });
   // The admin who created the client works it until reassigned.
@@ -92,7 +94,7 @@ export async function setReviewReminderDays(clientId: string, form: FormData): P
   await db.client.update({ where: { id: clientId }, data: { reviewReminderDays: days } });
   await audit(ctx.consultancyId, ctx.userId, "client.review_reminder_days", "Client", clientId, { days });
   revalidatePath(`/app/clients/${clientId}`);
-  redirect(`/app/clients/${clientId}`);
+  redirect(`/app/clients/${clientId}?notice=${encodeURIComponent("Fee terms saved.")}`);
 }
 
 /** T12.1: what this client pays for a placement: a share of the annual CTC or a fixed fee, how long they have to pay, and the replacement guarantee. */

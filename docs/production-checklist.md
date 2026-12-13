@@ -46,6 +46,8 @@ Backups protect against mistakes and failures only if a restore is proven.
 3. **Check:** deliberately stop the database or scheduler in a test environment and confirm an alert reaches you.
 
 ### 6. Scheduler (T29.5)
+**Set up for app.banyanroot.in (13 Dec 2026):** `CRON_SECRET` is a sensitive variable in Vercel (Production). A free cron-job.org job calls `https://app.banyanroot.in/api/cron` every minute with the header `Authorization: Bearer <CRON_SECRET>`. If you change the secret in Vercel, change it in cron-job.org too, and redeploy. The Vercel plan limits crons to once a day on the free plan; on Pro you can use `vercel.json` crons instead (Vercel sends the same header itself). Without this job nothing automatic happens: no compliance alerts, interview or invoice reminders, or queued email and WhatsApp.
+
 Pick one: a scheduler calling `curl -fsS -H "Authorization: Bearer $CRON_SECRET" https://app.yourcompany.in/api/cron` every minute (Vercel Cron, cron-job.org, or the server's cron), or `npm run worker` as a service on your own server. **Check:** `/app/settings` shows the jobs with recent run times; `?deep=1` is green.
 
 ### 7. Load check (T29.6)
@@ -58,3 +60,18 @@ On a **local copy** of the database (never the live one): `npm run load:check`. 
 - [ ] `DEMO_MODE` and `ALLOW_SIGNUP` are off, the demo password is not guessable, and no `.env` file is in the repository.
 - [ ] A fresh admin signs in through the invite link only.
 - [ ] Policy and terms pages have your company details filled in.
+
+## Live setup record (app.banyanroot.in)
+What is switched on in production and where it is kept. No secret values are written here.
+
+| Thing | State | Where |
+|---|---|---|
+| Hosting | Vercel project `ccms-1-1-8ipu`, auto-deploys from GitHub branch `claude/optimistic-babbage-kaixzv` | Vercel |
+| Database | Neon Postgres (live). Migrations are applied by hand before pushing code that needs them | Neon |
+| Email | Resend, domain `banyanroot.in` verified (Tokyo region, DNS at GoDaddy). `EMAIL_PROVIDER=resend`, `EMAIL_FROM=Banyanroot <no-reply@banyanroot.in>`, `RESEND_API_KEY` (sending access) | Vercel env |
+| Error alerts | `ERROR_WEBHOOK_URL` is a Discord webhook posting to `#alerts`. Check it any time with **Send test alert** on `/owner` | Vercel env, Discord |
+| Scheduler | cron-job.org every minute calling `/api/cron` with `CRON_SECRET` (see step 6) | cron-job.org, Vercel env |
+| Owner console | `/owner`: add a customer (the first admin is emailed an invitation and the link is also shown once), pause, change plan, record payments, Razorpay auto-debit, delete a customer nobody has used | App |
+| Old Vercel project | `ccms-1-1` deleted; only `ccms-1-1-8ipu` remains | Vercel |
+
+Still to do before real customers: upgrade Vercel to Pro and Neon to a paid plan, confirm Neon backup retention, test Razorpay auto-debit with real keys, and merge the live branch into one main branch.

@@ -12,6 +12,7 @@ import { signToken, verifyToken } from "@/lib/auth/tokens";
 import { emailBaseUrl } from "@/lib/email/base-url";
 import { queueSafely } from "@/lib/notify";
 import { generateDocument } from "@/lib/docs/service";
+import { fieldDef } from "@/lib/docs/fields";
 import { moveProfile } from "@/lib/services/requisition";
 import { notifyTeam } from "@/lib/services/team-notify";
 import { recordEvent } from "@/lib/services/requisition-admin";
@@ -91,8 +92,8 @@ export async function generateLetter(ctx: Ctx, offerId: string, templateId: stri
   };
   const res = await generateDocument(db, ctx, { clientId: o.profile.requisition.clientId, templateId, values });
   if (!res.ok) {
-    const missing = Object.entries(res.errors).map(([k, v]) => `${k}: ${v}`).join("; ");
-    return { ok: false, error: res.error ?? `The letter needs more details (${missing}).` };
+    const missing = Object.keys(res.errors).map((k) => fieldDef(k).label).join(", ");
+    return { ok: false, error: res.error ?? `The letter needs more details: ${missing}. Fill ${Object.keys(res.errors).length === 1 ? "it" : "them"} in under "Edit the offer", then make the letter again.` };
   }
   await db.offer.update({ where: { id: offerId }, data: { docId: res.id } });
   await audit(ctx.consultancyId, ctx.userId, "offer.letter", "Offer", offerId, { docId: res.id });

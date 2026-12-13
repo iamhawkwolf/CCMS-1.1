@@ -38,7 +38,7 @@ export function RequisitionFields({ d = {}, keepPortalSource = false }: { d?: Fi
         <select className="input" name="priority" defaultValue={d.priority ?? "NORMAL"}>{PRIORITIES.map((p) => <option key={p} value={p}>{PRIORITY_LABEL[p]}</option>)}</select>
       </Field>
       <Field label="Location"><input className="input" name="location" defaultValue={d.location ?? ""} placeholder="Bengaluru, hybrid" /></Field>
-      <Field label="Deadline to fill" hint="The date the client wants someone to join by, or the last day to submit profiles."><input className="input" name="deadline" type="date" defaultValue={d.deadline ? d.deadline.toISOString().slice(0, 10) : ""} /></Field>
+      <Field label="Deadline to fill" hint="The date the client wants someone to join by, or the last day to submit profiles."><input className="input" name="deadline" type="date" min={d.deadline ? undefined : new Date().toISOString().slice(0, 10)} defaultValue={d.deadline ? d.deadline.toISOString().slice(0, 10) : ""} /></Field>
       <Field label="Experience, at least (years)"><input className="input" name="experienceMin" type="number" min={0} max={60} defaultValue={v(d.experienceMin)} /></Field>
       <Field label="Experience, at most (years)"><input className="input" name="experienceMax" type="number" min={0} max={60} defaultValue={v(d.experienceMax)} /></Field>
       <Field label="Budget, at least (₹ per year)"><input className="input" name="budgetMin" type="number" min={0} defaultValue={v(d.budgetMin)} /></Field>

@@ -1,4 +1,5 @@
 import type { Offer } from "@prisma/client";
+import { RememberForm } from "@/components/remember-form";
 import { Badge, Field, fmtDate } from "@/components/ui";
 import { JOINING_LABEL, STATUS_LABEL, breakupText, isEditable, isLive } from "@/lib/offer/rules";
 import { componentsOf } from "@/lib/services/offer";
@@ -54,12 +55,12 @@ export function OfferPanel({ requisitionId, profileId, stage, offers, templates,
                 <>
                   <details className="mt-2">
                     <summary className="cursor-pointer text-xs font-medium">Edit the offer</summary>
-                    <form action={updateOfferAction.bind(null, requisitionId, o.id)} className="mt-2 grid gap-3 sm:grid-cols-2"><OfferFields o={o} /><div className="sm:col-span-2"><button className="btn btn-sm btn-primary" type="submit">Save</button></div></form>
+                    <RememberForm id={`offer-edit-${o.id}`} action={updateOfferAction.bind(null, requisitionId, o.id)} className="mt-2 grid gap-3 sm:grid-cols-2"><OfferFields o={o} /><div className="sm:col-span-2"><button className="btn btn-sm btn-primary" type="submit">Save</button></div></RememberForm>
                   </details>
                   <form action={letterAction.bind(null, requisitionId, o.id)} className="mt-2 flex flex-wrap items-end gap-2">
                     <Field label="Offer letter template"><select className="input !w-60" name="templateId" required defaultValue={templates[0]?.id ?? ""}>{templates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></Field>
                     <button className="btn btn-sm" type="submit" disabled={templates.length === 0}>{o.docId ? "Make the letter again" : "Make the letter"}</button>
-                    {templates.length === 0 && <span className="faint text-xs">Add the starter templates under Documents first.</span>}
+                    {templates.length === 0 && <span className="faint text-xs"><a className="accent underline" href="/app/templates">Add the starter letter templates</a> first (one click), then come back.</span>}
                   </form>
                   <form action={submitApprovalAction.bind(null, requisitionId, o.id)} className="mt-2"><button className="btn btn-sm btn-primary" type="submit" disabled={!o.docId}>Send to the client for approval</button>{!o.docId && <span className="faint ml-2 text-xs">Make the letter first.</span>}</form>
                 </>
@@ -104,7 +105,7 @@ export function OfferPanel({ requisitionId, profileId, stage, offers, templates,
         {canStart && (
           <details className="rounded-lg border p-3" style={{ borderColor: "var(--line)" }}>
             <summary className="cursor-pointer text-sm font-medium">Make an offer</summary>
-            <form action={createOfferAction.bind(null, requisitionId, profileId)} className="mt-3 grid gap-3 sm:grid-cols-2"><OfferFields guarantee={defaultGuarantee} /><div className="sm:col-span-2"><button className="btn btn-sm btn-primary" type="submit">Draft the offer</button></div></form>
+            <RememberForm id={`offer-new-${profileId}`} action={createOfferAction.bind(null, requisitionId, profileId)} className="mt-3 grid gap-3 sm:grid-cols-2"><OfferFields guarantee={defaultGuarantee} /><div className="sm:col-span-2"><button className="btn btn-sm btn-primary" type="submit">Draft the offer</button></div></RememberForm>
           </details>
         )}
       </div>

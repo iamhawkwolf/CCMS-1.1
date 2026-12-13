@@ -233,6 +233,14 @@ export async function changeStage(requisitionId: string, profileId: string, form
   if (!req || !(STAGES as readonly string[]).includes(to)) return;
   const at = String(form.get("interviewAt") ?? "");
   if (to === "REJECTED" && String(form.get("comment") ?? "").trim().length < 3) redirect(`/app/requisitions/${requisitionId}?error=${encodeURIComponent("Write a short reason in the comment box before rejecting. The client can see it.")}`);
+  if (to === "JOINED") {
+    // Joined is a billing event (it creates the placement and the fee invoice), so it is recorded from the accepted offer, never by a stage button.
+    const offer = await db.offer.findFirst({ where: { profileId, consultancyId: ctx.consultancyId }, orderBy: { createdAt: "desc" }, select: { status: true } });
+    const msg = !offer ? "Joined is recorded from an accepted offer, so the joining date and the fee invoice are created. Make the offer first (Offers page), then mark it accepted and record the joining there."
+      : offer.status !== "ACCEPTED" ? "This offer is not accepted yet. Mark it accepted on the Offers page, then record the joining there."
+      : "Record the joining on the Offers page (open the accepted offer and mark it joined), so the joining date and the fee invoice are created.";
+    redirect(`/app/requisitions/${requisitionId}?error=${encodeURIComponent(msg)}`);
+  }
   const res = await moveProfile(profileId, to as Stage, { comment: String(form.get("comment") ?? "").trim() || null, actorId: ctx.userId, interviewAt: at ? parseIstDateTime(at) : null, consultancyId: ctx.consultancyId, plan: ctx.plan, clientId: req.clientId });
   if (!res.ok) redirect(`/app/requisitions/${requisitionId}?error=${encodeURIComponent(res.error ?? "Could not move profile")}`);
   revalidatePath(`/app/requisitions/${requisitionId}`);

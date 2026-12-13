@@ -42,7 +42,7 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
   return (
     <>
       <PageHeader eyebrow={inv.client.name} title={inv.number}>
-        <Badge tone={tone}>{inv.status.replace("_", " ").toLowerCase()}</Badge>
+        <Badge tone={tone}>{inv.status.charAt(0) + inv.status.slice(1).replace("_", " ").toLowerCase()}</Badge>
         <a className="btn btn-sm" href={`/api/invoices/${id}/pdf`} target="_blank" rel="noreferrer">Download PDF</a>
       </PageHeader>
       <InvoicesTabs active="list" />

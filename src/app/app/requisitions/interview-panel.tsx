@@ -1,4 +1,5 @@
 import type { Interview, InterviewFeedback, InterviewSlot } from "@prisma/client";
+import { RememberForm } from "@/components/remember-form";
 import { Badge, Field } from "@/components/ui";
 import { InterviewDetailsFields, SlotFields } from "@/components/interview-fields";
 import { MODE_LABEL, RECOMMENDATIONS, STATUS_LABEL, fmtIst, isOpen, type Mode } from "@/lib/interview/rules";
@@ -70,21 +71,21 @@ export function InterviewPanel({ requisitionId, profileId, stage, interviews, ca
           <>
             <details className="rounded-lg border p-3" style={{ borderColor: "var(--line)" }}>
               <summary className="cursor-pointer text-sm font-medium">Schedule a round at a set time</summary>
-              <form action={scheduleInterviewAction.bind(null, requisitionId, profileId)} className="mt-3 grid gap-3 sm:grid-cols-2">
+              <RememberForm id={`schedule-${profileId}`} action={scheduleInterviewAction.bind(null, requisitionId, profileId)} className="mt-3 grid gap-3 sm:grid-cols-2">
                 <Field label="Date and time (India time)"><input className="input" type="datetime-local" name="scheduledAt" required /></Field>
                 <InterviewDetailsFields />
-                <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" name="send" value="yes" defaultChecked /> Tell the candidate and the panel now (email and WhatsApp)</label>
+                <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" name="send" value="yes" /> Also tell the candidate and the panel now by email and WhatsApp (leave unticked to save the slot only)</label>
                 <div className="sm:col-span-2"><button className="btn btn-sm btn-primary" type="submit">Schedule</button></div>
-              </form>
+              </RememberForm>
             </details>
             <details className="rounded-lg border p-3" style={{ borderColor: "var(--line)" }}>
               <summary className="cursor-pointer text-sm font-medium">Offer times and let the candidate pick</summary>
-              <form action={offerSlotsAction.bind(null, requisitionId, profileId)} className="mt-3 grid gap-3 sm:grid-cols-2">
+              <RememberForm id={`slots-${profileId}`} action={offerSlotsAction.bind(null, requisitionId, profileId)} className="mt-3 grid gap-3 sm:grid-cols-2">
                 <SlotFields />
                 <InterviewDetailsFields />
                 <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" name="send" value="yes" defaultChecked /> Send the booking link to the candidate now</label>
                 <div className="sm:col-span-2"><button className="btn btn-sm btn-primary" type="submit">Offer these times</button></div>
-              </form>
+              </RememberForm>
             </details>
           </>
         )}

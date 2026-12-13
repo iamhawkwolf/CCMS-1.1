@@ -17,9 +17,9 @@ import { completeTask } from "../../tasks/actions";
 
 export const metadata: Metadata = { title: "Client" };
 
-export default async function ClientPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> }) {
+export default async function ClientPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string; notice?: string }> }) {
   const ctx = await requireStaff();
-  const [{ id }, { error }] = await Promise.all([params, searchParams]);
+  const [{ id }, { error, notice }] = await Promise.all([params, searchParams]);
   const client = await getClientFor(ctx, id);
   if (!client) notFound();
 
@@ -51,6 +51,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
         </div>
       </PageHeader>
 
+      {notice && <p role="status" className="badge b-green mb-4" style={{ textTransform: "none" }}>{notice}</p>}
       {error && <p role="alert" className="badge b-red mb-4" style={{ textTransform: "none" }}>{error}</p>}
       <div className="grid gap-5 xl:grid-cols-[3fr_2fr]">
         <div className="grid content-start gap-5">
