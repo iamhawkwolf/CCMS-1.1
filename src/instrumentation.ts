@@ -21,6 +21,8 @@ export const onRequestError: Instrumentation.onRequestError = async (err, reques
   const hook = process.env.ERROR_WEBHOOK_URL;
   if (!hook) return;
   try {
-    await fetch(hook, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: `Banyanroot error: ${line.name}: ${line.message} (${line.method} ${line.route ?? path}, ref ${line.digest ?? "none"})`, ...line }), signal: AbortSignal.timeout(4000) });
+    // "text" is what Slack reads, "content" is what Discord reads; each ignores the other.
+    const text = `Banyanroot error: ${line.name}: ${line.message} (${line.method} ${line.route ?? path}, ref ${line.digest ?? "none"})`;
+    await fetch(hook, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text, content: text.slice(0, 1900), ...line }), signal: AbortSignal.timeout(4000) });
   } catch { /* the alert failing must never break the request */ }
 };
