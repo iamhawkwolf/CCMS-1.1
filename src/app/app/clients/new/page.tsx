@@ -26,6 +26,16 @@ export default async function NewClientPage({ searchParams }: { searchParams: Pr
         </Card>
         <Card className="grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
+            <h2 className="h-section">Main contact (optional)</h2>
+            <p className="dim text-sm">Who at the client we write to for reminders and approvals. You can add more people later.</p>
+          </div>
+          <Field label="Name"><input className="input" name="contactName" maxLength={120} /></Field>
+          <Field label="Role"><input className="input" name="contactTitle" maxLength={80} placeholder="HR Head" /></Field>
+          <Field label="Email"><input className="input" name="contactEmail" type="email" /></Field>
+          <Field label="Phone / WhatsApp"><input className="input" name="contactPhone" type="tel" placeholder="98450 12345" /></Field>
+        </Card>
+        <Card className="grid gap-4 sm:grid-cols-2">
+          <div className="sm:col-span-2">
             <h2 className="h-section">Statutory registrations</h2>
             <p className="dim text-sm">Fill the ones that apply. Each one switches on its filing deadlines in the compliance calendar.</p>
           </div>

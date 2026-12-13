@@ -12,13 +12,14 @@ const SHORT: Record<(typeof PIPELINE_STAGES)[number], string> = { SUBMITTED: "Su
  */
 export function HiringByClient({ clients }: { clients: HiringClient[] }) {
   const total = clients.reduce((n, c) => n + c.rows.length, 0);
+  const onHold = clients.reduce((n, c) => n + c.rows.filter((r) => r.status === "ON_HOLD").length, 0);
   const waiting = clients.reduce((n, c) => n + c.awaitingClient, 0);
   return (
     <Card className="mb-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="h-section">Hiring across your clients</h2>
-          <p className="faint text-xs">{total} open requisition{total === 1 ? "" : "s"} across {clients.length} client{clients.length === 1 ? "" : "s"}. Each number is the candidates at that stage.</p>
+          <p className="faint text-xs">{total - onHold} open requisition{total - onHold === 1 ? "" : "s"}{onHold > 0 ? ` and ${onHold} on hold` : ""} across {clients.length} client{clients.length === 1 ? "" : "s"}. Each number is the candidates at that stage.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {waiting > 0 ? <Link href="/app/waiting"><Badge tone="blue">{waiting} profile{waiting === 1 ? "" : "s"} waiting on clients, view</Badge></Link> : <Badge tone="green">Nothing waiting on clients</Badge>}

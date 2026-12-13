@@ -9,6 +9,7 @@ import { PLAN_LIMITS } from "@/lib/features/registry";
 import { isFeatureOn } from "@/lib/features/server";
 import { ensureComplianceTasks } from "@/lib/services/compliance";
 import { audit } from "@/lib/audit";
+import { toWhatsAppNumber } from "@/lib/whatsapp/phone";
 import { checkClientTaxIds } from "@/lib/account/validate";
 import { parseFeeTerms } from "@/lib/billing/placement";
 
@@ -44,7 +45,17 @@ export async function createClient(form: FormData): Promise<void> {
     redirect(`/app/clients/new?error=${encodeURIComponent(`Your plan allows ${limit} clients. Upgrade to add more.`)}`);
   }
 
-  const client = await db.client.create({ data: { ...parsed.data, consultancyId: ctx.consultancyId } });
+  // An optional main contact, so reminders and the portal invitation have someone to go to.
+  const cName = String(form.get("contactName") ?? "").trim().slice(0, 120);
+  const cEmail = String(form.get("contactEmail") ?? "").trim();
+  const cPhoneRaw = String(form.get("contactPhone") ?? "").trim();
+  const cTitle = String(form.get("contactTitle") ?? "").trim().slice(0, 80);
+  if ((cEmail || cPhoneRaw || cTitle) && !cName) redirect(`/app/clients/new?error=${encodeURIComponent("Give the contact person a name, or clear their email and phone.")}`);
+  if (cEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cEmail)) redirect(`/app/clients/new?error=${encodeURIComponent("The contact email does not look right.")}`);
+  const cPhone = cPhoneRaw ? toWhatsAppNumber(cPhoneRaw) : null;
+  if (cPhoneRaw && !cPhone) redirect(`/app/clients/new?error=${encodeURIComponent("The contact phone needs 10 digits, like 98450 12345.")}`);
+
+  const client = await db.client.create({ data: { ...parsed.data, consultancyId: ctx.consultancyId, ...(cName ? { contacts: { create: { name: cName, email: cEmail || null, phone: cPhone ? `+${cPhone}` : null, title: cTitle || null, isPrimary: true } } } : {}) } });
   // The admin who created the client works it until reassigned.
   await db.clientAssignment.create({ data: { userId: ctx.userId, clientId: client.id } });
   if (await isFeatureOn("compliance_calendar", ctx.consultancyId, ctx.plan, client.id)) await ensureComplianceTasks(client, ctx.userId);
