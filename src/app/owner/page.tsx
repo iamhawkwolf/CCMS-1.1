@@ -8,6 +8,7 @@ import { AddCustomerForm } from "./add-customer-form";
 import { addCustomerAction, testAlertAction } from "./actions";
 import { ActionForm } from "@/components/action-form";
 import { STATE_TONE } from "./tone";
+import { DEMO_LOGINS, DEMO_PUBLIC_PASSWORD } from "@/lib/demo/mode";
 
 export const dynamic = "force-dynamic";
 
@@ -34,6 +35,14 @@ export default async function OwnerHome({ searchParams }: { searchParams: Promis
         <h2 className="h-section">Add a customer</h2>
         <p className="dim mb-4 mt-1 text-sm">The first admin gets an email with a one-time link. They choose their own password on it. The link is also shown here once, in case you want to send it another way.</p>
         <AddCustomerForm action={addCustomerAction} />
+      </Card>
+
+      <Card className="mb-5">
+        <h2 className="h-section">Demo login</h2>
+        <p className="dim mb-2 mt-1 text-sm">Page: <Link href="/demologin" className="accent font-semibold">/demologin</Link>. Share the email and password with people you want to show the demo to.</p>
+        <p className="text-sm">Email: <span className="font-mono">{DEMO_LOGINS.admin.email}</span></p>
+        <p className="text-sm">Password: <span className="font-mono">{DEMO_PUBLIC_PASSWORD}</span></p>
+        <p className="faint mt-2 text-xs">Consultant and client demo accounts use {DEMO_LOGINS.consultant.email} and {DEMO_LOGINS.client.email} with the same password.</p>
       </Card>
 
       <Card className="mb-5">

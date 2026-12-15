@@ -5,6 +5,8 @@ Newest first. Each line says what changed for a user; the commit is in git histo
 ## 14 Dec 2026
 - **The demo has its own page, `/demologin`.** It shows the demo sign-in (`demo@banyanroot.in`, password `demo@123`) and the one-click Admin, Consultant and Client buttons. The main sign-in page no longer shows the demo. The demo is switched off, and `/demologin` is not found, whenever `DEMO_MODE` is off.
 
+- **Demo credentials moved off the public page, and the demo asks who you want to be.** `/demologin` no longer shows the email and password; the owner console has a "Demo login" card with them. After signing in with the one demo login you pick Admin, Consultant or Client; a "Switch user" button in the demo banner brings the choice back. The open one-click buttons are gone.
+
 ## 13 Dec 2026
 - **Offer letters can go straight to the candidate.** After the letter is made, the main button is "Send the offer to the candidate now" (for when the client has already chosen the person). "Ask the client to approve the letter first" stays as the second button. A skipped approval is recorded with who did it.
 - **Offer approval is one flow:** "Send to the client for approval" now also puts a request in the client's Approvals list. Answering it there, or on the requisition page, updates the offer and closes the request. Withdrawing the offer cancels it. The staff inbox no longer gets the same "approved" alert twice. The Offers page has a "Next step" column linking to where each offer is acted on.
