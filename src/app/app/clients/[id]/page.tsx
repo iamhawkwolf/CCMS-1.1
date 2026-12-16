@@ -10,7 +10,7 @@ import { resolveAll } from "@/lib/features/resolve";
 import { FeatureSwitches } from "@/components/feature-switches";
 import { Badge, Card, DueBadge, Empty, PageHeader, fmtDate } from "@/components/ui";
 import { InviteForm } from "@/components/invite-form";
-import { assignConsultant, regenerateCompliance, setFeeTerms, setReviewReminderDays } from "../actions";
+import { archiveClient, assignConsultant, regenerateCompliance, restoreClient, setFeeTerms, setReviewReminderDays } from "../actions";
 import { createInvite, unassignClient } from "../../team/actions";
 import { STATUS_LABEL } from "@/lib/requisition/rules";
 import { completeTask } from "../../tasks/actions";
@@ -43,6 +43,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
     <>
       <PageHeader eyebrow={STATES[client.state] ?? client.state} title={client.name}>
         <div className="flex flex-wrap gap-1.5">
+          {!client.active && <Badge tone="dim">Archived</Badge>}
           {client.pfNumber && <Badge tone="dim">PF</Badge>}
           {client.esiNumber && <Badge tone="dim">ESI</Badge>}
           {client.ptNumber && <Badge tone="dim">PT</Badge>}
@@ -53,6 +54,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
 
       {notice && <p role="status" className="badge b-green mb-4" style={{ textTransform: "none" }}>{notice}</p>}
       {error && <p role="alert" className="badge b-red mb-4" style={{ textTransform: "none" }}>{error}</p>}
+      {!client.active && <p className="dim mb-4 text-sm">This client is archived: it does not use a place on your plan, and its portal logins are switched off. Restore it to work on it again.</p>}
       <div className="grid gap-5 xl:grid-cols-[3fr_2fr]">
         <div className="grid content-start gap-5">
           {ctx.role === "ADMIN" && (
@@ -67,6 +69,13 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
                 <label className="field"><span>Replacement guarantee (days)</span><input className="input" name="guaranteeDays" type="number" min={0} max={365} defaultValue={client.guaranteeDays} /></label>
                 <div className="flex items-end"><button className="btn btn-sm btn-primary" type="submit">Save fee terms</button></div>
               </form>
+            </Card>
+          )}
+          {ctx.role === "ADMIN" && (
+            <Card>
+              <h2 className="h-section mb-1">{client.active ? "Archive this client" : "Restore this client"}</h2>
+              <p className="dim mb-3 text-sm">{client.active ? "Archiving stops this client using a place on your plan and switches off its portal logins. Nothing is deleted, and you can restore it later. A client with open requisitions cannot be archived." : "Restoring brings it back into your lists and switches its portal logins on again, if your plan has room."}</p>
+              <form action={(client.active ? archiveClient : restoreClient).bind(null, id)}><button className="btn btn-sm" type="submit">{client.active ? "Archive client" : "Restore client"}</button></form>
             </Card>
           )}
           <Card>

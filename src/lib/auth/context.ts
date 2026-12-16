@@ -21,11 +21,13 @@ export interface Ctx {
 export async function getCtx(): Promise<Ctx | null> {
   const session = await readSession();
   if (!session) return null;
-  const u = await db.user.findUnique({ where: { id: session.userId }, include: { consultancy: true } });
+  const u = await db.user.findUnique({ where: { id: session.userId }, include: { consultancy: true, client: { select: { active: true } } } });
   // A cookie made before the last password change or reset no longer matches, so that device is signed out.
   if (!u || !u.active || u.sessionVersion !== session.version) return null;
   // T45: a consultancy the owner has paused cannot use the app or the portal. Its data is kept.
   if (u.consultancy.status === "SUSPENDED") return null;
+  // An archived client's portal logins stop working until the client is restored. Nothing is deleted.
+  if (u.client && !u.client.active) return null;
   return {
     userId: u.id,
     name: u.name,

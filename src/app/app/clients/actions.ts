@@ -43,8 +43,9 @@ export async function createClient(_prev: FormState, form: FormData): Promise<Fo
   parsed.data.tan = ids.tan;
 
   const limit = PLAN_LIMITS[ctx.plan].maxClients;
-  if (limit !== null && (await db.client.count({ where: { consultancyId: ctx.consultancyId } })) >= limit) {
-    return { error: `Your plan allows ${limit} clients. Upgrade to add more.` };
+  // Only clients in use count; archived ones free their place.
+  if (limit !== null && (await db.client.count({ where: { consultancyId: ctx.consultancyId, active: true } })) >= limit) {
+    return { error: `Your plan allows ${limit} clients at a time. Archive one you no longer work with, or upgrade to add more.` };
   }
 
   // An optional main contact, so reminders and the portal invitation have someone to go to.
@@ -63,6 +64,35 @@ export async function createClient(_prev: FormState, form: FormData): Promise<Fo
   if (await isFeatureOn("compliance_calendar", ctx.consultancyId, ctx.plan, client.id)) await ensureComplianceTasks(client, ctx.userId);
   await audit(ctx.consultancyId, ctx.userId, "client.create", "Client", client.id);
   redirect(`/app/clients/${client.id}`);
+}
+
+/** Puts a client away: it stops counting toward the plan limit and drops out of every picker and list, but nothing is deleted. */
+export async function archiveClient(clientId: string): Promise<void> {
+  const ctx = await requireCan("clients.create");
+  const client = await getClientFor(ctx, clientId);
+  if (!client) redirect("/app/clients");
+  const back = (k: "error" | "notice", m: string) => redirect(`/app/clients/${clientId}?${k}=${encodeURIComponent(m)}`);
+  const open = await db.requisition.count({ where: { clientId, status: { in: ["OPEN", "ON_HOLD"] } } });
+  if (open > 0) back("error", `${client.name} still has ${open} open or on-hold requisition${open === 1 ? "" : "s"}. Close or cancel ${open === 1 ? "it" : "them"} first, then archive.`);
+  await db.client.update({ where: { id: clientId }, data: { active: false } });
+  await audit(ctx.consultancyId, ctx.userId, "client.archive", "Client", clientId);
+  revalidatePath("/app/clients");
+  redirect("/app/clients?notice=" + encodeURIComponent(`${client.name} was archived. Its data is kept, and you can restore it any time.`));
+}
+
+/** Brings an archived client back, if the plan has room for it. */
+export async function restoreClient(clientId: string): Promise<void> {
+  const ctx = await requireCan("clients.create");
+  const client = await getClientFor(ctx, clientId);
+  if (!client) redirect("/app/clients");
+  const limit = PLAN_LIMITS[ctx.plan].maxClients;
+  if (limit !== null && (await db.client.count({ where: { consultancyId: ctx.consultancyId, active: true } })) >= limit) {
+    redirect(`/app/clients/${clientId}?error=${encodeURIComponent(`Your plan allows ${limit} clients at a time. Archive another client or upgrade to restore this one.`)}`);
+  }
+  await db.client.update({ where: { id: clientId }, data: { active: true } });
+  await audit(ctx.consultancyId, ctx.userId, "client.restore", "Client", clientId);
+  revalidatePath("/app/clients");
+  redirect(`/app/clients/${clientId}?notice=${encodeURIComponent("Client restored.")}`);
 }
 
 export async function regenerateCompliance(clientId: string): Promise<void> {

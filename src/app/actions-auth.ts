@@ -34,7 +34,7 @@ export async function login(_: AuthState, form: FormData): Promise<AuthState> {
   const waitMs = await blockedMs([keyFor("loginEmail", email), ...(ip ? [keyFor("loginIp", ip)] : [])]);
   if (waitMs > 0) return { error: lockMessage(waitMs), values: keep };
 
-  const user = await db.user.findUnique({ where: { email }, include: { consultancy: { select: { status: true } } } });
+  const user = await db.user.findUnique({ where: { email }, include: { consultancy: { select: { status: true } }, client: { select: { active: true } } } });
   // Always run one password check, even for an unknown email, so the time taken does not reveal which emails exist.
   const ok = await bcrypt.compare(password, user?.passwordHash ?? (await dummyHash()));
   // Same message for unknown email and wrong password, so accounts cannot be probed.
@@ -45,6 +45,7 @@ export async function login(_: AuthState, form: FormData): Promise<AuthState> {
   await clear("loginEmail", email);
   // T45: the password was right, so it is safe to say why the account cannot be used. Paused by the owner; the data is kept.
   if (user.consultancy.status === "SUSPENDED") redirect("/paused");
+  if (user.client && !user.client.active) return { error: "This company's access is switched off. Ask your consultancy to restore it.", values: keep };
   await db.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
   await createSession(user.id);
   redirect(user.role === "CLIENT_USER" ? "/portal" : "/app");

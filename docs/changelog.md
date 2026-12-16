@@ -2,6 +2,9 @@
 
 Newest first. Each line says what changed for a user; the commit is in git history.
 
+## 16 Dec 2026
+- **Archive a client.** The plan limit now counts only clients in use, so prospects that never became clients no longer hold a place. An admin can **Archive** a client from its page (refused while it has open or on-hold requisitions) and **Restore** it later (refused if the plan is full). Archived clients are hidden from the Clients list (see them under "Archived (n)"), their portal logins stop working with a clear message, and nothing is deleted. No database change: it uses the existing `active` field.
+
 ## 14 Dec 2026
 - **The demo has its own page, `/demologin`.** It shows the demo sign-in (`demo@banyanroot.in`, password `demo@123`) and the one-click Admin, Consultant and Client buttons. The main sign-in page no longer shows the demo. The demo is switched off, and `/demologin` is not found, whenever `DEMO_MODE` is off.
 

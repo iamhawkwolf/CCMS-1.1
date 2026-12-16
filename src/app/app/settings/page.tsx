@@ -20,7 +20,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
     featuresFor(ctx.consultancyId, ctx.plan),
     db.featureChangeLog.findMany({ where: { consultancyId: ctx.consultancyId }, orderBy: { changedAt: "desc" }, take: 12 }),
     db.user.findMany({ where: { consultancyId: ctx.consultancyId, role: { not: "CLIENT_USER" } }, orderBy: { createdAt: "asc" } }),
-    db.client.count({ where: { consultancyId: ctx.consultancyId } }),
+    db.client.count({ where: { consultancyId: ctx.consultancyId, active: true } }),
     db.consultancy.findUniqueOrThrow({ where: { id: ctx.consultancyId } }),
     db.jobState.findMany({ orderBy: { name: "asc" }, select: { name: true, lastFinishedAt: true, lastOk: true } }),
     db.notification.count({ where: { consultancyId: ctx.consultancyId, channel: "WHATSAPP", status: "FAILED" } }),
