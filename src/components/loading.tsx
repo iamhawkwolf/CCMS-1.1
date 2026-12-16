@@ -13,7 +13,7 @@ interface MarkProps { label?: string; hint?: string; size?: number }
 export function LoadingMark({ label = "Loading", hint, size = 64 }: MarkProps) {
   return (
     <div className="loading-mark" role="status" aria-live="polite">
-      <span className="ring"><Logo size={size} animate /></span>
+      <span className="loading-mark-logo"><Logo size={size} animate /></span>
       <span className="font-medium" style={{ color: "var(--ink)" }}>{label}...</span>
       {hint && <span className="faint text-xs">{hint}</span>}
     </div>
